@@ -1,0 +1,16 @@
+data/
+node_modules/
+tools/
+*.log
+tests/output/
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+NailMuse-GitHub/
+NailMuse-GitHub.zip
+Thumbs.db
+.DS_Store

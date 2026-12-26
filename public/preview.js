@@ -1,0 +1,339 @@
+import {paint} from './polish.js';
+import {fingers,hands} from './catalog.js';
+import {icon} from './icons.js';
+const $=s=>document.querySelector(s);
+const preview=$('#preview'),video=$('#webcam'),c=preview.getContext('2d',{alpha:false});
+const W=preview.width,H=preview.height;
+const hand=new Image();
+hand.src='/assets/hand.png';
+const tones=['#ffe2ce','#efbc98','#cb895e','#945d42','#583122'];
+const model=[
+  [241,391,49,105,-.26],[409,220,61,121,-.134],[563,139,68,126,-.116],[757,243,62,114,.105],[1028,661,61,146,.585]
+].map(([x,y,w,h,a])=>({x,y:y+68,w,h,a}));
+const buffers=[];
+function modelImage(t){
+  if(buffers[t])return buffers[t];
+  const canvas=document.createElement('canvas');
+  canvas.width=W;canvas.height=H;
+  const g=canvas.getContext('2d',{willReadFrequently:true});
+  g.save();g.translate(0,68);g.scale(1,-1);g.drawImage(hand,0,0,W,68,0,0,W,68);g.restore();
+  g.drawImage(hand,0,68);
+  // Skin pixels in the hand are warmer than the pink studio backdrop.
+  if(t!==1){
+    const pic=g.getImageData(0,0,W,H),p=pic.data;
+    const gains=[[1.03,1.10,1.15],[],[.865,.81,.76],[.664,.562,.538],[.435,.353,.36]][t];
+    for(let i=0;i<p.length;i+=4){
+      const amount=Math.max(0,Math.min(1,(p[i+1]-p[i+2]-2)/10));
+      if(amount<=0)continue;
+      const shine=Math.max(0,(p[i+1]-193)/62);
+      for(let j=0;j<3;j++){
+        const v=p[i+j];
+        p[i+j]=v+amount*((gains[j]-1)*v*(1-shine)+(t===0?11:0));
+      }
+    }
+    g.putImageData(pic,0,0);
+  }
+  buffers[t]=canvas;
+  return canvas;
+}
+const samplePositions=side=>model.map(p=>side?{...p,x:W-p.x,a:-p.a}:{...p});
+function stamp(ctx,nails,places,side,onModel){
+  places.forEach(({x,y,w,h,a},i)=>{
+    ctx.save();ctx.translate(x,y);ctx.rotate(a);
+    if(onModel&&side)ctx.scale(-1,1);
+    ctx.shadowColor='#46110f50';ctx.shadowBlur=onModel?2.3:3.1;ctx.shadowOffsetY=2;
+    ctx.drawImage(paint(nails[i],onModel?i:-1),-w/2,-h/2,w,h);
+    ctx.restore();
+  });
+}
+export function drawModel(ctx,nails,side,skin){
+  ctx.save();
+  if(side){ctx.translate(W,0);ctx.scale(-1,1)}
+  ctx.drawImage(modelImage(skin),0,0);
+  ctx.restore();
+  stamp(ctx,nails,samplePositions(side),side,true);
+}
+function fit(source){
+  const w=source.videoWidth||source.width,h=source.videoHeight||source.height;
+  const ratio=Math.min(W/w,H/h);
+  return {x:(W-w*ratio)/2,y:(H-h*ratio)/2,w:w*ratio,h:h*ratio};
+}
+// Sample a small patch aligned with each distal phalanx. Hand landmarks
+// alone describe the bone, so look for the actual outline of the fingertip.
+const patch=document.createElement('canvas');
+patch.width=120;patch.height=120;
+const g=patch.getContext('2d',{willReadFrequently:true});
+function contour(src,b,tip,a,w){
+  const scale=36/w;
+  g.resetTransform();
+  g.clearRect(0,0,120,120);
+  g.translate(60,48);g.scale(scale,scale);g.rotate(-a);
+  g.drawImage(src,b.x-tip.x,b.y-tip.y,b.w,b.h);
+  const data=g.getImageData(0,0,120,120).data;
+  const contrast=(x,y,dx,dy)=>{
+    const i=4*((y-dy)*120+x-dx),j=4*((y+dy)*120+x+dx);
+    if(!data[i+3]||!data[j+3])return 0;
+    return Math.hypot(data[i]-data[j],data[i+1]-data[j+1],data[i+2]-data[j+2]);
+  };
+  const median=arr=>arr.sort((a,b)=>a-b)[Math.floor(arr.length/2)];
+  const tips=[];
+  for(let x=49;x<=71;x+=2){
+    for(let y=9;y<56;y++){
+      if(contrast(x,y,0,2)>31&&contrast(x-1,y,0,2)>24){
+        tips.push(y+1);break;
+      }
+    }
+  }
+  const top=tips.length>=6?median(tips):26;
+  const centers=[];
+  for(let y=top+13;y<=top+39;y+=2){
+    let left,right;
+    for(let x=20;x<=50;x++)if(contrast(x,y,2,0)>38){left=x+1;break}
+    for(let x=100;x>=70;x--)if(contrast(x,y,2,0)>38){right=x-1;break}
+    if(right-left>=32&&right-left<=68)centers.push((left+right)/2-60);
+  }
+  const mid=centers.length>=4?median(centers):0;
+  return {offset:mid/scale,end:(top-48)/scale};
+}
+function fromLandmarks(points,src){
+  const b=fit(src);
+  const spot=i=>({x:b.x+points[i].x*b.w,y:b.y+points[i].y*b.h});
+  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  const palm=dist(spot(5),spot(17));
+  return [20,16,12,8,4].map((id,i)=>{
+    const tip=spot(id),joint=spot(id-1);
+    const a=Math.atan2(tip.x-joint.x,joint.y-tip.y);
+    const w=palm*[.134,.163,.18,.164,.18][i];
+    const {offset,end}=contour(src,b,tip,a,w);
+    const h=Math.min(w*2.15,Math.max(w*1.4,dist(tip,joint)*(i===4?.51:.63)-end*.78));
+    const along=end+h*.47;
+    return {x:tip.x-Math.sin(a)*along+Math.cos(a)*offset,y:tip.y+Math.cos(a)*along+Math.sin(a)*offset,w,h,a};
+  });
+}
+let loading;
+function landmarker(){
+  if(!loading)loading=import('./assets/vision_bundle.mjs').then(async({FilesetResolver,HandLandmarker})=>{
+    const runtime=await FilesetResolver.forVisionTasks('/assets/wasm');
+    return HandLandmarker.createFromOptions(runtime,{
+      baseOptions:{modelAssetPath:'/assets/hand_landmarker.task',delegate:'CPU'},
+      runningMode:'IMAGE',numHands:1,minHandDetectionConfidence:.42,minHandPresenceConfidence:.4
+    });
+  }).catch(e=>{loading=null;throw e});
+  return loading;
+}
+export function initPreview(state,select,notify,refresh){
+  let mode='model',places=[],photo=null,media=null,serial=0,frameId,facing='environment',drag=null;
+  const targets=$('#targets'), tools=$('#image-tools'),controls=$('#adjust');
+  const mini=$('#small-preview');
+  function showMini(){
+    return window.innerWidth<=820&&$('#fingers').getBoundingClientRect().bottom<0&&!$('#stage').classList.contains('big');
+  }
+  function updateMini(){
+    const show=showMini();
+    mini.hidden=!show;
+    if(show)mini.getContext('2d').drawImage(preview,0,0,mini.width,mini.height);
+    $('#compact').hidden=!show;
+  }
+  window.addEventListener('scroll',updateMini,{passive:true});
+  window.addEventListener('resize',updateMini);
+  $('#return-hand').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
+  const info=msg=>{
+    const el=$('#liveinfo');
+    el.hidden=!msg;
+    if(el.textContent!==msg)el.textContent=msg;
+  };
+  function position(el,p){
+    Object.assign(el.style,{left:p.x/W*100+'%',top:p.y/H*100+'%',width:p.w/W*100+'%',height:p.h/H*100+'%',transform:'translate(-50%, -50%) rotate('+p.a+'rad)'});
+  }
+  const buttons=fingers.map((name,i)=>{
+    const b=document.createElement('button');
+    b.className='target';b.ariaLabel=name+' bewerken';
+    b.onclick=()=>select(i);
+    b.onpointerdown=e=>{
+      if(mode!=='photo')return;
+      e.preventDefault();select(i);b.setPointerCapture(e.pointerId);
+      drag={i,x:e.clientX,y:e.clientY,start:{...places[i]}};
+    };
+    b.onpointermove=e=>{
+      if(!drag||drag.i!==i||mode!=='photo')return;
+      const rect=preview.getBoundingClientRect(),p=places[i];
+      p.x=Math.min(W,Math.max(0,drag.start.x+(e.clientX-drag.x)*W/rect.width));
+      p.y=Math.min(H,Math.max(0,drag.start.y+(e.clientY-drag.y)*H/rect.height));
+      draw();
+    };
+    b.onlostpointercapture=()=>drag=null;
+    targets.append(b);
+    return b;
+  });
+  function draw(){
+    const onModel=mode==='model';
+    if(onModel){
+      if(!hand.naturalWidth)return;
+      places=samplePositions(state.side);
+      drawModel(c,state.set[state.side],state.side,state.skin);
+    }else{
+      const src=mode==='camera'?video:photo;
+      c.fillStyle='#eddcde';c.fillRect(0,0,W,H);
+      if(src&&(src.width||src.videoWidth)){
+        const rect=fit(src);
+        c.drawImage(src,rect.x,rect.y,rect.w,rect.h);
+        stamp(c,state.set[state.side],places,state.side,false);
+      }
+    }
+    buttons.forEach((b,i)=>{
+      const p=places[i];
+      b.hidden=!p;
+      if(!p)return;
+      position(b,p);
+      const marked=state.finger===i;
+      b.classList.toggle('movable',mode==='photo');
+      b.classList.toggle('selected',marked);
+      if(marked&&!b.childElementCount)b.innerHTML='<b>'+icon('check',12)+'</b>';
+      if(!marked&&b.childElementCount)b.replaceChildren();
+      b.setAttribute('aria-pressed',marked);
+    });
+    updateMini();
+  }
+  function adjust(){
+    controls.hidden=mode!=='photo'||!places.length;
+    if(controls.hidden)return;
+    const i=state.finger;
+    if(i===-1){
+      controls.innerHTML='<p>Kies een nagel om de positie, grootte en hoek te wijzigen.</p>';return;
+    }
+    const p=places[i];
+    controls.innerHTML='<p><strong>'+fingers[i]+'</strong> · Sleep de nagel naar de juiste plek.</p>';
+    for(const [key,name,min,max,value] of [['w','Breedte',8,260,p.w],['h','Lengte',13,440,p.h],['a','Hoek',-180,180,p.a*180/Math.PI]]){
+      const label=document.createElement('label');
+      label.textContent=name;
+      const input=document.createElement('input');
+      Object.assign(input,{type:'range',min,max,value:Math.round(value)});
+      input.oninput=()=>{p[key]=Number(input.value)*(key==='a'?Math.PI/180:1);draw()};
+      label.append(input);controls.append(label);
+    }
+  }
+  function update(){
+    draw();adjust();
+    $('#choose-hand span').textContent=hands[state.side];
+    document.querySelectorAll('[data-hand]').forEach(b=>b.classList.toggle('active',Number(b.dataset.hand)===state.side));
+    document.querySelectorAll('.tone').forEach((b,i)=>{b.classList.toggle('selected',state.skin===i);b.setAttribute('aria-pressed',state.skin===i)});
+    document.querySelectorAll('[data-mode]').forEach(b=>{b.classList.toggle('active',b.dataset.mode===mode);b.setAttribute('aria-pressed',b.dataset.mode===mode)});
+    $('#stage').classList.toggle('own',mode!=='model');
+    $('#tones').hidden=mode!=='model';
+    tools.hidden=mode==='model';
+    tools.replaceChildren();
+    function tool(label,ico,click){
+      const b=document.createElement('button');b.innerHTML=icon(ico,17)+label;b.onclick=click;tools.append(b);
+    }
+    if(mode==='camera'){
+      tool('Vastleggen','camera',freeze);
+      tool('Draai','flip',()=>{facing=facing==='user'?'environment':'user';camera()});
+    }
+    if(mode==='photo'){
+      tool('Andere foto','image',()=>$('#upload').click());
+      tool('Herstel','rotate',()=>loadPhoto(photo));
+    }
+  }
+  function stop(){
+    ++serial;cancelAnimationFrame(frameId);
+    media?.getTracks().forEach(t=>t.stop());media=null;video.srcObject=null;info('');
+    places=[];drag=null;
+  }
+  function back(){
+    stop();mode='model';photo=null;update();
+  }
+  async function camera(){
+    stop();mode='camera';photo=null;update();info('Geef toestemming voor de camera…');
+    const ticket=serial;
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:960}},audio:false});
+      if(ticket!==serial){stream.getTracks().forEach(t=>t.stop());return}
+      media=stream;video.srcObject=media;await video.play();
+      if(ticket!==serial)return;
+      info('Handherkenning laden…');draw();
+      const tracker=await landmarker();
+      let last=0;
+      function frame(t){
+        if(ticket!==serial)return;
+        if(t-last>65&&video.readyState>=2){
+          last=t;
+          let pts;
+          try{pts=tracker.detect(video).landmarks[0]}catch{back();notify('Herkenning niet beschikbaar. Probeer een foto.');return}
+          if(pts){
+            const next=fromLandmarks(pts,video);
+            places=next.map((p,i)=>{
+              const prev=places[i];
+              if(prev&&Math.hypot(p.x-prev.x,p.y-prev.y)<55){
+                for(const k of ['x','y','w','h','a'])if(k!=='a'||Math.abs(p.a-prev.a)<1)p[k]=p[k]*.65+prev[k]*.35;
+              }
+              return p;
+            });
+            info('');
+          }else{places=[];info('Laat de rug van je hand zien en spreid je vingers.')}
+          draw();
+        }
+        frameId=requestAnimationFrame(frame);
+      }
+      frame(100);
+    }catch(error){
+      if(ticket!==serial)return;
+      back();
+      notify(error.name==='NotAllowedError'?'Geen cameratoegang. Geef toestemming in je browser of kies Foto.':'Camera niet beschikbaar. Kies Foto om je eigen hand te gebruiken.');
+    }
+  }
+  function freeze(){
+    if(!video.videoWidth)return;
+    const img=document.createElement('canvas');
+    img.width=video.videoWidth;img.height=video.videoHeight;
+    img.getContext('2d').drawImage(video,0,0);
+    loadPhoto(img);
+  }
+  async function loadPhoto(img){
+    stop();mode='photo';photo=img;update();info('Hand zoeken…');
+    const ticket=serial;
+    let pts;
+    try{pts=(await landmarker()).detect(img).landmarks[0]}catch{}
+    if(ticket!==serial)return;
+    info('');
+    places=pts?fromLandmarks(pts,img):samplePositions(state.side);
+    if(!pts)notify('Geen hand herkend. Sleep de vijf nagels zelf naar de juiste plek.');
+    update();
+  }
+  $('#upload').onchange=async e=>{
+    const file=e.target.files[0];e.target.value='';
+    if(!file)return;
+    try{
+      const bitmap=await createImageBitmap(file);
+      const img=document.createElement('canvas'),s=Math.min(1,1800/Math.max(bitmap.width,bitmap.height));
+      img.width=Math.round(bitmap.width*s);img.height=Math.round(bitmap.height*s);
+      img.getContext('2d').drawImage(bitmap,0,0,img.width,img.height);bitmap.close();
+      loadPhoto(img);
+    }catch{notify('Kon de foto niet openen. Kies een jpg of png.')}
+  };
+  $('[data-mode=model]').onclick=back;
+  $('[data-mode=camera]').onclick=()=>{if(mode!=='camera')camera()};
+  $('[data-mode=photo]').onclick=()=>$('#upload').click();
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='camera')back()});
+  window.addEventListener('pagehide',back);
+  const expanded=()=>$('#stage').classList.contains('big');
+  $('#expand').onclick=()=>{
+    $('#stage').classList.toggle('big');
+    $('#expand').innerHTML=icon(expanded()?'close':'expand');
+    $('#expand').title=$('#expand').ariaLabel=expanded()?'Verkleinen':'Vergroten';
+  };
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&expanded())$('#expand').click()});
+  const menu=$('#hands');
+  function openMenu(open){menu.hidden=!open;$('#choose-hand').setAttribute('aria-expanded',open)}
+  $('#choose-hand').onclick=()=>openMenu(menu.hidden);
+  document.addEventListener('click',e=>{if(!e.target.closest('#choose-hand'))openMenu(false)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')openMenu(false)});
+  document.querySelectorAll('[data-hand]').forEach(b=>b.onclick=()=>{
+    state.side=Number(b.dataset.hand);refresh();
+  });
+  tones.forEach((color,i)=>{
+    const b=document.createElement('button');b.className='tone';b.style.background=color;
+    b.ariaLabel='Huidskleur '+(i+1);b.onclick=()=>{state.skin=i;refresh()};$('#tones').append(b);
+  });
+  hand.onload=draw;
+  return {update,back};
+}

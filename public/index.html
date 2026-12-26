@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fffdfc">
+  <title>NailMuse · Ontwerp je nagelset</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="preload" href="/assets/hand.png" as="image">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap head">
+      <a class="brand" href="./" aria-label="NailMuse studio">Nail<em>Muse</em><svg aria-hidden="true" viewBox="0 0 32 34" width="30" height="32"><path d="M12 7Q13 19 23 20Q13 21 12 33Q11 21 1 20Q11 19 12 7ZM24 0Q24.7 8 31 9Q24.7 10 24 18Q23 10 17 9Q23 8 24 0Z" fill="currentColor"/></svg></a>
+      <nav aria-label="Hoofdnavigatie">
+        <button id="studio" class="active"><i data-i="wand"></i>Studio</button>
+        <button id="sets"><i data-i="bookmark"></i>Mijn sets</button>
+        <button id="favorites"><i data-i="heart"></i>Favorieten</button>
+      </nav>
+      <button id="salons" class="pill outline"><i data-i="shop"></i><span>Voor salons</span></button>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="view" aria-label="Manicurevoorbeeld">
+      <div class="stage" id="stage">
+        <canvas id="preview" width="1254" height="1322" aria-label="Hand met vijf bewerkbare nagels"></canvas>
+        <video playsinline muted id="webcam" hidden></video>
+        <div id="targets"></div>
+        <div class="float-bar">
+          <div class="hand-menu">
+            <button type="button" class="glass pill" id="choose-hand" aria-expanded="false"><i data-i="hand" data-size="18"></i><span>Linkerhand</span><i data-i="down" data-size="15"></i></button>
+            <div class="panel" id="hands" hidden>
+              <button data-hand="0">Linkerhand</button>
+              <button data-hand="1">Rechterhand</button>
+              <button id="mirror"><i data-i="copy" data-size="16"></i>Kopieer naar andere hand</button>
+            </div>
+          </div>
+          <div class="glass pill history">
+            <button id="undo" aria-label="Ongedaan maken" title="Ongedaan maken" disabled><i data-i="undo" data-size="18"></i></button>
+            <button id="redo" aria-label="Opnieuw uitvoeren" title="Opnieuw uitvoeren" disabled><i data-i="redo" data-size="18"></i></button>
+          </div>
+          <button class="glass circle" id="expand" aria-label="Vergroten" title="Vergroten"><i data-i="expand"></i></button>
+        </div>
+        <div id="liveinfo" hidden aria-live="polite"></div>
+        <div class="glass modes" aria-label="Voorbeeld kiezen">
+          <button data-mode="model" class="active"><i data-i="hand"></i>Model</button>
+          <button data-mode="camera"><i data-i="camera"></i>Camera</button>
+          <button data-mode="photo"><i data-i="image"></i>Foto</button>
+        </div>
+        <input type="file" accept="image/*" hidden id="upload">
+      </div>
+      <div class="under">
+        <div id="tones"><span>Huidskleur</span></div>
+        <div id="image-tools" hidden></div>
+        <button id="shuffle"><i data-i="shuffle" data-size="18"></i>Verras me</button>
+      </div>
+      <div id="adjust" hidden></div>
+    </section>
+    <section class="editor" aria-label="Nagelstudio">
+      <div class="row heading">
+        <h1>Ontwerp je set</h1>
+        <button id="save" class="pill primary"><i data-i="bookmark" data-size="18"></i>Set opslaan</button>
+      </div>
+      <div class="fingers" id="fingers" aria-label="Kies een vinger"></div>
+      <div class="row colors-heading">
+        <h2>Kleur</h2>
+        <span id="current-color"></span>
+        <button id="all-colors" class="link">Alle kleuren<i data-i="next" data-size="16"></i></button>
+      </div>
+      <div class="swatches" id="quick"></div>
+      <div class="row library">
+        <h2>Ontwerpen</h2>
+        <span id="total"></span>
+        <div class="grow"></div>
+        <button class="circle" id="find" aria-label="Ontwerpen zoeken" title="Zoeken"><i data-i="search" data-size="20"></i></button>
+        <button class="circle" id="filter" aria-label="Ontwerpen filteren" title="Filteren"><i data-i="sliders" data-size="20"></i></button>
+      </div>
+      <div id="query-row" class="row" hidden><input type="search" id="query" placeholder="Zoek een ontwerp of stijl…" aria-label="Zoek een ontwerp of stijl"><button class="circle" id="clear-query" aria-label="Zoekveld sluiten"><i data-i="close"></i></button></div>
+      <div class="category-scroll">
+        <button class="prev" id="prev" hidden aria-label="Vorige categorieën"><i data-i="back" data-size="18"></i></button>
+        <div id="categories" aria-label="Categorieën"></div>
+        <button class="next" id="next" aria-label="Meer categorieën"><i data-i="next" data-size="18"></i></button>
+      </div>
+      <div class="grid" id="designs"></div>
+      <div class="row pager" id="pages"></div>
+    </section>
+  </main>
+  <div id="compact" hidden>
+    <button id="return-hand" aria-label="Terug naar de hand"><canvas id="small-preview" width="160" height="169"></canvas></button>
+    <div id="quick-fingers"></div>
+  </div>
+  <dialog id="dialog" aria-labelledby="modal-title"></dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

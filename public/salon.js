@@ -1,0 +1,152 @@
+import {$,esc,dialog,modal,toast,swatch,read,save,colorPicker,syncPicker,warn} from './ui.js';
+import {swatches,designs} from './catalog.js';
+import {icon} from './icons.js';
+async function api(url,method='GET',data){
+  let r;
+  try{
+    r=await fetch('/api/'+url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  }catch{throw Error('Geen verbinding met NailMuse. Controleer of de server draait.')}
+  const result=await r.json();
+  if(!r.ok)throw Error(result.error||'Kon je gegevens niet ophalen.');
+  return result;
+}
+const fields=form=>Object.fromEntries(new FormData(form));
+function handle(form,fn){
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    const button=form.querySelector('button[type=submit]');
+    if(button)button.disabled=true;
+    try{await fn(fields(form))}catch(err){if(form.isConnected)warn(err.message)}
+    finally{if(button)button.disabled=false}
+  };
+}
+function codestr(text){
+  return /(?:^|salon=)([0-9a-f]{12})(?:$|&)/i.exec(text.trim())?.[1].toLowerCase();
+}
+function rows(text){
+  return text.trim().split(/\r?\n/).map((s,i)=>{
+    const [name,hex,ref='',extra]=s.split(/[;,\t]/).map(str=>str.trim());
+    if(!name||!/^#[0-9a-f]{6}$/i.test(hex)||extra!==undefined)throw Error('Controleer regel '+(i+1)+'. Gebruik naam, #hexcode, nummer.');
+    return {name,hex,ref};
+  });
+}
+export function initSalon(active,applyColor){
+  let account=null,chosen=null;
+  const nameBtn=$('#salons span');
+  function setAccount(data){
+    account=data;nameBtn.textContent=data?.name||'Voor salons';
+    if(data&&chosen?.code===data.code)chosen=data;
+  }
+  async function connect(code){
+    if(!code)throw Error('Vul de saloncode van 12 tekens in.');
+    chosen=await api('palette/'+code);
+    save('salon',chosen.code);
+  }
+  const link=new URL(location.href).searchParams.get('salon');
+  const start=api('me').then(setAccount).catch(()=>{});
+  (async()=>{
+    const code=link||read('salon',null);
+    if(!code)return;
+    try{await connect(codestr(code));if(link)colors('salon')}
+    catch(e){if(link)toast(e.message)}
+  })();
+  $('#salons').onclick=async()=>{await start;account?manager():auth(false)};
+  function auth(register){
+    modal('Voor salons','<div class="tabs"><button id="login">Inloggen</button><button id="register">Account maken</button></div>'+
+      '<form class="stack"><p>Beheer je eigen nagellakcollectie en deel de kleuren met je klanten.</p>'+
+      (register?'<label>Salonnaam<input name="name" required maxlength="70" autocomplete="organization"></label>':'')+
+      '<label>E-mailadres<input type="email" name="email" required autocomplete="username" maxlength="254"></label>'+
+      '<label>Wachtwoord<input type="password" name="password" placeholder="Minimaal 10 tekens" required minlength="10" maxlength="256" autocomplete="'+(register?'new':'current')+'-password"></label>'+
+      '<button class="pill primary" type="submit">'+(register?'Salonaccount maken':'Inloggen')+'</button></form>');
+    $(register?'#register':'#login').classList.add('active');
+    $('#register').onclick=()=>auth(true);$('#login').onclick=()=>auth(false);
+    handle($('dialog form'),async data=>{
+      setAccount(await api(register?'register':'login','POST',data));manager();
+    });
+  }
+  function manager(){
+    modal(account.name,'<div class="stack"><div class="palette-info stack"><div class="row"><strong class="grow">Saloncode '+account.code+'</strong><button class="link" id="copy">'+icon('copy',16)+'Link kopiëren</button></div><p>Met de code of link kunnen klanten je salonnaam en kleuren bekijken in NailMuse. Op een lokale server werkt de link alleen op dit apparaat.</p></div>'+
+      '<div class="row"><h3 class="grow">Mijn kleuren ('+account.colors.length+')</h3><button class="link" id="import">Importeren</button></div>'+
+      '<button id="add-color" class="pill primary">'+icon('plus',18)+'Kleur toevoegen</button>'+
+      '<div id="inventory"></div><div class="row"><button id="logout" class="link">Uitloggen</button><div class="grow"></div><button id="use" class="pill outline">Kleuren bekijken</button></div></div>');
+    $('#copy').onclick=async()=>{
+      const url=location.origin+'/?salon='+account.code;
+      try{await navigator.clipboard.writeText(url);$('#copy').textContent='Gekopieerd'}
+      catch{const input=document.createElement('input');input.value=url;$('.palette-info').append(input);input.select()}
+    };
+    $('#logout').onclick=async()=>{
+      try{await api('logout','POST',{});setAccount(null);dialog.close();toast('Uitgelogd')}catch(e){warn(e.message)}
+    };
+    $('#use').onclick=()=>{chosen=account;save('salon',chosen.code);colors('salon')};
+    $('#add-color').onclick=()=>colorForm();$('#import').onclick=bulk;
+    const list=$('#inventory');
+    if(!account.colors.length)list.innerHTML='<div class="empty">Je kleurenkaart is nog leeg.</div>';
+    for(const s of account.colors){
+      const row=paletteRow(s,()=>colorForm(s));
+      const remove=document.createElement('button');remove.className='circle';remove.innerHTML=icon('trash',18);
+      remove.ariaLabel='Verwijder '+s.name;
+      remove.onclick=()=>{
+        modal('Kleur verwijderen?','<div class="stack"><p>Je verwijdert '+esc(s.name)+' van de kleurenkaart.</p><div class="actions"><button class="pill outline">Annuleren</button><button class="pill primary">Verwijderen</button></div></div>');
+        $('dialog .outline').onclick=manager;
+        $('dialog .primary').onclick=async()=>{
+          try{setAccount(await api('colors/'+s.id,'DELETE'));manager()}catch(e){warn(e.message)}
+        };
+      };
+      row.firstChild.insertAdjacentHTML('beforeend',icon('edit',17));
+      row.append(remove);list.append(row);
+    }
+  }
+  function colorForm(s){
+    modal(s?'Kleur wijzigen':'Kleur toevoegen','<form class="stack"><label>Kleurnaam<input required maxlength="70" name="name" placeholder="Bijv. Rose Velvet" value="'+esc(s?.name||'')+'"></label><label>Merk en nummer (optioneel)<input maxlength="60" name="ref" placeholder="Bijv. Gel 124" value="'+esc(s?.ref||'')+'"></label><fieldset><legend>Kleur</legend>'+colorPicker(s?.hex||'#892341')+'</fieldset><div class="actions"><button type="button" class="pill outline">Terug</button><button type="submit" class="pill primary">Kleur opslaan</button></div></form>');
+    syncPicker();$('dialog .outline').onclick=manager;
+    handle($('dialog form'),async data=>{
+      if(!s&&account.colors.some(c=>c.name===data.name.trim()&&c.ref===data.ref.trim()))throw Error('Deze kleur bestaat al. Kies de kleur in de lijst om deze aan te passen.');
+      setAccount(s?await api('colors/'+s.id,'PUT',data):await api('colors','POST',{colors:[data]}));manager();
+    });
+  }
+  function bulk(){
+    modal('Kleuren importeren','<form class="stack"><p>Plak één kleur per regel met de naam, hexcode en eventueel het merk of nummer. Je kunt ook uit een spreadsheet plakken. Bij dezelfde naam én hetzelfde nummer wordt de kleur bijgewerkt.</p><label>Maximaal 5.000 regels per import<textarea name="text" required placeholder="Blush, #F5CBC8, B12&#10;Rose Velvet, #892341, B13"></textarea></label><div class="actions"><button class="pill outline" type="button">Terug</button><button type="submit" class="pill primary">Importeren</button></div></form>');
+    $('dialog .outline').onclick=manager;
+    handle($('dialog form'),async data=>{
+      const colors=rows(data.text);setAccount(await api('colors','POST',{colors}));manager();
+    });
+  }
+  function paletteRow(s,click){
+    const row=document.createElement('div');row.className='item';
+    row.innerHTML='<button><span class="swatch large" style="--clr:'+esc(s.hex)+'"></span><span class="label">'+esc(s.name)+'<span class="sub">'+esc([s.ref,s.hex].filter(Boolean).join(' · '))+'</span></span></button>';
+    row.firstChild.onclick=click;return row;
+  }
+  function colors(tab='all'){
+    const n=active();
+    modal('Kleuren','<div class="tabs"><button id="all">Alle kleuren</button><button id="custom">Eigen kleur</button><button id="salon">Van salon</button></div><div class="stack" id="color-view"></div>');
+    for(const id of ['all','custom','salon']){
+      $('#'+id).classList.toggle('active',id===tab);$('#'+id).onclick=()=>colors(id);
+    }
+    const panel=$('#color-view');
+    if(tab==='all'){
+      panel.innerHTML='<div id="color-list"></div><button id="restore" class="link">Originele ontwerpkleur gebruiken</button>';
+      swatches.forEach(s=>$('#color-list').append(swatch(s,n.hex===s.hex,applyColor)));
+      $('#restore').onclick=()=>applyColor({hex:designs[n.id].hex,original:true});
+    }else if(tab==='custom'){
+      panel.innerHTML='<form class="stack"><p>Kies een kleur of vul een hexcode in.</p>'+colorPicker(n.hex)+'<button type="submit" class="pill primary">Kleur gebruiken</button></form>';
+      syncPicker();handle($('dialog form'),({hex})=>applyColor({name:'Eigen kleur',hex:hex.toUpperCase()}));
+    }else{
+      const p=chosen||account;
+      panel.innerHTML='<form class="row"><input type="text" required name="code" aria-label="Saloncode" placeholder="Saloncode of link"><button class="pill outline" type="submit">Ophalen</button></form>';
+      handle($('dialog form'),async({code})=>{await connect(codestr(code));colors('salon')});
+      if(!p)panel.insertAdjacentHTML('beforeend','<p>Vraag je nagelstylist om een saloncode om uit de beschikbare kleuren te kiezen.</p>');
+      else{
+        panel.insertAdjacentHTML('beforeend','<h3>'+esc(p.name)+'</h3><input type="search" id="search-colors" placeholder="Zoek op naam of nummer"><div id="shop-list"></div>');
+        const list=$('#shop-list');
+        function drawList(){
+          const q=$('#search-colors').value.toLowerCase();
+          list.replaceChildren();
+          for(const s of p.colors)if([s.name,s.ref,s.hex].join(' ').toLowerCase().includes(q))list.append(paletteRow(s,()=>applyColor(s)));
+          if(!list.children.length)list.innerHTML='<p>Geen kleuren gevonden.</p>';
+        }
+        $('#search-colors').oninput=drawList;drawList();
+      }
+    }
+  }
+  return {colors};
+}

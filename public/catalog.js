@@ -1,0 +1,74 @@
+export const swatches = [
+ ['Vanille','#F3E2CB'],['Ballet Slipper','#F5CBC8'],['Rosé','#ECA7B5'],['Dusty Rose','#BA7884'],['Hot Pink','#E3447C'],['Poppy Red','#D52636'],['Cherry Wine','#8A0D2C'],['Aubergine','#471735'],['Lilac','#B89AD9'],['Sky Blue','#8BB4DF'],['Pistache','#99B19A'],['Espresso','#51312B'],
+ ['Pearl','#FFFCF5'],['Almond Milk','#EBC6B0'],['Caramel','#C08C65'],['Tan','#9E6347'],['Chocolate','#6B382D'],['Toffee','#955B3C'],
+ ['Baby Pink','#F8DBE5'],['Candy','#F294BD'],['Peach','#F79D83'],['Bubblegum','#F46D9E'],['Magenta','#C80D68'],['Orchid','#BC64AE'],
+ ['Coral','#EB5646'],['Scarlet','#F01430'],['Ruby','#AE0A27'],['Merlot','#660B22'],['Black Cherry','#3A101D'],['Cinnamon','#A4382C'],
+ ['Sunshine','#FFDF4E'],['Butter','#FFF0AC'],['Tangerine','#FF722B'],['Pumpkin','#D96438'],['Bronze','#BD7959'],['Champagne','#D6AF7C'],
+ ['Mint','#AFDBBD'],['Matcha','#859865'],['Olive','#505B37'],['Jade','#258D77'],['Forest','#184638'],['Teal','#136469'],
+ ['Ocean','#60C9DF'],['Periwinkle','#8C97EC'],['Cobalt','#2147EA'],['Denim','#406792'],['Navy','#152449'],['Midnight','#15142F'],
+ ['Iris','#CFC4EB'],['Amethyst','#8754AD'],['Violet','#6C2DBF'],['Grape','#552267'],['Plum','#7C3A5E'],['Mauve','#A0799E'],
+ ['Frost','#EDF0F1'],['Silver','#BCBFC6'],['Stone','#A39A93'],['Ash','#696575'],['Graphite','#3F3F4A'],['Onyx','#16131A'],
+].map(([name,hex])=>({name,hex}));
+
+// Each layout changes the geometry. The five finishes add different optical effects or embellishments.
+const families = [
+ ['french','French Kiss','French',0],['side','French Twist','French',6],['v','French V','French',5],
+ ['swirl','Sweet Swirl','Abstract',8],['wave','Satin Waves','Abstract',4],['marble','Marmer','Abstract',10],
+ ['leopard','Wild Cat','Animal',11],['zebra','Zebra','Animal',53],['cow','Cow Print','Animal',16],
+ ['heart','Love Story','Nail art',6],['daisy','Daisy Dream','Bloemen',0],['petal','Blossom','Bloemen',4],
+ ['leaf','Botanica','Bloemen',10],['star','Stardust','Nail art',35],['moon','Moonlight','Nail art',46],
+ ['dot','Polka Dot','Grafisch',6],['check','Schaakbord','Grafisch',8],['plaid','Tartan','Grafisch',7],
+ ['bow','Bonbon','Nail art',4],['cherry','Chérie','Nail art',6],['gem','Diamond','Nail art',35],
+ ['aura','Soft Aura','Ombré',4],['fade','Ombré','Ombré',2],['burst','Sunbeam','Grafisch',30],
+ ['iris','Florale','Bloemen',8],['milk','Marble Mist','Abstract',13]
+];
+const finishes = ['Original','Goudlijn','Glitter','Chrome','Parels'];
+const layouts = ['Classic','Mini','Bold','Duo','Twist','Muse','Luxe','Midi','Maxi'];
+export const designs=[];
+const extra = [
+ ['solid',0,0,'Cherry Glaze',6,'Effen'],['solid',0,2,'Rosé Glitter',3,'Glitter'],
+ ['solid',0,3,'Pink Chrome',2,'Chrome'],['solid',0,4,'Pearl Nude',1,'Nail art'],
+ ['solid',0,1,'Gold Frame',7,'Nail art']
+];
+for(const [motif,layout,finish,name,c,category] of extra){
+  designs.push({motif,layout,finish,name,category,hex:swatches[c].hex});
+}
+for(const [motif,base,category,c] of families) {
+  for(let finish=0;finish<5;finish++) for(let layout=0;layout<9;layout++) {
+    designs.push({motif,layout,finish,category,hex:swatches[layout? (c+layout*7+finish*3)%swatches.length:c].hex,
+      name:base+(layout?' '+layouts[layout]:'')+(finish?' · '+finishes[finish]:'')});
+  }
+}
+const featured=[
+ ['solid',0,0],['french',0,0,'Soft French','#FFFCF9'],['solid',0,2],['leopard',0,0,'Leopard','#432017'],
+ ['heart',0,0,'Little Love'],['solid',0,3],['swirl',0,1,'Golden Swirl','#85112C'],['daisy',0,0,'Daisy Dream','#FFFCF8'],
+ ['aura',0,0,'Pink Aura'],['marble',0,1,'Jade Marble','#609B8F'],['cherry',1,0,'Mon Chéri'],['star',2,0,'Starry Night','#53274C'],
+ ['side',0,1,'Rouge French'],['check',2,0],['solid',0,4],['fade',4,0,'Sunset','#F8915C'],
+ ['bow',1,0],['petal',2,1],['french',4,2],['zebra',0,0]
+];
+const ordered=featured.map(([m,l,f,n,h])=>{
+  const d=designs.find(x=>x.motif===m && x.layout===l && x.finish===f);
+  if(n)d.name=n;
+  if(h)d.hex=h;
+  return d;
+});
+const rest = designs.filter(d=>!ordered.includes(d));
+let seed=39;
+for(let i=rest.length-1;i>0;i--){
+  seed=(seed*16807)%2147483647;
+  const j=seed%(i+1);
+  [rest[i],rest[j]]=[rest[j],rest[i]];
+}
+designs.splice(0,designs.length,...ordered,...rest);
+designs.forEach((d,i)=>d.id=i);
+export const categories=['Alles','French','Glitter','Chrome','Nail art','Bloemen','Abstract','Ombré','Animal','Grafisch','Effen'];
+export function inCategory(d,c){
+  return c==='Alles'||d.category===c||(c==='Glitter'&&d.finish===2)||(c==='Chrome'&&d.finish===3);
+}
+export const fingers=['Pink','Ringvinger','Middelvinger','Wijsvinger','Duim'];
+export const hands=['Linkerhand','Rechterhand'];
+export const asNail=(id,hex=designs[id].hex)=>({id,hex,custom:false});
+export function initialSet(){
+  return [0,1].map(()=>[asNail(0),asNail(12),asNail(0),asNail(4),asNail(0)]);
+}
+export const colorName=hex=>swatches.find(s=>s.hex===hex)?.name||hex;

@@ -1,0 +1,224 @@
+// All artwork is drawn in the same 100 × 190 space. The photo and the
+// sample nails have separate silhouettes, with the same paint inside.
+import {designs} from './catalog.js';
+const tau=2*Math.PI;
+const almond='M50 0 C19 0 0 54 0 113 Q0 156 10 174 C24 195 76 195 90 174 Q100 156 100 113 C100 54 81 0 50 0 Z';
+const cache=new Map();
+function mix(a,b,t){
+  const rgb=[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t));
+  return '#'+rgb.map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+const light=(x,t)=>mix(x,'#ffffff',t), dark=(x,t)=>mix(x,'#18050e',t);
+const jelly='#efb7ad',white='#fffcf8';
+const fade=(c,...colors)=>{colors.forEach((v,i)=>c.addColorStop(i/(colors.length-1),v));return c};
+function render(c,d,tint,path){
+  let seed=127;
+  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+  const {motif:m,layout:k,finish:f}=d;
+  const angle=k*.63;
+  const gold=fade(c.createLinearGradient(0,0,85,110),'#995c17','#ffe9ac','#c68732','#ffeba6','#af7129',white,'#c38130');
+  const box=fill=>{c.fillStyle=fill;c.fillRect(-120,-120,380,460)};
+  const line=(p,stroke,w)=>{c.strokeStyle=stroke;c.lineWidth=w;c.stroke(new Path2D(p))};
+  const shape=(p,fill)=>{c.fillStyle=fill;c.fill(new Path2D(p))};
+  const oval=(x,y,w,h,fill,rot=0)=>{c.beginPath();c.ellipse(x,y,w,h,rot,0,tau);c.fillStyle=fill;c.fill()};
+  const disk=(x,y,r,fill)=>oval(x,y,r,r,fill);
+  const vertical=(...colors)=>fade(c.createLinearGradient(0,0,0,190),...colors);
+  const base=vertical(light(jelly,.49),light(jelly,.26),jelly,light(jelly,.14));
+  const color=vertical(light(tint,.07),tint,dark(tint,.08));
+  function spark(x,y,r,ink){
+    c.save();c.translate(x,y);c.scale(r/10,r/10);
+    shape('M0 -13 Q1 -1 10 0 Q1 1 0 13 Q-1 1 -10 0 Q-1 -1 0 -13',ink);
+    c.restore();
+  }
+  function gem(x,y,r){
+    disk(x+1,y+1,r+.7,'#6f3a2680');
+    disk(x,y,r,fade(c.createRadialGradient(x-.32*r,y-.32*r,.1,x,y,r),white,'#fff6e9','#d5b9ab','#9c736a',white));
+    disk(x-.25*r,y-.25*r,.24*r,'white');
+  }
+  function flecks(n,s,dy=0){
+    const tones=[white,'#fff4d8','#ffce97','#feeedb','#bd6a3b',light(tint,.5),dark(tint,.32),tint,'#ffe7ca'];
+    c.save();
+    for(let i=0;i<n;i++){
+      const x=rand()*102, y=rand()*194;
+      if(dy && rand()*dy<y)continue;
+      c.globalAlpha=rand()*.65+.35;
+      const r=rand()**3*s+.23;
+      oval(x,y,r,.3+r*rand(),tones[Math.floor(rand()*tones.length)],rand()*tau);
+    }
+    c.restore();
+    for(let j=0;j<7;j++) spark(rand()*92+4,rand()*160+5,rand()*4+1,white);
+  }
+  c.save();
+  c.clip(path); c.lineCap='round'; c.lineJoin='round';
+  box(base);
+  if(m==='solid')box(color);
+  else if(['french','side','v'].includes(m)){
+    const y=[48,26,75,38,61,23,54,32,70][k];
+    const bend=[48,67,26,44,74,16,96,36,55][k];
+    let edge='M-10 '+(y+bend)+' Q50 '+(y-bend)+' 110 '+(y+bend);
+    if(m==='side')edge='M-10 '+(y+70)+' C23 '+y+' 55 '+(y+40)+' 115 '+(y-49);
+    if(m==='v')edge='M-4 '+(y+bend)+' L50 '+y+' L104 '+(y+bend);
+    if(k===4||k===7){c.translate(100,0);c.scale(-1,1)}
+    shape(edge+' L120 -8 H-12 Z',color);
+    if(f===1 || k===3 || k===7){
+      c.save();c.translate(0,7);line(edge,f===1?gold:tint,3.8);c.restore();
+    }
+  } else if(m==='swirl'||m==='wave'){
+    for(let i=-1;i<=(m==='wave'?4:1);i++){
+      c.save();c.translate(0,i*(m==='wave'?49:93)+k*5-17);
+      const curve='M-20 '+(105+k*3)+' C18 '+(156-k*12)+' 63 '+(18-k*4)+' 122 '+(45+k*3);
+      line(curve,color,23-k*1.6);c.translate(0,18-k*.7);
+      line(curve,f===1?gold:white,4);
+      c.restore();
+    }
+  } else if(m==='leopard'||m==='cow'){
+    box(m==='leopard'?vertical('#f7dec5','#e7b592','#d59d75'):white);
+    for(let j=-1;j<7;j++)for(let i=-1;i<4;i++){
+      let x=i*37+(j%2)*18+rand()*12,y=j*32+rand()*15;
+      c.save();c.translate(x,y);c.rotate(rand()*tau+angle);
+      const sz=(.68+rand()*.43)*(1+(k%4)*.08);
+      c.scale(sz,sz);
+      if(m==='leopard'){
+        shape('M-10 -4 Q-3 -14 6 -7 Q19 2 4 9 Q-11 13 -10 -4',mix(tint,'#cf763c',.48));
+        line('M-9 5 Q-17 -2 -9 -9 L-5 -8',tint,5.4);
+        line('M5 -8 Q14 -6 11 4 L8 7',tint,5.9);
+        if(rand()>.36)oval(0,10,3.5,2,tint);
+        oval(16,14,2.4,4,tint);
+      }else shape('M-11 11 Q-19 0 -8 -9 C-3 -18 13 -11 9 -3 Q7 3 14 9 Q15 19 -1 13 Q-6 10 -11 11',tint);
+      c.restore();
+    }
+  }else if(m==='zebra'){
+    box(white);
+    for(let i=0;i<16;i++){
+      c.save();c.translate(i%2?108:-8,-30+i*16);c.scale(i%2?-1:1,1);
+      c.rotate(.28*Math.cos(angle+i));
+      shape('M0 -8 C22 -12 54 14 88 -6 C48 24 31 4 0 12Z',tint);
+      c.restore();
+    }
+  } else if(m==='aura'||m==='fade'){
+    if(m==='fade'){
+      const y=25+k*17;
+      box(fade(c.createLinearGradient(0,y-76,22,y+72),tint,light(tint,.27),light(jelly,.33)));
+    }else{
+      const x=50+Math.sin(angle)*19,y=95+Math.sin(2*angle)*43;
+      box(light(tint,.78));
+      c.save();c.translate(x,y);c.scale(1,1.58);
+      box(fade(c.createRadialGradient(0,0,1,0,0,63),tint,light(tint,.31),light(tint,.78)));c.restore();
+    }
+  } else if(['check','plaid','burst'].includes(m)){
+    const step=[25,17,34,32,19,23,28,12,39][k];
+    c.save();c.translate(50,90);c.rotate(angle);
+    box(light(tint,.82));
+    c.fillStyle=tint;
+    if(m==='burst'){
+      const n=k+5;
+      for(let i=0;i<n;i++){c.rotate(tau/n);shape('M0 0 L150 0 L150 '+(150*Math.tan(Math.PI/n))+'Z',tint)}
+    }else for(let i=-11;i<12;i++){
+      if(m==='check'){
+        for(let j=-11;j<12;j++)if((i+j)%2)c.fillRect(i*step,j*step,step+.35,step+.35);
+      }else{
+        c.globalAlpha=.6;
+        c.fillRect(-150,i*step,300,step*.42);c.fillRect(i*step,-150,step*.42,300);
+        c.fillRect(-150,i*step-4,300,1.2);c.fillRect(i*step-4,-150,1.2,300);
+      }
+    }
+    c.restore();
+  } else if(m==='marble'||m==='milk'){
+    box(m==='milk'?light(tint,.57):color);
+    for(let i=0;i<10;i++){
+      c.save();c.translate(0,i*29-48);c.rotate(Math.sin(i+angle)*.42);
+      const p='M-22 5 C12 '+(rand()*56)+' 32 -17 44 -2 Q64 9 75 -5 T129 0';
+      line(p,'#fffcf12e',rand()*23);line(p,'#fffcf155',rand()*9);
+      line(p,i%2===0&&f===1?gold:m==='milk'?tint:white,.5+rand()*2.2);
+      c.restore();
+    }
+  }else{
+    // Repeated motifs, scattered accents and centerpieces
+    const layouts=[
+      [[23,47,10,-.3],[70,72,8,.35],[37,115,11,.2],[73,151,7,-.3],[58,19,6,0]],
+      [[50,103,23,-.16]],[[17,49,26,-.5],[86,122,29,.45],[24,174,18,0]],
+      [[32,67,15,-.36],[64,117,18,.3]],[[25,123,12,.4],[50,89,13,-.11],[75,55,14,-.3]],
+      [[50,39,9,0],[50,90,17,0],[50,144,9,0]],
+      [[50,127,23,.28],[23,72,10,0],[78,48,13,.4]],
+      [[48,149,14,0]],[[50,93,40,0]]
+    ];
+    let points=layouts[k];
+    if(k===0 && m!=='heart'){
+      points=[];
+      for(let y=0;y<7;y++)for(let x=0;x<3;x++)points.push([8+35*x+17*(y%2),6+y*29,m==='dot'?6:12,rand()*.7-.35]);
+    }
+    if(m==='dot'&&k===1){
+      points=[];
+      for(let y=0;y<10;y++)for(let x=0;x<5;x++)points.push([5+21*x+10*(y%2),9+y*20,3.8,0]);
+    }
+    if(m==='star'||m==='moon'||m==='gem')box(color);
+    for(const [x,y,r,rot] of points){
+      c.save();c.translate(x,y);c.rotate(rot);c.scale(r/10,r/10);
+      if(m==='heart')shape('M0 9 C-23 -6 -5 -16 0 -6 C6 -16 22 -6 0 9Z',tint);
+      if(m==='dot')disk(0,0,7,tint);
+      if(m==='star'){spark(0,0,10,gold);spark(10,-10,5,white)}
+      if(m==='moon')shape('M5 -10 A10 10 0 1 0 7 9 Q-6 3 5 -10',gold);
+      if(m==='gem')gem(0,0,8);
+      if(['daisy','petal','iris'].includes(m)){
+        const n=m==='petal'?5:m==='iris'?9:6;
+        for(let i=0;i<n;i++){
+          c.rotate(tau/n);oval(0,6,m==='iris'?1.9:3,5,i%2===0&&m!=='daisy'?light(tint,.48):tint);
+        }
+        disk(0,0,2.9,'#d99626');disk(-.5,-.4,1.7,'#ffda80');
+      }
+      if(m==='cherry'){
+        line('M-5 4 Q0 0 2 -9 L5 4','#425526',1.25);
+        oval(-2,-8,4,1.6,'#626b32',-.5);
+        for(const a of [-5,5]){disk(a,5,4.7,tint);disk(a-1,3,1,'#ffded3')}
+      }
+      if(m==='leaf'){
+        line('M-5 10 Q0 8 4 -11',tint,1.3);
+        for(let i=0;i<5;i++)oval((i-2)*1.45+(i%2?3:-3),5-i*3.4,2,5,tint,i%2?.94:-.6);
+      }
+      if(m==='bow'){
+        line('M0 0 Q-12 -12 -10 -1 Q-10 4 0 0 Q12 -12 10 -1 Q10 4 0 0 Q-3 7 -8 10 M0 0 Q1 6 6 11',tint,1.7);gem(0,0,1.6);
+      }
+      c.restore();
+    }
+  }
+  if(f===1){c.strokeStyle=gold;c.lineWidth=5;c.stroke(path);spark(69,130,7,gold);spark(60,139,3,white)}
+  if(f===2)flecks(m==='solid'?3900:1400,m==='solid'?3:1.75,m==='solid'?0:142);
+  if(f===3){
+    c.save();c.globalAlpha=.82;
+    box(fade(c.createLinearGradient(8,21,96,142),dark(tint,.32),light(tint,.5),tint,'#f9dff5','#fffced',light(tint,.17),dark(tint,.24),light(tint,.36)));
+    c.restore();
+  }
+  if(f===4)for(let i=-3;i<=3;i++)gem(50+i*11,166-i*i*1.65,5-Math.abs(i)*.45);
+  // Curvature, rim and softbox reflections
+  const shade=c.createLinearGradient(0,0,100,0);
+  for(const [stop,col] of [[0,'#2f050d70'],[.07,'#28050826'],[.19,'#ffffff0d'],[.35,'#ffffff14'],[.6,'#ffffff00'],[.81,'#27020f1c'],[.95,'#25030d55'],[1,'#2f040e77']])shade.addColorStop(stop,col);
+  box(shade);
+  box(fade(c.createLinearGradient(0,149,0,191),'#34000300','#43010f08','#470f1630'));
+  c.lineWidth=3.5;c.strokeStyle='#4f1b1f26';c.stroke(path);
+  const gloss=fade(c.createRadialGradient(31,53,0,31,53,36),'#ffffff6b','#ffffff17','#ffffff00');
+  box(gloss);
+  shape('M17 79 Q20 25 40 14 Q27 32 25 77 Q21 108 17 79Z',vertical('#ffffff55','#ffffffef','#ffffff23'));
+  shape('M22 57 Q24 40 31 31 L26 57 Q23 69 22 57Z','#ffffffc9');
+  shape('M68 14 Q90 30 92 88 Q86 42 68 14Z','#ffffff79');
+  shape('M14 157 Q21 178 47 181 Q18 183 14 157Z','#ffffff44');
+  c.restore();
+}
+export const contours=[
+ 'M50 1 C12 1 0 47 1 98 L3 151 Q5 188 38 188 Q96 192 97 164 C106 91 98 0 50 1 Z',
+ 'M48 1 C14 1 0 37 1 95 L3 151 C6 197 93 204 96 155 Q106 45 76 13 Q64 1 48 1Z',
+ 'M49 1 C17 1 0 34 1 89 Q1 152 6 162 C17 198 88 199 95 161 C101 123 112 0 49 1Z',
+ 'M50 1 C14 1 0 51 1 107 C1 168 5 186 45 188 Q94 191 96 158 C101 100 110 0 50 1Z',
+ 'M52 1 C17 0 2 41 0 107 C-2 158 3 176 25 182 Q55 193 82 182 Q104 176 99 104 C97 43 90 0 52 1Z'
+];
+export function paint(nail,outline=-1){
+  const key=nail.id+':'+nail.hex+':'+outline;
+  if(cache.has(key))return cache.get(key);
+  const canvas=document.createElement('canvas');
+  canvas.width=200;canvas.height=380;
+  const c=canvas.getContext('2d');
+  c.scale(2,2);
+  render(c,designs[nail.id],nail.hex,new Path2D(contours[outline]||almond));
+  if(cache.size>=100)cache.delete(cache.keys().next().value);
+  cache.set(key,canvas);
+  return canvas;
+}
