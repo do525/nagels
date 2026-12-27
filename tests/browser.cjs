@@ -1,16 +1,62 @@
 const {chromium}=require('playwright');
 const {spawn}=require('node:child_process');
 const {once}=require('node:events');
+const http=require('node:http');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const out='tests/output/';
 fs.mkdirSync(out,{recursive:true});
 const server=spawn(process.execPath,['server.mjs'],{windowsHide:true,env:{...process.env,PORT:'0',HOST:'127.0.0.1',NAIL_DB:':memory:'}});
 let browser,page;
+async function checkHandLoading(url){
+  // Send a real PNG header first. The browser knows the dimensions but cannot
+  // draw the hand yet. Other assets still come from the normal test server.
+  const png=fs.readFileSync('public/assets/hand.png');
+  let finish,fail=false;
+  const slow=http.createServer((req,res)=>{
+    if(req.url!=='/assets/hand.png'){
+      http.get(url+req.url,r=>{res.writeHead(r.statusCode,r.headers);r.pipe(res)});
+      return;
+    }
+    if(fail){res.writeHead(503);res.end();return}
+    res.writeHead(200,{'Content-Type':'image/png','Content-Length':png.length});
+    res.write(png.subarray(0,32000));
+    finish=()=>res.end(png.subarray(32000));
+  });
+  slow.listen(0,'127.0.0.1');await once(slow,'listening');
+  const testPage=await browser.newPage();
+  testPage.setDefaultTimeout(7500);
+  const palm=()=>testPage.evaluate(()=>[...document.querySelector('#preview').getContext('2d').getImageData(580,940,1,1).data]);
+  try{
+    await testPage.goto('http://127.0.0.1:'+slow.address().port,{waitUntil:'domcontentloaded'});
+    await testPage.evaluate(()=>{window.probe=new Image();window.probe.src='/assets/hand.png'});
+    await testPage.waitForFunction(()=>window.probe.naturalWidth&&!window.probe.complete);
+    await testPage.click('#quick .swatch:nth-child(6)');
+    assert.equal(await testPage.locator('.target:visible').count(),0);
+    await testPage.click('#save');
+    const download=testPage.waitForEvent('download');
+    await testPage.click('#download');
+    finish();
+    await testPage.waitForSelector('.target.selected');
+    const pixel=await palm();
+    assert.ok(pixel[0]>150&&pixel[1]>100&&pixel[1]-pixel[2]>20,'hand visible after slow download');
+    assert.equal(await (await download).failure(),null);
+    fail=true;
+    await testPage.reload();
+    await testPage.getByText(/Tik op Model/).waitFor();
+    await testPage.click('[data-mode=model]');
+    await testPage.waitForSelector('.target.selected');
+    assert.deepEqual(await palm(),pixel);
+    console.log('partial PNG, hand rendering, download and retry OK');
+  }finally{
+    await testPage.close();slow.close();
+  }
+}
 (async()=>{
   const [data]=await once(server.stdout,'data');
   const url=data.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0];
   browser=await chromium.launch({channel:'chrome',headless:true});
+  await checkHandLoading(url);
   page=await browser.newPage({viewport:{width:1366,height:900}});
   page.setDefaultTimeout(7500);
   const errors=[];

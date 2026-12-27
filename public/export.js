@@ -1,6 +1,11 @@
-import {drawModel} from './preview.js';
+import {drawModel,handReady} from './preview.js';
+import {toast} from './ui.js';
 import {fingers,hands,designs,colorName} from './catalog.js';
 export async function exportSet(state,title){
+  if(!await handReady){
+    toast('De voorbeeldhand ontbreekt. Tik op Model om de hand opnieuw te laden.');
+    return;
+  }
   await document.fonts.ready;
   const cv=document.createElement('canvas');cv.width=1620;cv.height=1480;
   const c=cv.getContext('2d');

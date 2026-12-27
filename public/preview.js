@@ -5,7 +5,23 @@ const $=s=>document.querySelector(s);
 const preview=$('#preview'),video=$('#webcam'),c=preview.getContext('2d',{alpha:false});
 const W=preview.width,H=preview.height;
 const hand=new Image();
-hand.src=new URL('./assets/hand.png',import.meta.url).href;
+let handStatus;
+async function loadHand(retry=false){
+  handStatus='loading';
+  const url=new URL('./assets/hand.png',import.meta.url);
+  if(retry)url.searchParams.set('retry',Date.now());
+  hand.src=url.href;
+  // The PNG header supplies naturalWidth before drawImage can draw the pixels.
+  try{
+    await hand.decode();
+    handStatus='ready';
+    return true;
+  }catch{
+    handStatus='error';
+    return false;
+  }
+}
+export let handReady=loadHand();
 const tones=['#ffe2ce','#efbc98','#cb895e','#945d42','#583122'];
 const model=[
   [241,391,49,105,-.26],[409,220,61,121,-.134],[563,139,68,126,-.116],[757,243,62,114,.105],[1028,661,61,146,.585]
@@ -47,11 +63,13 @@ function stamp(ctx,nails,places,side,onModel){
   });
 }
 export function drawModel(ctx,nails,side,skin){
+  if(handStatus!=='ready')return false;
   ctx.save();
   if(side){ctx.translate(W,0);ctx.scale(-1,1)}
   ctx.drawImage(modelImage(skin),0,0);
   ctx.restore();
   stamp(ctx,nails,samplePositions(side),side,true);
+  return true;
 }
 function fit(source){
   const w=source.videoWidth||source.width,h=source.videoHeight||source.height;
@@ -168,9 +186,14 @@ export function initPreview(state,select,notify,refresh){
   function draw(){
     const onModel=mode==='model';
     if(onModel){
-      if(!hand.naturalWidth)return;
-      places=samplePositions(state.side);
-      drawModel(c,state.set[state.side],state.side,state.skin);
+      if(drawModel(c,state.set[state.side],state.side,state.skin)){
+        places=samplePositions(state.side);
+        info('');
+      }else{
+        places=[];
+        c.fillStyle='#f3d7da';c.fillRect(0,0,W,H);
+        info(handStatus==='error'?'De hand kon niet laden. Tik op Model om het opnieuw te proberen.':'Voorbeeldhand laden…');
+      }
     }else{
       const src=mode==='camera'?video:photo;
       c.fillStyle='#eddcde';c.fillRect(0,0,W,H);
@@ -310,7 +333,16 @@ export function initPreview(state,select,notify,refresh){
       loadPhoto(img);
     }catch{notify('Kon de foto niet openen. Kies een jpg of png.')}
   };
-  $('[data-mode=model]').onclick=back;
+  function redrawHand(){
+    if(mode==='model')draw();
+  }
+  $('[data-mode=model]').onclick=()=>{
+    if(handStatus==='error'){
+      handReady=loadHand(true);
+      handReady.then(redrawHand);
+    }
+    back();
+  };
   $('[data-mode=camera]').onclick=()=>{if(mode!=='camera')camera()};
   $('[data-mode=photo]').onclick=()=>$('#upload').click();
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='camera')back()});
@@ -334,6 +366,6 @@ export function initPreview(state,select,notify,refresh){
     const b=document.createElement('button');b.className='tone';b.style.background=color;
     b.ariaLabel='Huidskleur '+(i+1);b.onclick=()=>{state.skin=i;refresh()};$('#tones').append(b);
   });
-  hand.onload=draw;
+  handReady.then(redrawHand);
   return {update,back};
 }
