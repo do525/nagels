@@ -88,10 +88,13 @@
         </div>
       </div>
       <div id="query-row" class="row" hidden><input type="search" id="query" placeholder="Zoek een ontwerp of stijl…" aria-label="Zoek een ontwerp of stijl"><button class="circle" id="clear-query" aria-label="Zoekveld sluiten"><i data-i="close"></i></button></div>
-      <div class="category-scroll">
-        <button class="prev" id="prev" hidden aria-label="Vorige categorieën"><i data-i="back" data-size="18"></i></button>
-        <div id="categories" aria-label="Categorieën"></div>
-        <button class="next" id="next" aria-label="Meer categorieën"><i data-i="next" data-size="18"></i></button>
+      <div class="category-bar">
+        <button id="set-color" aria-haspopup="dialog" hidden></button>
+        <div class="category-scroll">
+          <button class="prev" id="prev" hidden aria-label="Vorige categorieën"><i data-i="back" data-size="18"></i></button>
+          <div id="categories" aria-label="Categorieën"></div>
+          <button class="next" id="next" aria-label="Meer categorieën"><i data-i="next" data-size="18"></i></button>
+        </div>
       </div>
       <div class="grid" id="designs"></div>
       <div class="row pager" id="pages"></div>

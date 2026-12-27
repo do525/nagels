@@ -20,6 +20,8 @@ Voor handmatig starten in een terminal met Node.js 24 gebruik je `node server.mj
 
 Kies **Complete sets** voor 1.000 kant-en-klare combinaties. De eerste 40 sets zijn individueel samengesteld. De overige 960 combineren 30 thema's met 32 kleurenpaletten en variëren ook in patroon, afwerking en vingerindeling. Zoek op naam, kleur, stijl of nummer, bijvoorbeeld `roze glitter` of `#850`. Via de paginakeuze onderaan kun je direct naar een andere pagina springen.
 
+Open **Complete sets → Kleur** en kies uit 15 kleurgroepen. Met **Roze** én **Goud** vind je sets die beide lakkleuren bevatten. Je kunt ook een afwerking kiezen of binnen je favorieten zoeken. Tik op **Toon … sets** om de resultaten te bekijken. **Alle kleuren** wist alleen de kleurkeuze. **Wis filters** zet de hele collectie terug.
+
 Tik op een voorbeeld om alle tien nagels in één keer aan te passen. Met **Linkerhand** of **Rechterhand** beperk je de wijziging tot de hand in beeld. Via **Ontwerpen** kun je daarna per vinger verder werken. Het hartje bewaart een combinatie bij je favorieten. Met de knop voor ongedaan maken herstel je je vorige set.
 
 Wil je juist één stijl op alle tien de nagels? Kies de nagel, open het menu boven de hand en kies **Deze nagel op alle tien**.

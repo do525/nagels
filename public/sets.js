@@ -1,4 +1,4 @@
-import {asNail,designs,swatches} from './catalog.js';
+import {asNail,designs,swatches,inCategory} from './catalog.js';
 
 // Every row is in anatomical order, from pinky to thumb. Resolve motifs by
 // name and geometry so changing a catalog's display order does not change a set.
@@ -107,13 +107,53 @@ function arrange(theme,variation){
   ];
   return [shade+' '+title,...arrangements[style]];
 }
+// Group the actual polishes used on the nails, independently of design names.
+// The first shade in each family is its sample in the filter.
+const families=[
+  ['Roze',[4,1,2,3,18,19,21,22],'pink'],
+  ['Rood',[5,6,25,26,27,28],'red'],
+  ['Oranje',[32,20,24,33],'perzik koraal'],
+  ['Geel',[30,31]],['Groen',[39,10,36,37,38,40,41]],
+  ['Blauw',[44,9,42,43,45,46,47]],['Paars',[49,7,8,23,48,50,51,52,53],'lila'],
+  ['Nude',[13,0,56],'beige crème'],['Bruin',[17,11,14,15,16,29]],
+  ['Brons',[34]],['Goud',[35]],['Zilver',[55]],
+  ['Wit',[12,54]],['Grijs',[57,58]],['Zwart',[59]]
+];
+export const setColors=families.map(([name,ids])=>({name,hex:swatches[ids[0]].hex}));
+const shades=new Map();
+for(const [name,ids,aliases=''] of families){
+  for(const id of ids){
+    const color=swatches[id];
+    shades.set(color.hex,{name,terms:[color.name,name,aliases,color.hex].join(' ')});
+  }
+}
 // Keep the first 40 entries stable. Names are also the existing favorite keys.
 for(let variation=0;variation<palettes.length;variation++){
   for(let theme=0;theme<themes.length;theme++)combinations.push(arrange(theme,variation));
 }
 export const completeSets=combinations.map(([name,...nails],index)=>({
-  name,number:index+1,nails:nails.map(n=>({...n}))
+  name,number:index+1,nails:nails.map(n=>({...n})),
+  colors:[...new Set(nails.map(n=>shades.get(n.hex).name))]
 }));
+const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const setTerms=completeSets.map(s=>plain([s.name,...s.nails.map(n=>{
+  const d=designs[n.id];
+  return [d.name,d.category,['','goud','glitter','chrome','parels'][d.finish],shades.get(n.hex).terms].join(' ');
+})].join(' ')));
+export function filterSets({colors=[],search='',category='Alles',finish=-1,liked=false},favorites=new Set()){
+  const q=plain(search.trim());
+  const number=q.match(/^(?:set\s*)?#?(\d+|1\.000)$/)?.[1];
+  const words=q.split(/\s+/);
+  return completeSets.filter((s,i)=>{
+    if(liked&&!favorites.has(s.name))return false;
+    if(!colors.every(color=>s.colors.includes(color)))return false;
+    if(number ? s.number!==Number(number.replace('.','')) : q&&!words.every(w=>setTerms[i].includes(w)))return false;
+    return s.nails.some(n=>{
+      const d=designs[n.id];
+      return inCategory(d,category)&&(finish===-1||d.finish===finish);
+    });
+  });
+}
 export function handsForSet(preset){
   return [structuredClone(preset.nails),structuredClone(preset.nails)];
 }
