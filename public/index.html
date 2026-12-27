@@ -35,6 +35,7 @@
               <button data-hand="0">Linkerhand</button>
               <button data-hand="1">Rechterhand</button>
               <button id="mirror"><i data-i="copy" data-size="16"></i>Kopieer naar andere hand</button>
+              <button id="repeat-nail"><i data-i="hand" data-size="16"></i>Deze nagel op alle tien</button>
             </div>
           </div>
           <div class="glass pill history">
@@ -71,11 +72,20 @@
       </div>
       <div class="swatches" id="quick"></div>
       <div class="row library">
-        <h2>Ontwerpen</h2>
-        <span id="total"></span>
+        <div class="library-choices" role="group" aria-label="Kies je collectie">
+          <button id="singles" aria-pressed="true" aria-controls="designs">Ontwerpen <span id="total"></span></button>
+          <button id="full-sets" aria-pressed="false" aria-controls="designs">Complete sets <span id="set-total"></span></button>
+        </div>
         <div class="grow"></div>
         <button class="circle" id="find" aria-label="Ontwerpen zoeken" title="Zoeken"><i data-i="search" data-size="20"></i></button>
         <button class="circle" id="filter" aria-label="Ontwerpen filteren" title="Filteren"><i data-i="sliders" data-size="20"></i></button>
+      </div>
+      <div id="set-scope" class="row" hidden>
+        <span>Toepassen op</span>
+        <div role="group" aria-label="Set toepassen op">
+          <button id="both" aria-pressed="true">Beide handen</button>
+          <button id="one" aria-pressed="false">Linkerhand</button>
+        </div>
       </div>
       <div id="query-row" class="row" hidden><input type="search" id="query" placeholder="Zoek een ontwerp of stijl…" aria-label="Zoek een ontwerp of stijl"><button class="circle" id="clear-query" aria-label="Zoekveld sluiten"><i data-i="close"></i></button></div>
       <div class="category-scroll">

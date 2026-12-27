@@ -18,6 +18,12 @@ Voor handmatig starten in een terminal met Node.js 24 gebruik je `node server.mj
 
 ## Een set ontwerpen
 
+Kies **Complete sets** voor 36 kant-en-klare combinaties. Tik op een voorbeeld om alle tien nagels in één keer aan te passen. Met **Linkerhand** of **Rechterhand** beperk je de wijziging tot de hand in beeld. Via **Ontwerpen** kun je daarna per vinger verder werken. Het hartje bewaart een combinatie bij je favorieten. Met de knop voor ongedaan maken herstel je je vorige set.
+
+Wil je juist één stijl op alle tien de nagels? Kies de nagel, open het menu boven de hand en kies **Deze nagel op alle tien**.
+
+### Per nagel werken
+
 1. Kies linksboven de linker- of rechterhand. Tik op een nagel op de hand of op de naam van een vinger. Met **Alle** pas je de vijf nagels van de huidige hand tegelijk aan.
 2. Kies een ontwerp. Er zijn 1.175 varianten op basis van patronen, plaatsingen en afwerkingen. Gebruik de categorieën, de zoekknop, het filter en de paginaknoppen onderaan. Met het hartje bewaar je een ontwerp.
 3. Kies een kleur. Een zelfgekozen kleur blijft op die nagel actief als je een ander patroon kiest. Gebruik **Alle kleuren → Originele ontwerpkleur gebruiken** om de standaardkleur van elk ontwerp terug te zetten. Bij sommige patronen verandert alleen de tip of het detail.

@@ -88,7 +88,16 @@ h2{font-size:21px;line-height:1.3;letter-spacing:-.042em;font-weight:670}
 .rainbow:after{content:'';background:white;width:66%;height:66%;border-radius:50%}
 .rainbow svg{position:absolute;z-index:1}
 .library{border-top:1px solid var(--line);padding-top:24px;margin-top:31px;gap:10px}
-#total{background:#f7ecf0;color:#90405c;font-weight:650;border-radius:24px;font-size:13px;padding:3px 9px}
+.library-choices{display:flex;align-items:center;gap:clamp(16px,1.9vw,30px)}
+.library-choices button{position:relative;font-size:clamp(16px,1.4vw,20px);line-height:1.35;letter-spacing:-.036em;font-weight:600;gap:8px;color:var(--muted);padding:4px 0}
+.library-choices [aria-pressed=true]{color:var(--wine);font-weight:700}
+.library-choices [aria-pressed=true]:after{content:'';position:absolute;bottom:-4px;left:0;right:0;height:2px;background:var(--wine);border-radius:4px}
+.library-choices span{background:#f3efef;color:#786870;font-weight:650;border-radius:24px;font-size:13px;padding:3px 9px;letter-spacing:0}
+.library-choices [aria-pressed=true] span{background:var(--rose);color:var(--wine)}
+#set-scope{margin-top:20px;justify-content:space-between;font-size:14px;color:var(--muted)}
+#set-scope>div{display:flex;padding:4px;border-radius:12px;background:#f7f1f3}
+#set-scope button{padding:7px 13px;font-size:13px;border-radius:9px}
+#set-scope button[aria-pressed=true]{background:white;color:var(--wine);font-weight:650;box-shadow:0 1px 5px #39101c17}
 .library .circle,.pager .circle{border:1px solid var(--line);background:white}
 .library .circle:hover,.library .circle.active,.pager .circle:not(:disabled):hover{color:var(--wine);background:var(--rose);border-color:#e9c6d1}
 #query-row{margin-top:12px}
@@ -254,3 +263,36 @@ legend{font-size:14px;font-weight:650;padding:0 5px}
  .stage{aspect-ratio:1.08}.modes button{padding-inline:10px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.collection-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.collection-grid .tile{aspect-ratio:1.83}
+.collection-grid .set-preview{position:absolute;inset:0;padding:0 5%;gap:4.5%;background:none;transform:translateY(3%)}
+.collection-grid .set-preview canvas{position:static;transform:none;width:14%;height:auto;filter:drop-shadow(2px 6px 4px #54253136) drop-shadow(1px 2px 1px #5617151c)}
+.collection-grid .set-preview canvas:nth-child(1){transform:translateY(13%) rotate(-12deg)}
+.collection-grid .set-preview canvas:nth-child(2){transform:translateY(-2%) rotate(-6deg)}
+.collection-grid .set-preview canvas:nth-child(3){transform:translateY(-8%)}
+.collection-grid .set-preview canvas:nth-child(4){transform:translateY(-2%) rotate(6deg)}
+.collection-grid .set-preview canvas:nth-child(5){transform:translateY(13%) rotate(12deg)}
+.collection-grid .sample:hover .set-preview{scale:1.045}
+.collection-grid .tile b{position:absolute;left:10px;top:10px;width:22px;height:22px;color:white;background:var(--wine);display:grid;place-items:center;border-radius:50%}
+.collection-grid .tile b svg{stroke-width:3}
+#liked-sets{margin:14px 0 24px}
+.save-hands{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center;font-size:13px;color:var(--muted)}
+.save-hands .set-preview{padding:22px 4px;margin-bottom:7px}
+.save-hands canvas{width:13%}
+@media(max-width:990px){
+ .library{gap:7px}.library-choices button{gap:5px}.library-choices span{font-size:12px;padding:2px 6px}
+}
+@media(max-width:520px){
+ .library-choices{gap:13px}.library-choices button{font-size:clamp(14px,3.8vw,17px)}
+ .library-choices span{font-size:11px;padding:2px 5px}
+ .collection-grid .tile{aspect-ratio:1.52}.collection-grid .sample{font-size:13px}
+ .collection-grid .tile b{top:6px;left:6px;width:18px;height:18px}
+ .collection-grid .set-preview{transform:translateY(6%)}
+ #set-scope{font-size:13px;gap:5px}#set-scope button{padding:6px 9px;font-size:12px}
+}
+@media(max-width:374px){
+ .library-choices button[aria-pressed=false] span{display:none}
+ .library-choices{gap:10px}.library{gap:4px}
+ #set-scope button{padding:5px 6px}
+ .library .circle{width:30px;height:30px}
+}

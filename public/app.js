@@ -5,10 +5,13 @@ import {initPreview} from './preview.js';
 import {initSalon} from './salon.js';
 import {$,esc,dialog,modal,toast,swatch,read,save} from './ui.js';
 import {exportSet} from './export.js';
+import {completeSets,handsForSet,matchesHand} from './sets.js';
 
 hydrate();
 const state=read('draft',{side:0,skin:1,finger:2,set:initialSet()});
 const favorites=new Set(read('favorites',[]));
+const likedSets=new Set(read('likedSets',[]));
+let browsingSets=false,bothHands=true;
 const sets=read('sets',[]);
 const history=[],future=[];
 const filter={category:'Alles',finish:-1,search:'',page:0,liked:false};
@@ -37,6 +40,17 @@ function changeNails(fn){
 function choose(d){
   changeNails(n=>n.custom?{...n,id:d.id}:asNail(d.id));
 }
+function chooseSet(preset,all=bothHands){
+  edit(()=>{
+    if(all)state.set=handsForSet(preset);
+    else state.set[state.side]=structuredClone(preset.nails);
+  });
+  if(dialog.open)dialog.close();
+  toast(preset.name+' · '+(all?'Beide handen':hands[state.side]));
+}
+function applied(preset,all=true){
+  return all?state.set.every(hand=>matchesHand(hand,preset)):matchesHand(state.set[state.side],preset);
+}
 function applyColor(s){
   changeNails(n=>s.original?asNail(n.id):({...n,hex:s.hex,name:s.name,ref:s.ref||'',custom:true}));
   dialog.close();
@@ -44,6 +58,8 @@ function applyColor(s){
 function refresh(){
   const n=active();
   $('#undo').disabled=!history.length;$('#redo').disabled=!future.length;
+  $('#repeat-nail').disabled=state.finger===-1;
+  $('#one').textContent=hands[state.side];
   const mini=$('#quick-fingers');
   mini.replaceChildren();
   fingerButtons.forEach((b,index)=>{
@@ -78,8 +94,14 @@ $('#redo').onclick=()=>travel(future,history);
 $('#mirror').onclick=()=>{
   edit(()=>state.set[1-state.side]=structuredClone(state.set[state.side]));toast('Set gekopieerd naar je '+hands[1-state.side].toLowerCase()+'.');
 };
+$('#repeat-nail').onclick=()=>{
+  const nail=active();
+  edit(()=>state.set=state.set.map(hand=>hand.map(()=>({...nail}))));
+  toast('Ontwerp en kleur toegepast op alle tien nagels');
+};
 $('#shuffle').onclick=()=>{
   const random=arr=>arr[Math.floor(Math.random()*arr.length)];
+  if(browsingSets)return chooseSet(random(completeSets.filter(s=>!applied(s,bothHands))));
   const hex=random(swatches).hex,main=random(designs),accent=random(designs);
   edit(()=>state.set[state.side]=[0,1,2,3,4].map(i=>asNail(i===1?accent.id:i===2||i===4?0:main.id,hex)));
   toast('Nieuwe combinatie voor je '+hands[state.side].toLowerCase());
@@ -92,25 +114,35 @@ document.addEventListener('keydown',e=>{
 });
 function tile(d,inFavorites=false){
   const card=document.createElement('div');card.className='card';
-  const selected=d.id===active().id&&!different('id');
+  const full=!!d.nails;
+  const selected=full?applied(d,inFavorites||bothHands):d.id===active().id&&!different('id');
   const label=esc(d.name);
   card.innerHTML='<button class="sample'+(selected?' selected':'')+'" aria-pressed="'+selected+'" title="'+label+'"><span class="tile"></span><span>'+label+'</span></button><button class="favorite">'+icon('heart',18)+'</button>';
   const sample=card.firstChild,fav=card.lastChild;
-  const cv=document.createElement('canvas');
-  cv.width=200;cv.height=380;
-  const nail=selected?active():d;
-  cv.getContext('2d').drawImage(paint(nail),0,0);
-  sample.firstChild.append(cv);
-  sample.onclick=()=>{choose(d);if(inFavorites)dialog.close()};
+  if(full){
+    const nails=state.side?[...d.nails].reverse():d.nails;
+    sample.firstChild.append(thumb(nails));
+    sample.onclick=()=>chooseSet(d,inFavorites||bothHands);
+    sample.title=d.name+' · '+(inFavorites||bothHands?'Beide handen':hands[state.side]);
+    if(selected)sample.firstChild.insertAdjacentHTML('beforeend','<b>'+icon('check',15)+'</b>');
+  }else{
+    const cv=document.createElement('canvas');
+    cv.width=200;cv.height=380;
+    const nail=selected?active():d;
+    cv.getContext('2d').drawImage(paint(nail),0,0);
+    sample.firstChild.append(cv);
+    sample.onclick=()=>{choose(d);if(inFavorites)dialog.close()};
+  }
+  const likes=full?likedSets:favorites,key=full?d.name:d.id;
   function mark(){
-    const on=favorites.has(d.id);
+    const on=likes.has(key);
     fav.classList.toggle('on',on);fav.setAttribute('aria-pressed',on);
     fav.title=fav.ariaLabel=(on?'Verwijder uit favorieten':'Voeg toe aan favorieten')+' · '+d.name;
   }
   mark();
   fav.onclick=()=>{
-    if(favorites.has(d.id))favorites.delete(d.id);else favorites.add(d.id);
-    save('favorites',[...favorites]);mark();
+    if(likes.has(key))likes.delete(key);else likes.add(key);
+    save(full?'likedSets':'favorites',[...likes]);mark();
     if(inFavorites)openFavorites();
     if(inFavorites||filter.liked)renderGrid();
   };
@@ -120,6 +152,27 @@ function resetFilter(){
   Object.assign(filter,{category:'Alles',finish:-1,search:'',page:0,liked:false});
   $('#query').value='';$('#query-row').hidden=true;$('#categories').scrollLeft=0;renderGrid();
 }
+function collection(full){
+  browsingSets=full;
+  $('#set-scope').hidden=!full;
+  $('#full-sets').setAttribute('aria-pressed',full);
+  $('#singles').setAttribute('aria-pressed',!full);
+  $('#find').ariaLabel=full?'Sets zoeken':'Ontwerpen zoeken';
+  $('#filter').ariaLabel=full?'Sets filteren':'Ontwerpen filteren';
+  $('#query').placeholder=full?'Zoek een set of stijl…':'Zoek een ontwerp of stijl…';
+  $('#query').ariaLabel=$('#query').placeholder;
+  resetFilter();
+}
+$('#full-sets').onclick=()=>collection(true);
+$('#singles').onclick=()=>collection(false);
+function scope(all){
+  bothHands=all;
+  $('#both').setAttribute('aria-pressed',all);
+  $('#one').setAttribute('aria-pressed',!all);
+  renderGrid();
+}
+$('#both').onclick=()=>scope(true);
+$('#one').onclick=()=>scope(false);
 const cats=$('#categories');
 for(const cat of categories){
   const b=document.createElement('button');b.textContent=cat;
@@ -138,16 +191,23 @@ document.fonts.ready.then(arrows);
 const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function renderGrid(){
   const q=plain(filter.search.trim());
-  const list=designs.filter(d=>inCategory(d,filter.category)&&(filter.finish===-1||d.finish===filter.finish)&&(!filter.liked||favorites.has(d.id))&&plain(d.name+' '+d.category).includes(q));
+  const match=d=>inCategory(d,filter.category)&&(filter.finish===-1||d.finish===filter.finish);
+  const list=browsingSets?completeSets.filter(s=>{
+    if(filter.liked&&!likedSets.has(s.name))return false;
+    const items=s.nails.map(n=>designs[n.id]);
+    return items.some(match)&&(!q||plain([s.name,...items.map(d=>d.name+' '+d.category),...s.nails.map(n=>colorName(n.hex))].join(' ')).includes(q));
+  }):designs.filter(d=>match(d)&&(!filter.liked||favorites.has(d.id))&&plain(d.name+' '+d.category).includes(q));
   const grid=$('#designs'),pages=$('#pages');
+  grid.classList.toggle('collection-grid',browsingSets);
   const count=Math.ceil(list.length/perPage);
   filter.page=Math.max(0,Math.min(count-1,filter.page));
   grid.replaceChildren(...list.slice(filter.page*perPage,(filter.page+1)*perPage).map(d=>tile(d)));
   if(!list.length){
-    grid.innerHTML='<div class="empty">Geen ontwerpen gevonden.<br><button class="link">Wis filters</button></div>';
+    grid.innerHTML='<div class="empty">Geen '+(browsingSets?'sets':'ontwerpen')+' gevonden.<br><button class="link">Wis filters</button></div>';
     grid.querySelector('button').onclick=resetFilter;
   }
-  $('#total').textContent=list.length.toLocaleString('nl-NL');
+  $('#total').textContent=(browsingSets?designs:list).length.toLocaleString('nl-NL');
+  $('#set-total').textContent=(browsingSets?list:completeSets).length;
   [...cats.children].forEach(b=>{b.classList.toggle('active',filter.category===b.textContent);b.setAttribute('aria-pressed',filter.category===b.textContent)});
   $('#filter').classList.toggle('active',filter.finish!==-1||filter.liked);
   pages.hidden=count<2;
@@ -164,6 +224,10 @@ $('#query').oninput=e=>{filter.search=e.target.value;filter.page=0;renderGrid()}
 $('#clear-query').onclick=()=>{$('#query-row').hidden=true;$('#query').value='';filter.search='';filter.page=0;renderGrid()};
 $('#filter').onclick=()=>{
   modal('Ontwerpen filteren','<form class="stack"><label>Afwerking<select id="finish">'+['Alle afwerkingen','Origineel','Goudlijn','Glitter','Chrome','Parels'].map((f,i)=>'<option value="'+(i-1)+'">'+f+'</option>').join('')+'</select></label><label>Collectie<select id="liked"><option value="all">Alle ontwerpen</option><option value="liked">Alleen favorieten</option></select></label><div class="actions"><button type="button" class="pill outline">Wis filters</button><button class="pill primary">Toepassen</button></div></form>');
+  if(browsingSets){
+    $('#modal-title').textContent='Sets filteren';
+    $('#liked option').textContent='Alle sets';
+  }
   $('#finish').value=filter.finish;$('#liked').value=filter.liked?'liked':'all';
   $('dialog .outline').onclick=()=>{resetFilter();dialog.close()};
   $('dialog form').onsubmit=e=>{
@@ -171,15 +235,17 @@ $('#filter').onclick=()=>{
   };
 };
 function openFavorites(){
-  modal('Favorieten','<div class="grid" id="saved-grid"></div>',true);
+  const presets=completeSets.filter(s=>likedSets.has(s.name));
+  modal('Favorieten',(presets.length?'<h3>Complete sets</h3><p>Een set kiezen past beide handen aan.</p><div class="grid collection-grid" id="liked-sets"></div>':'')+(presets.length&&favorites.size?'<h3>Ontwerpen</h3>':'')+'<div class="grid" id="saved-grid"></div>',true);
+  for(const s of presets)$('#liked-sets').append(tile(s,true));
   const el=$('#saved-grid');
   for(const id of favorites)el.append(tile(designs[id],true));
-  if(!favorites.size)el.innerHTML='<div class="empty">Tik op het hartje bij een ontwerp om het hier te bewaren.</div>';
+  if(!favorites.size&&!presets.length)el.innerHTML='<div class="empty">Tik op het hartje bij een ontwerp of set om deze hier te bewaren.</div>';
 }
 $('#favorites').onclick=openFavorites;
-$('#studio').onclick=()=>{resetFilter();window.scrollTo({top:0,behavior:'smooth'})};
+$('#studio').onclick=()=>{collection(false);window.scrollTo({top:0,behavior:'smooth'})};
 function thumb(nails,mini=false){
-  const div=document.createElement('div');div.className='set-preview'+(mini?' mini':'');
+  const div=document.createElement('span');div.className='set-preview'+(mini?' mini':'');
   nails.forEach(nail=>{
     const cv=document.createElement('canvas');cv.width=160;cv.height=304;cv.getContext('2d').drawImage(paint(nail),0,0,160,304);div.append(cv);
   });
@@ -187,8 +253,14 @@ function thumb(nails,mini=false){
 }
 $('#save').onclick=()=>{
   modal('Set opslaan','<form class="stack"><label>Naam van je set<input required name="title" maxlength="60" placeholder="Bijv. Mijn verjaardag"></label><p>Beide handen worden bewaard in deze browser. Je eigen foto of camerabeeld wordt niet opgeslagen.</p><div class="actions"><button type="button" class="pill outline" id="download">'+icon('download',17)+'Download</button><button class="pill primary">Opslaan</button></div></form>');
-  const form=$('dialog form');form.prepend(thumb(state.set[state.side]));
-  form.elements.title.value='Mijn set '+(sets.length+1);form.elements.title.select();
+  const form=$('dialog form');
+  const pair=document.createElement('div');pair.className='save-hands';
+  state.set.forEach((hand,i)=>{
+    const side=document.createElement('div');
+    side.append(thumb(i?[...hand].reverse():hand),hands[i]);pair.append(side);
+  });
+  form.prepend(pair);
+  form.elements.title.value=completeSets.find(s=>applied(s))?.name||'Mijn set '+(sets.length+1);form.elements.title.select();
   $('#download').onclick=()=>exportSet(state,form.elements.title.value);
   form.onsubmit=e=>{
     e.preventDefault();const title=form.elements.title.value.trim();if(!title)return;
