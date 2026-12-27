@@ -3,10 +3,13 @@ import assert from 'node:assert/strict';
 import {completeSets,handsForSet,matchesHand} from '../public/sets.js';
 import {designs} from '../public/catalog.js';
 
-test('36 unieke combinaties met tien apart bewerkbare nagels',()=>{
-  assert.equal(completeSets.length,36);
-  assert.equal(new Set(completeSets.map(s=>s.name)).size,36);
-  assert.equal(new Set(completeSets.map(s=>JSON.stringify(s.nails))).size,36);
+test('1.000 unieke combinaties met tien apart bewerkbare nagels',()=>{
+  assert.equal(completeSets.length,1000);
+  assert.equal(new Set(completeSets.map(s=>s.name)).size,1000);
+  assert.equal(new Set(completeSets.map(s=>s.nails.map(n=>n.id).join('/'))).size,1000);
+  assert.equal(completeSets[0].name,'Cherry Amour');
+  assert.equal(completeSets[35].name,'Candy Hearts');
+  assert.ok(completeSets.every((s,i)=>s.number===i+1));
   for(const preset of completeSets){
     const pair=handsForSet(preset);
     assert.deepEqual(pair.map(hand=>hand.length),[5,5]);

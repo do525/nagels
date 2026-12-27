@@ -51,9 +51,69 @@ const combinations=[
   ['Mocha Mood',gloss(11),gloss(16),gloss(17),gloss(14),gloss(13)],
   ['Purple Rain',chrome(51),art('star',51,0),glitter(49),art('aura',50,1),gloss(51)],
   ['Wild West',gloss(16),art('cow',16),gold(14),art('cow',11,2),gloss(11)],
-  ['Candy Hearts',gloss(25),art('heart',4,4),art('heart',25,1),art('heart',4,3),gloss(4)]
+  ['Candy Hearts',gloss(25),art('heart',4,4),art('heart',25,1),art('heart',4,3),gloss(4)],
+  ['Opal Dream',chrome(54),art('milk',8,3,4),pearl(48),art('aura',42,6),glitter(55)],
+  ['Lemon Grove',gloss(31),art('leaf',37,2),art('daisy',30,1),french(37,3),gloss(37)],
+  ['Scarlet Silk',gloss(26),art('bow',26,5),chrome(27),art('wave',26,3,1),gloss(28)],
+  ['Café Crème',french(16,3),art('milk',14,7),gloss(13),art('swirl',16,4),gold(11)]
 ];
-export const completeSets=combinations.map(([name,...nails])=>({name,nails}));
+
+// Each palette pairs a main polish, a contrasting accent and a softer shade.
+const palettes=[
+  ['Ruby',26,35,3],['Sage',37,40,10],['Glacier',9,55,54],['Honey',14,11,0],
+  ['Lilac',8,51,48],['Coral',24,30,20],['Midnight',47,55,45],['Blush',2,6,18],
+  ['Emerald',40,35,39],['Cocoa',16,34,13],['Orchid',23,52,19],['Ocean',41,42,36],
+  ['Peony',4,22,2],['Champagne',35,17,0],['Denim',45,46,9],['Cinnamon',29,35,15],
+  ['Lime',37,30,31],['Merlot',27,26,3],['Frost',54,43,48],['Caramel',17,35,14],
+  ['Plum',7,23,53],['Lagoon',42,41,9],['Sunset',32,24,31],['Onyx',59,55,57],
+  ['Ballet',18,3,1],['Olive',38,35,37],['Sapphire',44,46,43],['Apricot',20,33,13],
+  ['Violet',50,49,8],['Cherry',6,28,2],['Mint',36,39,10],['Graphite',58,59,55]
+];
+// Signature motif and complementary detail for each collection.
+const themes=[
+  ['Valentine','heart','bow'],['Meadow','daisy','leaf'],['Veins','marble','milk'],
+  ['Eclipse','moon','star'],['Ribbon','bow','dot'],['Mirage','aura','wave'],
+  ['Safari','leopard','side'],['Royale','french','gem'],['Cascade','wave','swirl'],
+  ['Tartan','plaid','cherry'],['Petals','petal','iris'],['Fireworks','burst','star'],
+  ['Twilight','fade','moon'],['Jungle','leaf','leopard'],['Confetti','dot','heart'],
+  ['Bouquet','iris','daisy'],['Gambit','check','plaid'],['Halo','gem','aura'],
+  ['Rodeo','cow','v'],['Soufflé','milk','marble'],['Fever','cherry','french'],
+  ['Orbit','star','moon'],['Ripple','swirl','fade'],['Edge','v','check'],
+  ['Savanna','zebra','wave'],['Twist','side','swirl'],['Lace','french','bow'],
+  ['Bloom','petal','leaf'],['Constellation','star','gem'],['Kiss','heart','cherry']
+];
+
+function arrange(theme,variation){
+  // Stagger palettes across rows so each page has a broad range of shades.
+  const [shade,main,accent,soft]=palettes[(variation+theme*11)%palettes.length];
+  const [title,hero,detail]=themes[theme];
+  const layout=(variation+theme*2)%9;
+  const finish=(Math.floor(variation/9)+theme)%5;
+  const feature=art(hero,main,layout,finish);
+  const companion=art(detail,accent,(variation*5+theme)%9,(finish+2)%5);
+  const tip=french(main,(layout+4)%9);
+  const light=gloss(soft),base=gloss(main);
+  const jewel=[gold,chrome,pearl,glitter][(theme+Math.floor(variation/8))%4](accent);
+  const style=(variation+theme)%8;
+  const arrangements=[
+    [base,feature,companion,light,base],
+    [tip,jewel,feature,tip,companion],
+    [light,companion,base,feature,light],
+    [base,feature,jewel,companion,tip],
+    [companion,light,feature,base,jewel],
+    [jewel,feature,tip,light,companion],
+    [base,companion,feature,jewel,base],
+    [light,tip,companion,feature,tip]
+  ];
+  return [shade+' '+title,...arrangements[style]];
+}
+// Keep the first 40 entries stable. Names are also the existing favorite keys.
+for(let variation=0;variation<palettes.length;variation++){
+  for(let theme=0;theme<themes.length;theme++)combinations.push(arrange(theme,variation));
+}
+export const completeSets=combinations.map(([name,...nails],index)=>({
+  name,number:index+1,nails:nails.map(n=>({...n}))
+}));
 export function handsForSet(preset){
   return [structuredClone(preset.nails),structuredClone(preset.nails)];
 }

@@ -120,6 +120,9 @@ function tile(d,inFavorites=false){
   card.innerHTML='<button class="sample'+(selected?' selected':'')+'" aria-pressed="'+selected+'" title="'+label+'"><span class="tile"></span><span>'+label+'</span></button><button class="favorite">'+icon('heart',18)+'</button>';
   const sample=card.firstChild,fav=card.lastChild;
   if(full){
+    const number=document.createElement('small');
+    number.textContent='#'+d.number;
+    sample.lastChild.append(number);
     const nails=state.side?[...d.nails].reverse():d.nails;
     sample.firstChild.append(thumb(nails));
     sample.onclick=()=>chooseSet(d,inFavorites||bothHands);
@@ -159,7 +162,7 @@ function collection(full){
   $('#singles').setAttribute('aria-pressed',!full);
   $('#find').ariaLabel=full?'Sets zoeken':'Ontwerpen zoeken';
   $('#filter').ariaLabel=full?'Sets filteren':'Ontwerpen filteren';
-  $('#query').placeholder=full?'Zoek een set of stijl…':'Zoek een ontwerp of stijl…';
+  $('#query').placeholder=full?'Zoek op nummer, naam, kleur of stijl…':'Zoek een ontwerp of stijl…';
   $('#query').ariaLabel=$('#query').placeholder;
   resetFilter();
 }
@@ -189,13 +192,30 @@ cats.onscroll=arrows;
 new ResizeObserver(arrows).observe(cats);
 document.fonts.ready.then(arrows);
 const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const colorGroups={
+  'wit crème nude':[0,12,54], 'roze':[1,2,3,4,18,19,21,22], 'rood':[5,6,25,26,27,28],
+  'paars lila':[7,8,23,48,49,50,51,52,53], 'blauw':[9,42,43,44,45,46,47],
+  'groen':[10,36,37,38,39,40,41], 'bruin':[11,14,15,16,17,29],
+  'beige nude':[13,56], 'oranje perzik':[20,24,32,33], 'geel':[30,31],
+  'brons':[34], 'goud':[35], 'zilver':[55], 'grijs':[57,58], 'zwart':[59]
+};
+const shadeTerms=new Map();
+for(const [group,ids] of Object.entries(colorGroups)){
+  for(const id of ids)shadeTerms.set(swatches[id].hex,swatches[id].name+' '+group);
+}
+const setTerms=completeSets.map(s=>plain([s.name,...s.nails.map(n=>{
+  const d=designs[n.id];
+  return [d.name,d.category,['','goud','glitter','chrome','parels'][d.finish],shadeTerms.get(n.hex)].join(' ');
+})].join(' ')));
 function renderGrid(){
   const q=plain(filter.search.trim());
+  const number=q.match(/^(?:set\s*)?#?(\d+|1\.000)$/)?.[1];
+  const words=q.split(/\s+/);
   const match=d=>inCategory(d,filter.category)&&(filter.finish===-1||d.finish===filter.finish);
-  const list=browsingSets?completeSets.filter(s=>{
+  const list=browsingSets?completeSets.filter((s,i)=>{
     if(filter.liked&&!likedSets.has(s.name))return false;
-    const items=s.nails.map(n=>designs[n.id]);
-    return items.some(match)&&(!q||plain([s.name,...items.map(d=>d.name+' '+d.category),...s.nails.map(n=>colorName(n.hex))].join(' ')).includes(q));
+    if(number ? s.number!==Number(number.replace('.','')) : q&&!words.every(w=>setTerms[i].includes(w)))return false;
+    return s.nails.some(n=>match(designs[n.id]));
   }):designs.filter(d=>match(d)&&(!filter.liked||favorites.has(d.id))&&plain(d.name+' '+d.category).includes(q));
   const grid=$('#designs'),pages=$('#pages');
   grid.classList.toggle('collection-grid',browsingSets);
@@ -207,11 +227,14 @@ function renderGrid(){
     grid.querySelector('button').onclick=resetFilter;
   }
   $('#total').textContent=(browsingSets?designs:list).length.toLocaleString('nl-NL');
-  $('#set-total').textContent=(browsingSets?list:completeSets).length;
+  $('#set-total').textContent=(browsingSets?list:completeSets).length.toLocaleString('nl-NL');
   [...cats.children].forEach(b=>{b.classList.toggle('active',filter.category===b.textContent);b.setAttribute('aria-pressed',filter.category===b.textContent)});
   $('#filter').classList.toggle('active',filter.finish!==-1||filter.liked);
   pages.hidden=count<2;
-  pages.innerHTML='<button class="circle" aria-label="Vorige pagina">'+icon('back')+'</button>Pagina '+(filter.page+1)+' van '+count+'<button class="circle" aria-label="Volgende pagina">'+icon('next')+'</button>';
+  pages.innerHTML='<button class="circle" aria-label="Vorige pagina">'+icon('back')+'</button>Pagina <select aria-label="Ga naar pagina"></select> van '+count+'<button class="circle" aria-label="Volgende pagina">'+icon('next')+'</button>';
+  const jump=pages.querySelector('select');
+  for(let i=0;i<count;i++)jump.add(new Option(i+1,i+1,false,i===filter.page));
+  jump.onchange=()=>go(jump.selectedIndex-filter.page);
   pages.firstChild.disabled=filter.page===0;pages.lastChild.disabled=filter.page+1>=count;
   function go(by){filter.page+=by;renderGrid();$('.library').scrollIntoView({block:'start'})}
   pages.firstChild.onclick=()=>go(-1);pages.lastChild.onclick=()=>go(1);
