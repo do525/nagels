@@ -5,7 +5,7 @@ async function api(url,method='GET',data){
   let r;
   try{
     r=await fetch('/api/'+url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
-  }catch{throw Error('Geen verbinding met NailMuse. Controleer of de server draait.')}
+  }catch{throw Error('Geen verbinding met NailMuse. Probeer het opnieuw.')}
   const result=await r.json();
   if(!r.ok)throw Error(result.error||'Kon je gegevens niet ophalen.');
   return result;
@@ -43,14 +43,39 @@ export function initSalon(active,applyColor){
     save('salon',chosen.code);
   }
   const link=new URL(location.href).searchParams.get('salon');
-  const start=api('me').then(setAccount).catch(()=>{});
+  let hosted=false,signedIn=false;
+  async function session(){
+    const data=await api('me');
+    hosted=data?.hosted===true;
+    signedIn=hosted&&data.signedIn;
+    setAccount(hosted?data.account:data);
+  }
+  const start=session().then(()=>true).catch(()=>false);
   (async()=>{
     const code=link||read('salon',null);
     if(!code)return;
     try{await connect(codestr(code));if(link)colors('salon')}
     catch(e){if(link)toast(e.message)}
   })();
-  $('#salons').onclick=async()=>{await start;account?manager():auth(false)};
+  $('#salons').onclick=async()=>{
+    if(!await start){
+      try{await session()}catch{toast('Salonbeheer is tijdelijk niet bereikbaar. Probeer het later opnieuw.');return}
+    }
+    if(account)return manager();
+    if(!hosted)return auth(false);
+    if(!signedIn){
+      modal('Voor salons','<div class="stack"><p>Log in met ChatGPT om je salon aan te maken of je eigen kleurenkaart te beheren. Klanten kunnen de ontwerpen en gedeelde kleuren zonder account bekijken.</p><a class="pill primary" href="/signin-with-chatgpt?return_to=%2F%3Fbeheer%3D1" target="_top">Inloggen met ChatGPT</a></div>');
+      return;
+    }
+    modal('Salon aanmaken','<form class="stack"><label>Salonnaam<input name="name" required maxlength="70" autocomplete="organization"></label><p>Iedereen met je saloncode of link kan de salonnaam en de kleurenkaart bekijken.</p><button class="pill primary" type="submit">Salon aanmaken</button><a class="link" href="/signout-with-chatgpt?return_to=%2F" target="_top">Uitloggen</a></form>');
+    handle($('dialog form'),async data=>{
+      setAccount(await api('register','POST',data));manager();
+    });
+  };
+  if(new URL(location.href).searchParams.get('beheer')==='1'){
+    history.replaceState(null,'','/');
+    start.then(()=>$('#salons').click());
+  }
   function auth(register){
     modal('Voor salons','<div class="tabs"><button id="login">Inloggen</button><button id="register">Account maken</button></div>'+
       '<form class="stack"><p>Beheer je eigen nagellakcollectie en deel de kleuren met je klanten.</p>'+
@@ -65,7 +90,7 @@ export function initSalon(active,applyColor){
     });
   }
   function manager(){
-    modal(account.name,'<div class="stack"><div class="palette-info stack"><div class="row"><strong class="grow">Saloncode '+account.code+'</strong><button class="link" id="copy">'+icon('copy',16)+'Link kopiëren</button></div><p>Met de code of link kunnen klanten je salonnaam en kleuren bekijken in NailMuse. Op een lokale server werkt de link alleen op dit apparaat.</p></div>'+
+    modal(account.name,'<div class="stack"><div class="palette-info stack"><div class="row"><strong class="grow">Saloncode '+account.code+'</strong><button class="link" id="copy">'+icon('copy',16)+'Link kopiëren</button></div><p>Met de code of link kunnen klanten je salonnaam en kleuren bekijken in NailMuse.'+(hosted?'':' Op een lokale server werkt de link alleen op dit apparaat.')+'</p></div>'+
       '<div class="row"><h3 class="grow">Mijn kleuren ('+account.colors.length+')</h3><button class="link" id="import">Importeren</button></div>'+
       '<button id="add-color" class="pill primary">'+icon('plus',18)+'Kleur toevoegen</button>'+
       '<div id="inventory"></div><div class="row"><button id="logout" class="link">Uitloggen</button><div class="grow"></div><button id="use" class="pill outline">Kleuren bekijken</button></div></div>');
@@ -74,7 +99,8 @@ export function initSalon(active,applyColor){
       try{await navigator.clipboard.writeText(url);$('#copy').textContent='Gekopieerd'}
       catch{const input=document.createElement('input');input.value=url;$('.palette-info').append(input);input.select()}
     };
-    $('#logout').onclick=async()=>{
+    if(hosted)$('#logout').outerHTML='<a class="link" href="/signout-with-chatgpt?return_to=%2F" target="_top">Uitloggen</a>';
+    else $('#logout').onclick=async()=>{
       try{await api('logout','POST',{});setAccount(null);dialog.close();toast('Uitgelogd')}catch(e){warn(e.message)}
     };
     $('#use').onclick=()=>{chosen=account;save('salon',chosen.code);colors('salon')};

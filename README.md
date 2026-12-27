@@ -1,6 +1,14 @@
 # NailMuse
 
+**[Open NailMuse online](https://nailmuse-nagels.cleanbeech16384.chatgpt.site/)**
+
 Een Nederlandstalige webapp voor het samenstellen en passen van een manicure. Alle lettertypen, de voorbeeldhand en de herkenningssoftware staan bij de app.
+
+## Online gebruik
+
+Iedereen met de openbare link kan ontwerpen passen. Camera en foto's worden in de browser verwerkt. Voor beheer kies je **Voor salons → Inloggen met ChatGPT**. Voer bij de eerste aanmelding je salonnaam in. Daarna kun je je kleuren beheren en een link of code delen met klanten. Klanten hoeven geen account te maken.
+
+De online versie gebruikt de aanmelding van Sites en een aparte D1-database. Je lokale accounts en kleuren staan alleen op je eigen computer. Wil je bestaande kleuren ook online gebruiken, dan kun je ze invoeren of importeren.
 
 ## Starten op deze computer
 
@@ -25,7 +33,7 @@ Voor handmatig starten in een terminal met Node.js 24 gebruik je `node server.mj
 
 ## Voor salons
 
-1. Open **Voor salons → Account maken** en vul salonnaam, e-mailadres en een wachtwoord van minimaal tien tekens in. Bewaar het wachtwoord goed. Deze lokale versie heeft geen herstelmail.
+1. Meld je online aan via **Voor salons → Inloggen met ChatGPT**. Gebruik je de lokale versie via de Windows-starter, kies dan **Voor salons → Account maken** en vul salonnaam, e-mailadres en een wachtwoord van minimaal tien tekens in. De lokale versie heeft geen herstelmail.
 2. Gebruik **Kleur toevoegen** voor één lak. Je kunt de kleur visueel kiezen of een hexcode gebruiken. Noteer eventueel merk en productnummer. Tik op een bestaande kleur om deze te wijzigen.
 3. Gebruik **Importeren** voor meerdere kleuren. Plak maximaal 5.000 regels per keer uit een spreadsheet zonder kopregel. Scheid de velden met tabs, komma's of puntkomma's. Bij dezelfde naam én hetzelfde nummer wordt de kleur bijgewerkt.
 
@@ -38,13 +46,19 @@ Lilac, #B89AD9, L 34
 
 ## Opslag en bereik
 
-Ontwerpen, favorieten en opgeslagen sets staan in de huidige browser. Het wissen van sitegegevens verwijdert deze gegevens. Download belangrijke sets als afbeelding. Salonaccounts en kleuren staan in de SQLite-database in de map `data`. De server bewaart wachtwoorden als scrypt-hashes met een eigen salt per account. Sessies verlopen na veertien dagen.
+Ontwerpen, favorieten en opgeslagen sets staan in de huidige browser. Het wissen van sitegegevens verwijdert deze gegevens. Download belangrijke sets als afbeelding. Lokale salonaccounts en kleuren staan in de SQLite-database in de map `data`. De lokale server bewaart wachtwoorden als scrypt-hashes met een eigen salt per account. Lokale sessies verlopen na veertien dagen.
 
-De starter bindt alleen aan dit apparaat. Een salonlink met 127.0.0.1 werkt hier op de computer. Voor gebruik op telefoons of bij klanten thuis is een online installatie nodig met een eigen HTTPS-adres en blijvende databaseopslag. De server ondersteunt `HOST`, `PORT`, `NAIL_DB` en `SECURE_COOKIE=1` voor een HTTPS-installatie. Geef een eventuele reverse proxy de originele Host-header door. Er is geen externe publicatie uitgevoerd.
+De Windows-starter bindt alleen aan dit apparaat. Deel met klanten de link die de online versie aanmaakt. Een adres met 127.0.0.1 werkt alleen op je eigen computer.
+
+## Publicatie
+
+De bestanden in `public` worden door de online en lokale versie gedeeld. Voor Sites gebruikt de online versie `cloud/worker.mjs` met de door Sites gecontroleerde gebruikersidentiteit en de D1-binding `DB`. De tabellen staan in `drizzle`. Gebruik de Worker alleen achter de aanmeldingsdienst van Sites. De lokale Node-server draait zelfstandig met eigen accounts.
+
+Publiceer vanuit de bijbehorende Sites-projectmap met het projectmanifest in `.openai/hosting.json`, de binding `"d1": "DB"` en zonder het veld `static`. Bouw met `node cloud/build.mjs` en publiceer de bijbehorende bronversie en build via Sites. Wijzigingen op GitHub worden pas na een nieuwe publicatie zichtbaar op de live website.
 
 ## Tests en bronnen
 
-- Met `node --test tests/salon.test.mjs` test je de catalogus, registratie, login, accountisolatie, kleurbeheer en de publieke kleurenkaart in een tijdelijke database.
+- Met `node --test tests/*.test.mjs` test je de catalogus, lokale registratie en login, accountisolatie, import van 5.000 kleuren en de publieke kleurenkaart in een tijdelijke database.
 - `node tests/browser.cjs` gebruikt Playwright en Chrome, apart nodig voor deze test. De test controleert de weergave, bediening, PNG-download, salonworkflow, fotoherkenning en een gesimuleerde camerastream. De test maakt schermafbeeldingen onder `tests/output`.
 - De [voorbeeldhand](public/assets/hand.png) is gemaakt met de ingebouwde imagegen-tool. De [beeldprompt](docs/beeld.md) is bijgevoegd.
 - DM Sans en Bodoni Moda zijn lokale WOFF2-lettertypen van Fontsource. De licentiebestanden staan in `public/assets`.
