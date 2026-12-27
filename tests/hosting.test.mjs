@@ -30,7 +30,8 @@ test('Online salonbeheer, gasttoegang en scheiding van accounts', async()=>{
     const headers={'content-type':'application/json',origin};
     if(user)headers['oai-authenticated-user-id']=user;
     const r=await worker.fetch(new Request('https://test.invalid/api/'+path,{method,headers,body:JSON.stringify(data)}),{DB});
-    return {status:r.status,data:await r.json()};
+    return {status:r.status,data:await r.json(),cors:r.headers.get('access-control-allow-origin'),
+      credentials:r.headers.get('access-control-allow-credentials')};
   }
   assert.deepEqual((await send(null,'me')).data,{hosted:true,signedIn:false,account:null});
   assert.equal((await send(null,'register','POST',{name:'Gast'})).status,401);
@@ -46,7 +47,17 @@ test('Online salonbeheer, gasttoegang en scheiding van accounts', async()=>{
   assert.equal((await send('B','colors/'+id,'PUT',colors[1])).status,409);
   assert.equal((await send(null,'colors/'+id,'DELETE')).status,401);
   assert.equal((await send('A','colors/'+id,'PUT',{name:'Roos',hex:'#dc378b'})).status,200);
-  const publicView=await send(null,'palette/'+a.data.code);
+  const pages='https://do525.github.io';
+  const publicView=await send(null,'palette/'+a.data.code,'GET',undefined,pages);
+  assert.equal(publicView.cors,pages);
+  assert.equal(publicView.credentials,null);
+  const unknown=await send(null,'palette/000000000000','GET',undefined,pages);
+  assert.equal(unknown.status,404);
+  assert.equal(unknown.cors,pages);
+  assert.equal((await send('A','me','GET',undefined,pages)).cors,null);
+  const write=await send('A','colors','POST',{colors:[colors[0]]},pages);
+  assert.equal(write.status,403);
+  assert.equal(write.cors,null);
   assert.equal(publicView.data.colors[0].name,'Roos');
   assert.deepEqual(Object.keys(publicView.data).sort(),['code','colors','name']);
   assert.equal((await send('B','me')).data.account.colors.length,0);

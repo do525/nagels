@@ -5,7 +5,7 @@ const $=s=>document.querySelector(s);
 const preview=$('#preview'),video=$('#webcam'),c=preview.getContext('2d',{alpha:false});
 const W=preview.width,H=preview.height;
 const hand=new Image();
-hand.src='/assets/hand.png';
+hand.src=new URL('./assets/hand.png',import.meta.url).href;
 const tones=['#ffe2ce','#efbc98','#cb895e','#945d42','#583122'];
 const model=[
   [241,391,49,105,-.26],[409,220,61,121,-.134],[563,139,68,126,-.116],[757,243,62,114,.105],[1028,661,61,146,.585]
@@ -113,9 +113,9 @@ function fromLandmarks(points,src){
 let loading;
 function landmarker(){
   if(!loading)loading=import('./assets/vision_bundle.mjs').then(async({FilesetResolver,HandLandmarker})=>{
-    const runtime=await FilesetResolver.forVisionTasks('/assets/wasm');
+    const runtime=await FilesetResolver.forVisionTasks(new URL('./assets/wasm',import.meta.url).href);
     return HandLandmarker.createFromOptions(runtime,{
-      baseOptions:{modelAssetPath:'/assets/hand_landmarker.task',delegate:'CPU'},
+      baseOptions:{modelAssetPath:new URL('./assets/hand_landmarker.task',import.meta.url).href,delegate:'CPU'},
       runningMode:'IMAGE',numHands:1,minHandDetectionConfidence:.42,minHandPresenceConfidence:.4
     });
   }).catch(e=>{loading=null;throw e});

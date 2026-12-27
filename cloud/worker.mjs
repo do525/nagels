@@ -34,8 +34,10 @@ async function api(req,db,url){
   }
   if(method==='GET' && /^\/api\/palette\/[0-9a-f]{12}$/.test(path)){
     const row=await sql('SELECT id,code,name FROM salons WHERE code=?',path.split('/').pop()).first();
-    if(!row)fail(404,'Geen salon gevonden met deze code.');
-    return json(await profile(row));
+    const response=row?json(await profile(row)):json({error:'Geen salon gevonden met deze code.'},404);
+    // Only the public, read-only palette can be fetched from the Pages studio.
+    response.headers.set('Access-Control-Allow-Origin','https://do525.github.io');
+    return response;
   }
   const mine=()=>sql('SELECT id,code,name FROM salons WHERE owner=?',owner).first();
   if(path==='/api/me' && method==='GET'){

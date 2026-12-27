@@ -1,12 +1,19 @@
 import {$,esc,dialog,modal,toast,swatch,read,save,colorPicker,syncPicker,warn} from './ui.js';
 import {swatches,designs} from './catalog.js';
 import {icon} from './icons.js';
+const studio='https://do525.github.io/nagels/';
+const salonHost='https://nailmuse-nagels.cleanbeech16384.chatgpt.site';
+const onPages=location.origin===new URL(studio).origin;
 async function api(url,method='GET',data){
-  let r;
+  if(onPages&&(method!=='GET'||!/^palette\/[0-9a-f]{12}$/.test(url)))
+    throw Error('Open Voor salons om je kleuren te beheren.');
+  let r,result;
   try{
-    r=await fetch('/api/'+url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    r=onPages
+      ?await fetch(salonHost+'/api/'+url,{credentials:'omit',referrerPolicy:'no-referrer'})
+      :await fetch('/api/'+url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    result=await r.json();
   }catch{throw Error('Geen verbinding met NailMuse. Probeer het opnieuw.')}
-  const result=await r.json();
   if(!r.ok)throw Error(result.error||'Kon je gegevens niet ophalen.');
   return result;
 }
@@ -50,7 +57,7 @@ export function initSalon(active,applyColor){
     signedIn=hosted&&data.signedIn;
     setAccount(hosted?data.account:data);
   }
-  const start=session().then(()=>true).catch(()=>false);
+  const start=onPages?null:session().then(()=>true).catch(()=>false);
   (async()=>{
     const code=link||read('salon',null);
     if(!code)return;
@@ -58,6 +65,10 @@ export function initSalon(active,applyColor){
     catch(e){if(link)toast(e.message)}
   })();
   $('#salons').onclick=async()=>{
+    if(onPages){
+      window.open(salonHost+'/?beheer=1','_blank','noopener,noreferrer');
+      return;
+    }
     if(!await start){
       try{await session()}catch{toast('Salonbeheer is tijdelijk niet bereikbaar. Probeer het later opnieuw.');return}
     }
@@ -72,7 +83,7 @@ export function initSalon(active,applyColor){
       setAccount(await api('register','POST',data));manager();
     });
   };
-  if(new URL(location.href).searchParams.get('beheer')==='1'){
+  if(!onPages&&new URL(location.href).searchParams.get('beheer')==='1'){
     history.replaceState(null,'','/');
     start.then(()=>$('#salons').click());
   }
@@ -95,7 +106,7 @@ export function initSalon(active,applyColor){
       '<button id="add-color" class="pill primary">'+icon('plus',18)+'Kleur toevoegen</button>'+
       '<div id="inventory"></div><div class="row"><button id="logout" class="link">Uitloggen</button><div class="grow"></div><button id="use" class="pill outline">Kleuren bekijken</button></div></div>');
     $('#copy').onclick=async()=>{
-      const url=location.origin+'/?salon='+account.code;
+      const url=(hosted?studio:location.origin+'/')+'?salon='+account.code;
       try{await navigator.clipboard.writeText(url);$('#copy').textContent='Gekopieerd'}
       catch{const input=document.createElement('input');input.value=url;$('.palette-info').append(input);input.select()}
     };
