@@ -4,7 +4,7 @@ import {shapes,shapeFor,lengths,lengthFor} from './shapes.js';
 import {icon,hydrate} from './icons.js';
 import {initPreview} from './preview.js';
 import {initPhotoSets} from './photo-set.js';
-import {initBlog} from './blog.js';
+import {initBlog,design} from './blog.js';
 import {initMember} from './member.js';
 import {initSalon} from './salon.js';
 import {$,esc,dialog,modal,toast,swatch,read,save} from './ui.js';
@@ -403,3 +403,4 @@ const blog=initBlog(state,sets,manicure=>{
   toast('Set geopend. Je kunt nu iedere nagel aanpassen.');
 },()=>{if($('[data-mode=camera].active'))preview.back()},salon.session);
 initMember(salon.session);
+salon.visits(()=>design(state));

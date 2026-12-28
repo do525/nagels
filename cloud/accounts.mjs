@@ -93,12 +93,20 @@ export async function accountApi(req,env,url,member){
       if(member.id!==id||data.confirm!==true)invalid(400,'Bevestig het verwijderen van je account.');
       if(await q('SELECT 1 FROM blog_posts WHERE writer=? LIMIT 1','account:'+owner).first())
         invalid(409,'Verwijder eerst je berichten via Mijn berichten.');
+      const salon=await q(env.LOCAL?'SELECT id FROM salons WHERE email=?':'SELECT id FROM salons WHERE owner=?',owner).first();
+      const logo=salon&&await q('SELECT logo FROM salon_pages WHERE salon=?',salon.id).first();
+      if(await q("SELECT id FROM salon_visits WHERE (customer=? OR salon=?) AND status='booked' AND ends>? LIMIT 1",owner,salon?.id||0,now).first())
+        invalid(409,'Annuleer eerst de komende afspraken van jou of je salon.');
       const results=await db.batch([
+        q('DELETE FROM reminder_devices WHERE customer=?',owner),
+        q('DELETE FROM client_cards WHERE customer=?',owner),
+        q('DELETE FROM salon_visits WHERE customer=?',owner),
         q('DELETE FROM blog_reports WHERE reporter=?','account:'+owner),
         q(env.LOCAL?'DELETE FROM salons WHERE email=?':'DELETE FROM salons WHERE owner=?',owner),
         q('DELETE FROM app_users WHERE id=?',id)
       ]);
-      if(!results[2].meta.changes)invalid(409,'Account niet gevonden.');
+      if(!results.at(-1).meta.changes)invalid(409,'Account niet gevonden.');
+      if(logo?.logo)await env.BUCKET.delete('logos/'+logo.logo+'.jpg');
       return reply({ok:true},cookie(env,'',0));
     }
   }

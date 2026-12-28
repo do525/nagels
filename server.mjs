@@ -27,6 +27,9 @@ if(!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='blog
 if(!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='app_users'").get()){
   db.exec('BEGIN;'+readFileSync(resolve(base,'drizzle/0002_nail_accounts.sql'),'utf8')+';COMMIT;');
 }
+if(!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='salon_pages'").get()){
+  db.exec('BEGIN;'+readFileSync(resolve(base,'drizzle/0003_salon_studio.sql'),'utf8')+';COMMIT;');
+}
 db.exec('CREATE TABLE IF NOT EXISTS blog_files(name TEXT PRIMARY KEY, content BLOB NOT NULL)');
 const storage={
   LOCAL:true,
@@ -184,7 +187,7 @@ const server = createServer(async (req,res)=>{
   res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; script-src 'self' 'wasm-unsafe-eval'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'");
   try {
     const path = new URL(req.url,'http://localhost').pathname;
-    if(/^\/api\/(blog|account)(\/|$)/.test(path))return await localBlog(req,res);
+    if(/^\/api\/(blog|account|business)(\/|$)/.test(path))return await localBlog(req,res);
     if(path.startsWith('/api/')) return await api(req,res,path);
     if(!['GET','HEAD'].includes(req.method) || !/^\/[\w./-]*$/.test(path) || path.includes('..')) fail(404,'Niet gevonden.');
     const file = resolve(root,'.'+(path==='/'?'/index.html':path));

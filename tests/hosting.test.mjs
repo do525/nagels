@@ -10,6 +10,7 @@ function localDB(){
   db.exec(readFileSync(new URL('../drizzle/0000_nailmuse.sql',import.meta.url),'utf8'));
   db.exec(readFileSync(new URL('../drizzle/0001_nail_blog.sql',import.meta.url),'utf8'));
   db.exec(readFileSync(new URL('../drizzle/0002_nail_accounts.sql',import.meta.url),'utf8'));
+  db.exec(readFileSync(new URL('../drizzle/0003_salon_studio.sql',import.meta.url),'utf8'));
   return {
     prepare(sql){
       const statement=db.prepare(sql);

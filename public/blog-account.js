@@ -18,7 +18,7 @@ export function openAccount(action,manicure){
   if(manicure)url.hash=btoa(JSON.stringify(manicure));
   location.assign(url.href);
 }
-function decodeSet(encoded){
+export function decodeSet(encoded){
   if(!encoded||encoded.length>3200)return null;
   const value=JSON.parse(atob(encoded));
   const valid=n=>Number.isInteger(n?.id)&&!!designs[n.id]&&typeof n.hex==='string'&&/^#[a-f0-9]{6}$/i.test(n.hex)

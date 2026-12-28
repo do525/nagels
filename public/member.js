@@ -7,6 +7,7 @@ let current=null;
 function update(username){
   current=username||null;
   const link=$('#account-link');
+  if(!link)return;
   link.querySelector('span').textContent=current||'Account';
   link.title=link.ariaLabel=current?'Mijn account · '+current:'Account';
   $('#join-blog').hidden=!!current;
@@ -92,7 +93,7 @@ export function memberLogin({intro='',register=false,legacy='',done}){
   show(register?'register':'login');
 }
 function removeMember(){
-  modal('Account verwijderen?','<form id="remove-member" class="stack"><p>Je account, je eventuele salon en de bijbehorende kleuren worden definitief verwijderd. Verwijder eerst je blogberichten via Mijn berichten.</p>'+
+  modal('Account verwijderen?','<form id="remove-member" class="stack"><p>Je verwijdert je account, ontwerpen bij salons, klantenkaarten en alle gegevens van je eventuele salon. Annuleer eerst je komende afspraken en verwijder je blogberichten.</p>'+
     '<label>Wachtwoord<input name="password" required type="password" autocomplete="current-password"></label>'+
     '<div class="actions"><button type="button" class="pill outline">Annuleren</button><button class="pill primary" type="submit">Account verwijderen</button></div></form>');
   $('#remove-member .outline').onclick=profile;
@@ -104,7 +105,8 @@ function removeMember(){
 }
 function profile(){
   modal('Mijn account','<div class="stack"><div class="member-name">'+icon('person',22)+'<strong>'+esc(current)+'</strong></div>'+
-    '<button class="pill primary" id="open-my-posts">Mijn berichten</button>'+
+    '<a class="pill primary" href="./salon.html?afspraken">Mijn afspraken</a>'+
+    '<button class="pill outline" id="open-my-posts">Mijn berichten</button>'+
     '<button class="pill outline" id="open-my-salon">Mijn salon</button>'+
     '<div class="post-actions"><button class="link" id="member-logout">Uitloggen</button><button class="link" id="member-delete">Account verwijderen</button></div></div>');
   $('#open-my-posts').onclick=()=>{dialog.close();$('#my-posts').click()};

@@ -1,4 +1,5 @@
 import {memberFor,accountApi} from './accounts.mjs';
+import {business} from './business.mjs';
 // For existing ChatGPT accounts only the Sites dispatch may supply identity
 // headers. A verified NailMuse session takes precedence for app accounts.
 function fail(status, message) {
@@ -213,13 +214,14 @@ export default {
     const url=new URL(req.url);
     const isBlog=url.pathname==='/api/blog'||url.pathname.startsWith('/api/blog/');
     const reply=response=>{
-      if(isBlog&&req.method==='GET'&&req.headers.get('origin')===pagesOrigin)
+      if((isBlog||/^\/api\/business\/(page\/|logo\/|slots$)/.test(url.pathname))&&req.method==='GET'&&req.headers.get('origin')===pagesOrigin)
         response.headers.set('Access-Control-Allow-Origin',pagesOrigin);
       return response;
     };
     try{
       if(url.pathname.startsWith('/api/')){
         const member=await memberFor(req.headers.get('cookie'),env);
+        if(url.pathname.startsWith('/api/business/'))return reply(await business(req,env,url,member,{fail,json,text,body,manicure,blogPhoto}));
         if(url.pathname==='/api/account'||url.pathname.startsWith('/api/account/'))return await accountApi(req,env,url,member);
         if(isBlog)return reply(await blog(req,env,url,member));
         return await api(req,env.DB,url,member);

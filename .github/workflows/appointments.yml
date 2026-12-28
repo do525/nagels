@@ -1,0 +1,19 @@
+name: Nagelafspraken herinneren
+on:
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: nailmuse-reminders
+  cancel-in-progress: false
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Controleer komende afspraken
+        run: |
+          curl --silent --show-error --fail --retry 2 --max-time 40 --request POST \
+            https://nailmuse-nagels.cleanbeech16384.chatgpt.site/api/business/tick \
+            | grep -q '"ok":true'

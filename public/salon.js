@@ -29,7 +29,7 @@ function handle(form,fn){
   };
 }
 function codestr(text){
-  return /(?:^|salon=)([0-9a-f]{12})(?:$|&)/i.exec(text.trim())?.[1].toLowerCase();
+  return /(?:^|salon=|code=)([0-9a-f]{12})(?:$|[&#])/i.exec(text.trim())?.[1].toLowerCase();
 }
 function rows(text){
   return text.trim().split(/\r?\n/).map((s,i)=>{
@@ -87,9 +87,10 @@ export function initSalon(active,applyColor){
       setAccount(await api('register','POST',data));manager();
     });
   };
-  if(!onPages&&new URL(location.href).searchParams.get('beheer')==='1'){
+  const beheer=new URL(location.href).searchParams.get('beheer');
+  if(!onPages&&beheer){
     history.replaceState(null,'','/');
-    start.then(()=>$('#salons').click());
+    start.then(()=>account&&beheer==='1'?location.replace('./salon.html?beheer'):$('#salons').click());
   }
   function auth(register){
     modal('Voor salons','<div class="tabs"><button id="login">Inloggen</button><button id="register">Account maken</button></div>'+
@@ -109,6 +110,7 @@ export function initSalon(active,applyColor){
       '<div class="row"><h3 class="grow">Mijn kleuren ('+account.colors.length+')</h3><button class="link" id="import">Importeren</button></div>'+
       '<button id="add-color" class="pill primary">'+icon('plus',18)+'Kleur toevoegen</button>'+
       '<div id="inventory"></div><div class="row"><button id="logout" class="link">Uitloggen</button><div class="grow"></div><button id="use" class="pill outline">Kleuren bekijken</button></div></div>');
+    $('.palette-info').insertAdjacentHTML('beforebegin','<a class="pill primary" id="open-salon-office" href="./salon.html?beheer">'+icon('calendar',18)+'Salonbeheer en afspraken</a>');
     $('#copy').onclick=async()=>{
       const url=(hosted?studio:location.origin+'/')+'?salon='+account.code;
       try{await navigator.clipboard.writeText(url);$('#copy').textContent='Gekopieerd'}
@@ -190,5 +192,27 @@ export function initSalon(active,applyColor){
       }
     }
   }
-  return {colors,session};
+  function visits(current){
+    const visit=codestr(new URL(location.href).searchParams.get('bezoek')||'');
+    if(visit)save('salon',visit);
+    function destination(action){
+      const code=visit||chosen?.code||read('salon','')||account?.code||'';
+      modal(action==='boek'?'Afspraak maken':'Stuur naar stylist','<form class="stack" id="choose-salon">'+
+        '<label>Saloncode of link<input name="code" required placeholder="Vraag de code aan je salon" value="'+esc(code)+'"></label>'+
+        '<p>Je kunt je ontwerp van beide handen meesturen. Je eigen foto en camerabeeld blijven privé.</p>'+
+        '<button class="pill primary" type="submit">Verder naar salon</button>'+
+        '<a class="link" href="'+(onPages?salonHost:'')+'/salon.html?afspraken">Mijn afspraken</a></form>');
+      handle($('#choose-salon'),async data=>{
+        const code=codestr(data.code);
+        if(!code)throw Error('Vul de saloncode of de link van je salon in.');
+        save('salon',code);
+        const url=new URL('/salon.html',onPages?salonHost:location.origin);
+        url.searchParams.set('code',code);url.searchParams.set('actie',action);
+        url.hash='set='+btoa(JSON.stringify(current()));location.assign(url);
+      });
+    }
+    $('#visit-salon').onclick=()=>destination('boek');
+    $('#send-salon').onclick=()=>destination('stuur');
+  }
+  return {colors,session,visits};
 }

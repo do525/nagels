@@ -15,8 +15,11 @@ const bcrypt=(await source('bcryptjs')).replace('import nodeCrypto from "crypto"
   .replaceAll('export function ','function ').replace('export default {','return {');
 const accounts=(await source('accounts')).replace("import bcrypt from './bcryptjs.mjs';",'')
   .replaceAll('export async function ','async function ');
-const worker=(await source('worker')).replace("import {memberFor,accountApi} from './accounts.mjs';",'');
-await writeFile(resolve(output,'server/index.js'),'const bcrypt=(()=>{\n'+bcrypt+'\n})();\n'+accounts+'\n'+worker);
+const business=(await source('reminders')+'\n'+await source('business'))
+  .replace("import {reminders} from './reminders.mjs';",'').replaceAll('export async function ','async function ');
+const worker=(await source('worker')).replace("import {memberFor,accountApi} from './accounts.mjs';",'')
+  .replace("import {business} from './business.mjs';",'');
+await writeFile(resolve(output,'server/index.js'),'const bcrypt=(()=>{\n'+bcrypt+'\n})();\n'+accounts+'\n'+business+'\n'+worker);
 const config=JSON.parse(await readFile(resolve(output,'.openai/hosting.json'),'utf8'));
 if(!config.project_id || config.d1!=='DB' || config.r2!=='BUCKET' || config.static)throw Error('Missing Sites Worker configuration');
 const page=await readFile(resolve(output,'client/index.html'),'utf8');

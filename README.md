@@ -97,6 +97,25 @@ Lilac, #B89AD9, L 34
 
 4. Via **Alle kleuren → Van salon** kun je de saloncode of link invoeren. Iedereen met de code ziet de salonnaam en de kleurenkaart. Voor wijzigen is inloggen vereist.
 
+### [Salonbeheer en afspraken](https://do525.github.io/nagels/salon.html?beheer)
+
+Open **Voor salons**. Heb je nog geen salon, maak er dan eerst een aan. Bij de kleurenkaart brengt **Salonbeheer en afspraken** je naar de agenda.
+
+1. Voeg bij **Behandelingen** een naam, duur in kwartieren, prijs in euro en eventueel een omschrijving toe.
+2. Voeg bij **Team** ook jezelf toe als je alleen werkt. Stel per stylist de functie, werkdagen en begin- en eindtijd in. Een geactiveerde stylist kan online geboekt worden. Controleer de optionele NailMuse-gebruikersnaam zorgvuldig. Het gekoppelde account ziet onder **Mijn afspraken** de toegewezen afspraken, ontwerpen en contactgegevens. Alleen de eigenaar beheert klantenkaarten en voorraad.
+3. Kies **Salonpagina → Pagina bewerken** voor een logo, huisstijlkleur, introductie, adres en telefoonnummer. Vink publiceren aan en sla op. Deel met klanten de link bij **Salonpagina**. De knop bij **Kleurenkaart** deelt alleen de kleuren. Concepten zijn niet boekbaar.
+4. In **Agenda** kun je zoeken, filteren op dag of stylist, afspraken annuleren en behandelingen afronden. De tijden volgen Europe/Amsterdam. Alleen vrije tijdvakken die de volledige behandeling omvatten zijn boekbaar, tot 180 dagen vooruit. Een latere wijziging aan de prijslijst verandert een geboekte prijs niet.
+5. Bij **Ontwerpen** zie je beide handen met per vinger het ontwerp, de vorm, de lengte en de kleur. Via **Klanten** beheer je contactgegevens, voorkeuren, interne notities, spaarpunten en de gekoppelde geschiedenis. Een boeking of privéontwerp maakt bij deze salon automatisch een kaart aan voor de betreffende gebruiker.
+6. Bij **Voorraad** kun je een bestaande salonkleur kiezen of een ander product invoeren. Houd zelf de hoeveelheden bij met plus en min. Op of onder de ingestelde grens verschijnt **Bijbestellen**.
+
+### Als klant een set sturen of boeken
+
+Open de salonlink en kies **Ontwerp je set**. Je kunt ook een eerder bewaarde set openen. Kies onder de hand **Stuur naar stylist** of **Afspraak maken**. Vul zo nodig de saloncode of link in en log in. Alleen het ontwerp van de tien nagels wordt gedeeld na bevestiging. Een ontwerp blijft privé bij de salon en de gekoppelde stylist. Je kunt ook zonder ontwerp boeken.
+
+Bij **[Mijn afspraken](https://do525.github.io/nagels/salon.html?afspraken)** staan je afspraken en verzonden ontwerpen. Open een afspraak om vóór aanvang te annuleren of kies **Zet in agenda**. Het agendabestand bevat meldingen voor 24 uur en 1 uur van tevoren. Importeer het in een agenda die meldingen ondersteunt. Verwijder bij annulering ook de kopie uit je agenda.
+
+Kies in de online app **Meldingen aanzetten** en geef toestemming voor een automatische browsermelding op dit apparaat binnen 24 uur voor de afspraak. Schakel dit op een gedeeld apparaat weer uit. De melding bevat geen naam, contactgegevens of ontwerp. De levering hangt af van de browser en het apparaat. Er wordt geen e-mail of sms verstuurd.
+
 ## Opslag en bereik
 
 Ontwerpen, favorieten en opgeslagen sets staan per webadres in de huidige browser. Het wissen van sitegegevens verwijdert deze gegevens. Download belangrijke sets als afbeelding. De Windows-versie bewaart de accounts en kleuren in een SQLite-database in de map `data`. De oudere lokale salonaccounts gebruiken scrypt. Nieuwe NailMuse-accounts gebruiken bcryptjs 3.0.3 met kostenfactor 11 en een limiet van 72 UTF-8-bytes. Sessies verlopen na veertien dagen.
@@ -113,7 +132,14 @@ De openbare blog gebruikt dezelfde Worker. D1 koppelt berichten en meldingen aan
 
 Publiceer wijzigingen aan het salonbeheer of de blog ook vanuit de bijbehorende Sites-projectmap met het projectmanifest in `.openai/hosting.json`, de bindingen `"d1": "DB"` en `"r2": "BUCKET"` en zonder het veld `static`. Bouw met `node cloud/build.mjs` en publiceer de bijbehorende bronversie en build via Sites.
 
+### Techniek van de afspraken
+
+De migratie `drizzle/0003_salon_studio.sql` bewaart de salonadministratie in D1. R2 bewaart het logo. De lokale server gebruikt SQLite. Via `.github/workflows/appointments.yml` roept GitHub Actions tweemaal per uur de online herinneringen aan. De server bepaalt zelf de tijd, de ontvangers en welke ingeplande afspraken in aanmerking komen. Verlopen abonnementen worden verwijderd. De werkelijke verzendtijd kan variëren. Controleer de workflow na veranderingen aan de hosting of het webadres.
+
 ## Tests en bronnen
+
+- `node --test tests/business.test.mjs` test de toegang per salon, overlappende boekingen en de automatische herinnering met een gesimuleerde pushdienst.
+- `node tests/business.cjs` test de boeking, het ontwerp, de digitale kaart, de voorraad en het agendabestand met een eigenaar, klant en medewerker op een tijdelijke lokale server.
 
 - Met `node --test tests/*.test.mjs` test je de catalogus, lokale registratie en login, accountisolatie, import van 5.000 kleuren en de publieke kleurenkaart in een tijdelijke database.
 - `node tests/browser.cjs` gebruikt Playwright en Chrome, apart nodig voor deze test. De test controleert de weergave, bediening, PNG-download, salonworkflow, fotoherkenning en een gesimuleerde camerastream. De test maakt schermafbeeldingen onder `tests/output`.

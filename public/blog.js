@@ -24,7 +24,7 @@ async function request(path='',data){
 }
 // Only these design choices may leave the studio. Never use the active
 // preview canvas, which could contain a personal photo or a camera frame.
-function design(entry){
+export function design(entry){
   return {skin:entry.skin,side:entry.side,set:entry.set.map(hand=>hand.map(n=>({
     id:n.id,hex:n.hex,shape:shapeFor(n).id,length:lengthFor(n).id,custom:!!n.custom
   })))};
