@@ -1,5 +1,6 @@
-// Sites supplies the authenticated identity. Only the deployed Sites dispatch
-// may route traffic to this Worker, never trust visitor-supplied identity headers.
+import {memberFor,accountApi} from './accounts.mjs';
+// For existing ChatGPT accounts only the Sites dispatch may supply identity
+// headers. A verified NailMuse session takes precedence for app accounts.
 function fail(status, message) {
   throw Object.assign(new Error(message), {status});
 }
@@ -80,11 +81,10 @@ function blogPhoto(value){
   }
   invalid();
 }
-async function blog(req,env,url){
+async function blog(req,env,url,member){
   const origin=req.headers.get('origin');
   const local=(!origin||origin===url.origin)&&req.headers.get('sec-fetch-site')!=='cross-site';
-  // Sites supplies this ID. Neither browser keys nor fields in a post identify the author.
-  const owner=local&&req.headers.get('oai-authenticated-user-id');
+  const owner=local&&(member?'nm:'+member.id:req.headers.get('oai-authenticated-user-id'));
   const writer=owner?'account:'+owner:null;
   if(req.method==='POST'){
     if(origin!==url.origin||!local)fail(403,'Open je account in NailMuse.');
@@ -105,7 +105,7 @@ async function blog(req,env,url){
   }
   if(req.method==='GET'){
     if(!path)return list();
-    if(path==='/session'&&local)return json({signedIn:!!writer,hosted:!env.LOCAL});
+    if(path==='/session'&&local)return json({signedIn:!!writer,hosted:!env.LOCAL,username:member?.username||null});
     const match=path.match(/^\/([a-f0-9]{32})(\/photo)?$/);
     if(!match)fail(404,'Dit bericht bestaat niet.');
     const row=await query('SELECT '+view+' FROM blog_posts WHERE id=? AND visible=1',match[1]).first();
@@ -157,9 +157,9 @@ async function blog(req,env,url){
   }
   return json({id},201);
 }
-async function api(req,db,url){
+async function api(req,db,url,member){
   const {pathname:path}=url,method=req.method;
-  const owner=req.headers.get('oai-authenticated-user-id');
+  const owner=member?'nm:'+member.id:req.headers.get('oai-authenticated-user-id');
   const sql=(q,...values)=>db.prepare(q).bind(...values);
   async function profile(row){
     if(!row)return null;
@@ -174,7 +174,7 @@ async function api(req,db,url){
   }
   const mine=()=>sql('SELECT id,code,name FROM salons WHERE owner=?',owner).first();
   if(path==='/api/me' && method==='GET'){
-    return json({hosted:true,signedIn:!!owner,account:owner?await profile(await mine()):null});
+    return json({hosted:true,signedIn:!!owner,account:owner?await profile(await mine()):null,...(member?{username:member.username}:{})});
   }
   if(!owner)fail(401,'Meld je aan om je salon te beheren.');
   if(req.headers.get('origin')!==url.origin || req.headers.get('sec-fetch-site')==='cross-site')
@@ -218,8 +218,12 @@ export default {
       return response;
     };
     try{
-      if(isBlog)return reply(await blog(req,env,url));
-      if(url.pathname.startsWith('/api/'))return await api(req,env.DB,url);
+      if(url.pathname.startsWith('/api/')){
+        const member=await memberFor(req.headers.get('cookie'),env);
+        if(url.pathname==='/api/account'||url.pathname.startsWith('/api/account/'))return await accountApi(req,env,url,member);
+        if(isBlog)return reply(await blog(req,env,url,member));
+        return await api(req,env.DB,url,member);
+      }
       if(env.ASSETS)return await env.ASSETS.fetch(req);
       return new Response('Niet gevonden',{status:404});
     }catch(error){

@@ -1,6 +1,7 @@
 import {$,esc,dialog,modal,toast,swatch,read,save,colorPicker,syncPicker,warn} from './ui.js';
 import {allColors,designs} from './catalog.js';
 import {icon} from './icons.js';
+import {memberLogin,logout} from './member.js';
 const studio='https://do525.github.io/nagels/';
 const salonHost='https://nailmuse-nagels.cleanbeech16384.chatgpt.site';
 const onPages=location.origin===new URL(studio).origin;
@@ -50,12 +51,13 @@ export function initSalon(active,applyColor){
     save('salon',chosen.code);
   }
   const link=new URL(location.href).searchParams.get('salon');
-  let hosted=false,signedIn=false;
+  let hosted=false,signedIn=false,member=false;
   async function session(){
     const data=await api('me');
     hosted=data?.hosted===true;
-    signedIn=hosted&&data.signedIn;
-    setAccount(hosted?data.account:data);
+    member=!!data?.username;
+    signedIn=(hosted||member)&&data.signedIn;
+    setAccount(hosted||member?data.account:data);
   }
   const start=onPages?null:session().then(()=>true).catch(()=>false);
   (async()=>{
@@ -69,16 +71,18 @@ export function initSalon(active,applyColor){
       window.open(salonHost+'/?beheer=1','_blank','noopener,noreferrer');
       return;
     }
-    if(!await start){
-      try{await session()}catch{toast('Salonbeheer is tijdelijk niet bereikbaar. Probeer het later opnieuw.');return}
-    }
+    await start;
+    try{await session()}catch{toast('Salonbeheer is tijdelijk niet bereikbaar. Probeer het later opnieuw.');return}
     if(account)return manager();
-    if(!hosted)return auth(false);
+    if(!hosted&&!member)return auth(false);
     if(!signedIn){
-      modal('Voor salons','<div class="stack"><p>Log in met ChatGPT om je salon aan te maken of je eigen kleurenkaart te beheren. Klanten kunnen de ontwerpen en gedeelde kleuren zonder account bekijken.</p><a class="pill primary" href="/signin-with-chatgpt?return_to=%2F%3Fbeheer%3D1" target="_top">Inloggen met ChatGPT</a></div>');
+      memberLogin({intro:'Log in of maak een NailMuse-account om je salon en kleuren te beheren.',
+        legacy:'<a class="link" href="/signin-with-chatgpt?return_to=%2F%3Fbeheer%3D1" target="_top">Inloggen met ChatGPT</a>',
+        done:()=>$('#salons').click()});
       return;
     }
     modal('Salon aanmaken','<form class="stack"><label>Salonnaam<input name="name" required maxlength="70" autocomplete="organization"></label><p>Iedereen met je saloncode of link kan de salonnaam en de kleurenkaart bekijken.</p><button class="pill primary" type="submit">Salon aanmaken</button><a class="link" href="/signout-with-chatgpt?return_to=%2F" target="_top">Uitloggen</a></form>');
+    if(member)$('dialog a.link').onclick=e=>{e.preventDefault();logout()};
     handle($('dialog form'),async data=>{
       setAccount(await api('register','POST',data));manager();
     });
@@ -110,7 +114,8 @@ export function initSalon(active,applyColor){
       try{await navigator.clipboard.writeText(url);$('#copy').textContent='Gekopieerd'}
       catch{const input=document.createElement('input');input.value=url;$('.palette-info').append(input);input.select()}
     };
-    if(hosted)$('#logout').outerHTML='<a class="link" href="/signout-with-chatgpt?return_to=%2F" target="_top">Uitloggen</a>';
+    if(member)$('#logout').onclick=logout;
+    else if(hosted)$('#logout').outerHTML='<a class="link" href="/signout-with-chatgpt?return_to=%2F" target="_top">Uitloggen</a>';
     else $('#logout').onclick=async()=>{
       try{await api('logout','POST',{});setAccount(null);dialog.close();toast('Uitgelogd')}catch(e){warn(e.message)}
     };

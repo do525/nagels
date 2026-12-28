@@ -6,15 +6,24 @@ Een Nederlandstalige webapp voor het samenstellen en passen van een manicure. Al
 
 ## Online gebruik
 
-Iedereen met de openbare link kan ontwerpen passen. Camera en foto's in de studio worden in de browser verwerkt. Voor beheer kies je **Voor salons → Inloggen met ChatGPT**. Voer bij de eerste aanmelding je salonnaam in. Daarna kun je je kleuren beheren en een link of code delen met klanten. Klanten hoeven geen account te maken.
+Iedereen met de openbare link kan ontwerpen passen. Camera en foto's in de studio worden in de browser verwerkt. Een account is nodig om te bloggen of je salon te beheren.
+
+## [Een NailMuse-account maken](https://do525.github.io/nagels/?account=nieuw)
+
+1. Kies het persoonspictogram **Account → Account maken**. Kies een gebruikersnaam van 3 tot 24 tekens en een wachtwoord van minstens 12 tekens. Je hebt geen e-mailadres of ChatGPT-account nodig.
+2. Bewaar je gebruikersnaam en de eenmalig getoonde herstelcode op een veilige plek. Bij **Wachtwoord vergeten?** kun je daarmee je wachtwoord vervangen. Alle eerdere sessies worden dan afgemeld en je krijgt een nieuwe code. Zonder wachtwoord én herstelcode is herstel niet mogelijk.
+3. Je account geeft je toegang tot **Mijn berichten** en **Mijn salon**. Je kunt op een ander apparaat met dezelfde gegevens inloggen. Bewaarde ontwerpen en favorieten blijven in de browser waar je ze hebt opgeslagen.
+4. Via **Account → Account verwijderen** verwijder je na bevestiging met je wachtwoord je NailMuse-account en eventuele kleurenkaart. Verwijder eerst je blogberichten via **Mijn berichten**.
+
+Heb je eerder via ChatGPT een salon of berichten gemaakt? Gebruik dan **Inloggen met ChatGPT** bij de blog of het salonbeheer om die terug te vinden. Een nieuw NailMuse-account staat daar los van.
 
 De studio draait op GitHub Pages. **Voor salons** opent het beheer in een apart tabblad via Sites. De salonaccounts en kleuren blijven daar bewaard. **Link kopiëren** maakt een link naar de studio op GitHub Pages met de saloncode. Lokale accounts en kleuren staan alleen op je eigen computer. Wil je bestaande lokale kleuren ook online gebruiken, dan kun je ze invoeren of importeren.
 
 ## [Nagelblog](https://do525.github.io/nagels/#blog)
 
-Iedereen mag lezen, links kopiëren en gedeelde sets proberen. Plaatsen, melden en je berichten beheren kan alleen met een ingelogd account. Online gebruik je je ChatGPT-account. Je hoeft geen salon aan te maken.
+Iedereen mag lezen, links kopiëren en gedeelde sets proberen. Plaatsen, melden en je berichten beheren kan alleen met een ingelogd account. Je hoeft geen salon aan te maken.
 
-1. Kies **Blog → Deel je nagels**. Vanuit GitHub Pages ga je naar de accountpagina van NailMuse. Log daar zo nodig in met ChatGPT. Je kunt je huidige set, een bewaarde set of **Alleen een foto** kiezen. Vanuit **Mijn sets** kun je ook direct op het deelicoon van een set tikken.
+1. Kies **Blog → Deel je nagels**. Vanuit GitHub Pages ga je naar de accountpagina van NailMuse. Log daar zo nodig in of maak een account. Je kunt je huidige set, een bewaarde set of **Alleen een foto** kiezen. Vanuit **Mijn sets** kun je ook direct op het deelicoon van een set tikken.
 2. Controleer het voorbeeld. Een set deelt de beide handen, met vorm, lengte en kleur per vinger. Je camera en de pasfoto uit de studio blijven privé. Kies voor de blog apart een eigen foto zonder gezichten of privégegevens. De app maakt hiervan een verkleinde kopie zonder de oorspronkelijke fotogegevens.
 3. Kies een openbare naam of bijnaam en voeg eventueel een tekst toe. Je e-mailadres blijft privé. Bevestig dat iedereen je bericht mag zien en tik op **Openbaar plaatsen**.
 4. Open een bericht om de link te kopiëren of het bericht te melden. Met **Probeer set** pas je een kopie in je eigen studio aan. Na meldingen van drie verschillende accounts verdwijnt een bericht uit het openbare overzicht.
@@ -77,7 +86,7 @@ Bij **Foto** of **Camera → Vastleggen** staat het automatische voorstel onder 
 
 ## Voor salons
 
-1. Meld je online aan via **Voor salons → Inloggen met ChatGPT**. Gebruik je de lokale versie via de Windows-starter, kies dan **Voor salons → Account maken** en vul salonnaam, e-mailadres en een wachtwoord van minimaal tien tekens in. De lokale versie heeft geen herstelmail.
+1. Meld je aan via **Account** en kies **Mijn salon**. Voer bij de eerste keer je salonnaam in. Bij de Windows-versie kun je een oudere lokale salon via **Voor salons** met een e-mailadres en wachtwoord openen.
 2. Gebruik **Kleur toevoegen** voor één lak. Je kunt de kleur visueel kiezen of een hexcode gebruiken. Noteer eventueel merk en productnummer. Tik op een bestaande kleur om deze te wijzigen.
 3. Gebruik **Importeren** voor meerdere kleuren. Plak maximaal 5.000 regels per keer uit een spreadsheet zonder kopregel. Scheid de velden met tabs, komma's of puntkomma's. Bij dezelfde naam én hetzelfde nummer wordt de kleur bijgewerkt.
 
@@ -90,7 +99,7 @@ Lilac, #B89AD9, L 34
 
 ## Opslag en bereik
 
-Ontwerpen, favorieten en opgeslagen sets staan per webadres in de huidige browser. Sets die je eerder via Sites hebt opgeslagen, vind je terug op het oude adres in diezelfde browser. Het wissen van sitegegevens verwijdert deze gegevens. Download belangrijke sets als afbeelding. Lokale salonaccounts en kleuren staan in de SQLite-database in de map `data`. De lokale server bewaart wachtwoorden als scrypt-hashes met een eigen salt per account. Lokale sessies verlopen na veertien dagen.
+Ontwerpen, favorieten en opgeslagen sets staan per webadres in de huidige browser. Het wissen van sitegegevens verwijdert deze gegevens. Download belangrijke sets als afbeelding. De Windows-versie bewaart de accounts en kleuren in een SQLite-database in de map `data`. De oudere lokale salonaccounts gebruiken scrypt. Nieuwe NailMuse-accounts gebruiken bcryptjs 3.0.3 met kostenfactor 11 en een limiet van 72 UTF-8-bytes. Sessies verlopen na veertien dagen.
 
 De Windows-starter bindt alleen aan dit apparaat. Deel met klanten de link die de online versie aanmaakt. Een adres met 127.0.0.1 werkt alleen op je eigen computer.
 
@@ -98,9 +107,9 @@ De Windows-starter bindt alleen aan dit apparaat. Deel met klanten de link die d
 
 Bij een push naar `main` voert [GitHub Actions](.github/workflows/pages.yml) de tests uit en publiceert alleen de map `public` op GitHub Pages. Kies bij **Settings → Pages → Source** voor **GitHub Actions**. Vanuit GitHub Pages gebruikt NailMuse de openbare kleurenkaarten en de blog via Sites, zonder saloncookies.
 
-Salonbeheer gebruikt `cloud/worker.mjs` met de door Sites gecontroleerde gebruikersidentiteit en de D1-binding `DB`. De tabellen staan in `drizzle`. Gebruik de Worker alleen achter de aanmeldingsdienst van Sites. De lokale Node-server draait zelfstandig met eigen accounts.
+Salonbeheer gebruikt `cloud/worker.mjs` met de D1-binding `DB`. De tabellen staan in `drizzle`. De server controleert NailMuse-sessies in `cloud/accounts.mjs`. Het sessiecookie is HttpOnly en online ook Secure. Sessietokens en herstelcodes staan alleen als hash in de database. De bestaande ChatGPT-aanmelding blijft via Sites beschikbaar. Gebruik de Worker daarom alleen achter de aanmeldingsdienst van Sites.
 
-De openbare blog gebruikt dezelfde Worker. D1 koppelt berichten en meldingen aan de door Sites gecontroleerde account-ID. De browser geeft bij het inloggen alleen de gekozen set tijdelijk door via het URL-fragment en sessieopslag. Een foto kies je na het inloggen. Foto’s staan in R2 en zijn via de Worker opvraagbaar zolang het bericht openbaar is. Bij lokaal gebruik staan berichten en foto's in de lokale SQLite-database, los van de openbare blog. Lokaal maak je een account aan met een naam, e-mailadres en wachtwoord of gebruik je je bestaande lokale account.
+De openbare blog gebruikt dezelfde Worker. D1 koppelt berichten en meldingen aan de ingelogde gebruiker. Bij het openen van de blog via GitHub Pages wordt de gekozen set via het URL-fragment doorgegeven. Een foto kies je na het inloggen. Foto’s staan in R2 en zijn via de Worker opvraagbaar zolang het bericht openbaar is. Bij lokaal gebruik staan berichten en foto's in de lokale SQLite-database, los van de openbare blog.
 
 Publiceer wijzigingen aan het salonbeheer of de blog ook vanuit de bijbehorende Sites-projectmap met het projectmanifest in `.openai/hosting.json`, de bindingen `"d1": "DB"` en `"r2": "BUCKET"` en zonder het veld `static`. Bouw met `node cloud/build.mjs` en publiceer de bijbehorende bronversie en build via Sites.
 
@@ -108,6 +117,7 @@ Publiceer wijzigingen aan het salonbeheer of de blog ook vanuit de bijbehorende 
 
 - Met `node --test tests/*.test.mjs` test je de catalogus, lokale registratie en login, accountisolatie, import van 5.000 kleuren en de publieke kleurenkaart in een tijdelijke database.
 - `node tests/browser.cjs` gebruikt Playwright en Chrome, apart nodig voor deze test. De test controleert de weergave, bediening, PNG-download, salonworkflow, fotoherkenning en een gesimuleerde camerastream. De test maakt schermafbeeldingen onder `tests/output`.
+- `node tests/members.cjs` test registratie, profiel, salon, uitloggen, wachtwoordherstel en verwijderen met Playwright en Chrome. De distributie van [bcryptjs](https://www.npmjs.com/package/bcryptjs/v/3.0.3) en de licentie staan in `cloud/bcryptjs.mjs`.
 - `node tests/blog.cjs` controleert de blog met aparte browsersessies in Playwright en Chrome, inclusief inloggen, accountisolatie en de overdracht van een gekozen set. De test simuleert het online inlogproces en publiceert geen berichten op de echte blog.
 - De [voorbeeldhand](public/assets/hand.png) is gemaakt met de ingebouwde imagegen-tool. De [beeldprompt](docs/beeld.md) is bijgevoegd.
 - De contouren zijn in de app getekend met de vormgidsen van [OPI](https://www.opi.com/blog/nail-care/how-to-find-the-best-nail-shape-for-your-hands) en [essie](https://www.essie.com/inspiration/nail-shapes) als referentie.

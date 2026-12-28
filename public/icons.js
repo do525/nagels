@@ -1,4 +1,5 @@
 const icons={
+  person:'<circle cx="12" cy="7.5" r="4"/><path d="M4.5 21v-1a7.5 6 0 0 1 15 0v1Z"/>',
   journal:'<path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14M6 9h2m8 0h2M6 13h2m8 0h2"/>',
   share:'<path d="M12 15V2m-5 5 5-5 5 5M7 11H4a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-3"/>',
   polish:'<path d="M9 10V3Q9 2 10 2H14Q15 2 15 3V10M8 10H16Q19 10 19 14V19Q19 22 16 22H8Q5 22 5 19V14Q5 10 8 10ZM8 14V17"/>',

@@ -5,9 +5,18 @@ const output=resolve(root,'dist');
 await mkdir(resolve(output,'server'),{recursive:true});
 await mkdir(resolve(output,'.openai'),{recursive:true});
 for (const [source,dest] of [
-  ['public','client'],['cloud/worker.mjs','server/index.js'],
+  ['public','client'],
   ['drizzle','.openai/drizzle'],['.openai/hosting.json','.openai/hosting.json']
 ]) await cp(resolve(root,source),resolve(output,dest),{recursive:true});
+// Sites accepts one Worker module. Inline the pinned bcryptjs ESM distribution
+// with its license and use the runtime Web Crypto implementation.
+const source=name=>readFile(resolve(root,'cloud',name+'.mjs'),'utf8');
+const bcrypt=(await source('bcryptjs')).replace('import nodeCrypto from "crypto";','const nodeCrypto=null;')
+  .replaceAll('export function ','function ').replace('export default {','return {');
+const accounts=(await source('accounts')).replace("import bcrypt from './bcryptjs.mjs';",'')
+  .replaceAll('export async function ','async function ');
+const worker=(await source('worker')).replace("import {memberFor,accountApi} from './accounts.mjs';",'');
+await writeFile(resolve(output,'server/index.js'),'const bcrypt=(()=>{\n'+bcrypt+'\n})();\n'+accounts+'\n'+worker);
 const config=JSON.parse(await readFile(resolve(output,'.openai/hosting.json'),'utf8'));
 if(!config.project_id || config.d1!=='DB' || config.r2!=='BUCKET' || config.static)throw Error('Missing Sites Worker configuration');
 const page=await readFile(resolve(output,'client/index.html'),'utf8');

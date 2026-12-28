@@ -9,6 +9,7 @@ function localDB(){
   const db=new DatabaseSync(':memory:');
   db.exec(readFileSync(new URL('../drizzle/0000_nailmuse.sql',import.meta.url),'utf8'));
   db.exec(readFileSync(new URL('../drizzle/0001_nail_blog.sql',import.meta.url),'utf8'));
+  db.exec(readFileSync(new URL('../drizzle/0002_nail_accounts.sql',import.meta.url),'utf8'));
   return {
     prepare(sql){
       const statement=db.prepare(sql);
@@ -25,6 +26,44 @@ function localDB(){
     }
   };
 }
+test('Zelfstandig NailMuse-account, herstel, sessies en salon zonder ChatGPT',async()=>{
+  const DB=localDB();
+  const base='https://test.invalid';
+  async function send(path,data,cookie='',origin=base){
+    const r=await worker.fetch(new Request(base+'/api/'+path,{method:data?'POST':'GET',
+      headers:{'content-type':'application/json',origin,cookie},body:JSON.stringify(data)}),{DB});
+    const header=r.headers.get('set-cookie');
+    return {status:r.status,body:await r.json(),header,cookie:header?.split(';')[0]};
+  }
+  const creds={username:'Mila.1',password:'just-a-test-12345'};
+  const register='account/register',login='account/login';
+  assert.equal((await send(register,creds,'','https://other.invalid')).status,403);
+  assert.equal((await send(register,{...creds,password:'kort'})).status,400);
+  assert.equal((await send(register,{...creds,password:'ü'.repeat(48)})).status,400);
+  const a=await send(register,creds);
+  assert.equal(a.status,200);assert.ok(a.body.recovery);
+  assert.match(a.header,/HttpOnly; SameSite=Lax; Secure/);
+  assert.equal((await send(register,{...creds,username:'mILA.1'})).status,409);
+  assert.deepEqual((await send('account',undefined,a.cookie)).body,{username:'Mila.1'});
+  assert.equal((await send('blog/session',undefined,a.cookie)).body.signedIn,true);
+  assert.equal((await send('me',undefined,a.cookie)).body.account,null);
+  assert.equal((await send('register',{name:'Mijn salon'},a.cookie)).status,200);
+  assert.equal((await send(login,{...creds,password:'different-pw'})).status,401);
+  const b=await send(login,creds);
+  assert.equal((await send('me',undefined,b.cookie)).body.account.name,'Mijn salon');
+  await send('account/logout',{},b.cookie);
+  assert.equal((await send('blog/session',undefined,b.cookie)).body.signedIn,false);
+  const reset={...creds,password:'another-test-123',code:a.body.recovery};
+  const c=await send('account/recover',reset);
+  assert.equal(c.status,200);
+  assert.notEqual(c.body.recovery,a.body.recovery);
+  assert.equal((await send('account/recover',reset)).status,400);
+  assert.equal((await send('blog/session',undefined,a.cookie)).body.signedIn,false);
+  assert.equal((await send(login,creds)).status,401);
+  assert.equal((await send('account/delete',{...reset,confirm:true},c.cookie)).status,200);
+  assert.equal((await send('blog/session',undefined,c.cookie)).body.signedIn,false);
+  assert.equal((await send(login,reset)).status,401);
+});
 test('Online salonbeheer, gasttoegang en scheiding van accounts', async()=>{
   const DB=localDB();
   async function send(user,path,method='GET',data,origin='https://test.invalid'){

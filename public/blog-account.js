@@ -1,4 +1,5 @@
-import {$,modal,warn} from './ui.js';
+import {dialog,warn} from './ui.js';
+import {memberLogin} from './member.js';
 import {designs} from './catalog.js';
 import {shapes,lengths} from './shapes.js';
 
@@ -47,53 +48,22 @@ export function incoming(){
 
 export function signIn(action,manicure,online,done){
   if(!validAction.test(action))return;
-  const share=action==='nieuw'||action==='foto';
-  const title=share?'Log in om je nagels te delen':action==='mijn'?'Mijn berichten':'Log in om te melden';
-  const intro=share?'Je hebt een account nodig om een foto of set te plaatsen.':
-    action==='mijn'?'Log in om je eigen berichten te bekijken en te verwijderen.':'Log in om een bericht te melden.';
-  if(online){
-    let restored=true;
-    if(manicure){
+  const intro=action==='mijn'?'Log in om je eigen berichten te bekijken en te verwijderen.':
+    action==='nieuw'||action==='foto'?'Log in of maak een account om je nagels te delen.':'Log in om een bericht te melden.';
+  const back=encodeURIComponent('/?blog='+action);
+  const legacy=online?'<a class="link" id="blog-signin" target="_top" href="/signin-with-chatgpt?return_to='+back+'">Inloggen met ChatGPT</a>':'';
+  memberLogin({intro,legacy,done});
+  if(online&&manicure){
+    // Only the existing ChatGPT sign-in needs a navigation round trip.
+    dialog.addEventListener('click',function transfer(event){
+      if(!event.target.closest('#blog-signin'))return;
       try{sessionStorage.setItem(pendingKey,btoa(JSON.stringify(manicure)))}
-      catch{restored=false}
-    }
-    const back=encodeURIComponent('/?blog='+action);
-    modal(title,'<div class="stack"><p>'+intro+' Gebruik je ChatGPT-account. Je hoeft geen salon te hebben.</p>'+
-      '<p>Je kiest zelf welke naam anderen zien. Je e-mailadres blijft privé.</p>'+
-      (restored?'':'<p>Je browser kan de set niet tijdelijk bewaren. Kies na het inloggen je set opnieuw.</p>')+
-      '<a class="pill primary" id="blog-signin" target="_top" href="/signin-with-chatgpt?return_to='+back+'">Inloggen met ChatGPT</a>'+
-      '<button class="link" id="keep-reading">Verder lezen zonder account</button></div>');
-    $('#keep-reading').onclick=()=>{
-      $('#dismiss').click();
-      if(action==='mijn')location.hash='blog';
-      if(manicure){
-        try{sessionStorage.removeItem(pendingKey)}catch{}
-      }
-    };
-    return;
+      catch{event.preventDefault();warn('Sta tijdelijke opslag toe of gebruik je NailMuse-account.')}
+    },{signal:untilClosed()});
   }
-  // The standalone Node app uses its existing local account and HttpOnly cookie.
-  function local(register=false){
-    modal(register?'Account maken':title,'<form id="blog-login" class="stack"><p>'+intro+'</p>'+
-      (register?'<label>Naam<input name="name" required maxlength="70" autocomplete="nickname"></label>':'')+
-      '<label>E-mailadres<input type="email" name="email" required maxlength="254" autocomplete="username"></label>'+
-      '<label>Wachtwoord<input type="password" name="password" required minlength="10" maxlength="256" placeholder="Minimaal 10 tekens" autocomplete="'+(register?'new':'current')+'"></label>'+
-      '<button class="pill primary" type="submit">'+(register?'Account maken':'Inloggen')+'</button>'+
-      '<button class="link" type="button">'+(register?'Ik heb al een account':'Account maken')+'</button></form>');
-    const form=$('#blog-login');
-    form.querySelector('.link').onclick=()=>local(!register);
-    form.onsubmit=async e=>{
-      e.preventDefault();
-      const button=form.querySelector('.primary');
-      button.disabled=true;
-      try{
-        const r=await fetch('/api/'+(register?'register':'login'),{method:'POST',
-          headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});
-        if(!r.ok)throw Error((await r.json()).error);
-        if(form.isConnected&&$('dialog').open)await done();
-      }catch(error){if(form.isConnected)warn(error.message)}
-      finally{button.disabled=false}
-    };
-  }
-  local();
+}
+function untilClosed(){
+  const controller=new AbortController();
+  dialog.addEventListener('close',()=>controller.abort(),{once:true});
+  return controller.signal;
 }

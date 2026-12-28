@@ -4,6 +4,7 @@ import {drawModel,handReady,readPhoto} from './preview.js';
 import {shapeFor,lengthFor} from './shapes.js';
 import {hands} from './catalog.js';
 import {studio,hosted,pages,openAccount,incoming,signIn} from './blog-account.js';
+import {logout} from './member.js';
 
 const service=(pages?hosted:'')+'/api/blog';
 const validId=/^[a-f0-9]{32}$/;
@@ -101,8 +102,11 @@ export function initBlog(state,sets,apply,onOpen,refreshSession){
     $('#blog-logout').hidden=!signedIn;
   }
   if(location.origin===hosted)$('#blog-studio').hidden=false;
-  else if(!pages)$('#blog-logout').onclick=async event=>{
+  if(!pages)$('#blog-logout').onclick=async event=>{
     event.preventDefault();
+    const session=await request('/session');
+    if(session.username)return logout();
+    if(session.hosted)return location.assign($('#blog-logout').href);
     const r=await fetch('/api/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
     if(r.ok)location.replace(location.pathname+'?blog=uit');
   };
@@ -122,8 +126,8 @@ export function initBlog(state,sets,apply,onOpen,refreshSession){
         });
         return;
       }
-      if(action==='nieuw')return composeForm(entry||state);
-      if(action==='foto')return composeForm(null);
+      if(action==='nieuw')return composeForm(entry||state,session.username);
+      if(action==='foto')return composeForm(null,session.username);
       if(action==='mijn')return load();
       const post=await request('/'+action);
       if(post.own)return detail(post);
@@ -274,7 +278,7 @@ export function initBlog(state,sets,apply,onOpen,refreshSession){
     if(mine)actions.append(control('Verwijderen',()=>confirmAction(post,true)));
     item.append(actions);return item;
   }
-  function composeForm(entry){
+  function composeForm(entry,username){
     modal('Deel je nagels','<form class="stack" id="blog-form">'+
       '<label>Wat wil je delen?<select id="post-source"><option value="studio">Mijn huidige set</option><option value="photo">Alleen een foto</option></select></label>'+
       '<div id="post-design"></div><div id="post-photo"></div>'+
@@ -289,6 +293,7 @@ export function initBlog(state,sets,apply,onOpen,refreshSession){
     const form=$('#blog-form'),source=$('#post-source'),postDesign=$('#post-design'),photoBox=$('#post-photo');
     const file=$('#post-file'),pick=$('#pick-photo'),remove=$('#remove-photo'),publish=$('#publish-post');
     const name=form.elements.nickname,consent=form.elements.agree;
+    name.value=username||'';
     sets.forEach((s,i)=>source.add(new Option('Bewaard · '+s.title,String(i))));
     if(!entry)source.value='photo';
     else if(sets.includes(entry))source.value=String(sets.indexOf(entry));

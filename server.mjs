@@ -4,6 +4,7 @@ import {randomBytes, scrypt, timingSafeEqual, createHash} from 'node:crypto';
 import {promisify} from 'node:util';
 import {createReadStream, statSync, mkdirSync,readFileSync} from 'node:fs';
 import worker from './cloud/worker.mjs';
+import {memberFor} from './cloud/accounts.mjs';
 import {fileURLToPath} from 'node:url';
 import {extname, resolve, dirname} from 'node:path';
 
@@ -22,6 +23,9 @@ db.exec([
 // Run the same blog routes offline, using SQLite for local photo storage.
 if(!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='blog_posts'").get()){
   db.exec('BEGIN;'+readFileSync(resolve(base,'drizzle/0001_nail_blog.sql'),'utf8')+';COMMIT;');
+}
+if(!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='app_users'").get()){
+  db.exec('BEGIN;'+readFileSync(resolve(base,'drizzle/0002_nail_accounts.sql'),'utf8')+';COMMIT;');
 }
 db.exec('CREATE TABLE IF NOT EXISTS blog_files(name TEXT PRIMARY KEY, content BLOB NOT NULL)');
 const storage={
@@ -53,6 +57,8 @@ async function localBlog(req,res){
   if(req.headers.origin&&req.headers.origin!==origin)fail(403,'Ongeldige herkomst.');
   const headers=new Headers({'content-type':req.headers['content-type']||''});
   if(req.headers.origin)headers.set('origin',req.headers.origin);
+  if(req.headers.cookie)headers.set('cookie',req.headers.cookie);
+  headers.set('cf-connecting-ip',req.socket.remoteAddress);
   // Forward only the local account verified by the server, never client identity headers.
   const session=db.prepare('SELECT owner FROM sessions WHERE token=? AND expires>?').get(sessionToken(req),Date.now());
   if(session)headers.set('oai-authenticated-user-id','local-'+session.owner);
@@ -107,6 +113,13 @@ async function api(req,res,path) {
     if(!salon) fail(404,'Geen salon gevonden met deze code.');
     return send(profile(salon));
   }
+  const member=await memberFor(req.headers.cookie,storage);
+  if(member&&method==='POST'&&path==='/api/register'){
+    const data=await body(req);
+    const result=stmt('INSERT OR IGNORE INTO salons(code,email,name) VALUES(?,?,?)').run(random(6),'nm:'+member.id,clean(data.name,70));
+    if(!result.changes)fail(409,'Je hebt al een salon.');
+    return send(profile(stmt('SELECT * FROM salons WHERE id=?').get(result.lastInsertRowid)));
+  }
   if (method === 'POST' && ['/api/register','/api/login'].includes(path)) {
     const ip = req.socket.remoteAddress, now = Date.now();
     for(const [key,entry] of attempts) if(entry.until < now) attempts.delete(key);
@@ -135,7 +148,9 @@ async function api(req,res,path) {
     cookie(key,sessionLife);
     return send(profile(stmt('SELECT * FROM salons WHERE id=?').get(owner)));
   }
-  const user = stmt('SELECT salons.id,name,code FROM salons JOIN sessions ON owner=salons.id WHERE token=? AND expires>?').get(token,Date.now());
+  const user = member?stmt('SELECT id,name,code FROM salons WHERE email=?').get('nm:'+member.id):
+    stmt('SELECT salons.id,name,code FROM salons JOIN sessions ON owner=salons.id WHERE token=? AND expires>?').get(token,Date.now());
+  if(path==='/api/me'&&method==='GET'&&member)return send({username:member.username,signedIn:true,account:user?profile(user):null});
   if(path==='/api/me' && method==='GET') return send(user ? profile(user) : null);
   if(path==='/api/logout' && method==='POST'){
     stmt('DELETE FROM sessions WHERE token=?').run(token);
@@ -169,7 +184,7 @@ const server = createServer(async (req,res)=>{
   res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; script-src 'self' 'wasm-unsafe-eval'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'");
   try {
     const path = new URL(req.url,'http://localhost').pathname;
-    if(path==='/api/blog'||path.startsWith('/api/blog/'))return await localBlog(req,res);
+    if(/^\/api\/(blog|account)(\/|$)/.test(path))return await localBlog(req,res);
     if(path.startsWith('/api/')) return await api(req,res,path);
     if(!['GET','HEAD'].includes(req.method) || !/^\/[\w./-]*$/.test(path) || path.includes('..')) fail(404,'Niet gevonden.');
     const file = resolve(root,'.'+(path==='/'?'/index.html':path));

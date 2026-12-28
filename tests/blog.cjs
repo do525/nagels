@@ -13,15 +13,18 @@ const snap=async name=>page.screenshot({path:'tests/output/'+name+'.png'});
 const click=s=>page.locator(s).first().click();
 await page.goto(url);await page.waitForSelector('.target.selected');
 const first='.blog-card:first-child',file='public/assets/hand.png';
-async function login(tab,email,create){
-  await tab.waitForSelector('#blog-login');
+async function login(tab,username,create){
+  await tab.waitForSelector('#member-form');
+  if(create)await tab.click('#member-register');
+  await tab.fill('#member-form [name=username]',username);
+  await tab.fill('#member-form [name=password]','only-local-test-001');
+  if(create)await tab.fill('#member-form [name=repeat]','only-local-test-001');
+  await tab.click('#member-form .primary');
   if(create){
-    await tab.click('#blog-login .link');
-    await tab.fill('#blog-login [name=name]','Test');
+    await tab.waitForSelector('.recovery-code');
+    assert.equal((await tab.textContent('.recovery-code')).length,39);
+    await tab.click('#finish-member');
   }
-  await tab.fill('#blog-login [name=email]',email+'@example.invalid');
-  await tab.fill('#blog-login [name=password]','only-local-test-001');
-  await tab.click('#blog-login .primary');
 }
 const addPhoto=async()=>{
   await page.setInputFiles('#post-file',file);
@@ -52,7 +55,7 @@ for(const width of [320,375,420,453,520,600,820,821,990,1024,1181,1440]){
 await page.setViewportSize({width:390,height:844});
 await snap('blog-mobile');
 await click('#new-post');
-await page.waitForSelector('#blog-login');
+await page.waitForSelector('#member-form');
 assert.equal(await page.locator('#blog-form').count(),0);
 await snap('blog-guest');
 await login(page,'noor',true);
@@ -121,7 +124,7 @@ assert.equal(await reader.locator('.blog-card').count(),3);
 await reader.click('#blog-logout');
 await reader.waitForSelector('#post-feed .blog-card');
 await reader.click('#new-post');
-await reader.waitForSelector('#blog-login');
+await reader.waitForSelector('#member-form');
 assert.equal(await reader.locator('#blog-form').count(),0);
 await click('#my-posts');
 await page.waitForSelector('.blog-card .post-actions :nth-child(3)');
@@ -144,6 +147,7 @@ let signedIn=false,posted;
 await guest.route('**/*',async route=>{
   const req=route.request(),u=new URL(req.url());
   const asset=u.pathname.replace(/^\/nagels\//,'/');
+  if(asset==='/api/account')return route.fulfill({json:{username:null}});
   if(asset==='/api/blog/session')return route.fulfill({json:{hosted:true,signedIn}});
   if(asset==='/api/me')return route.fulfill({json:{hosted:true,signedIn,account:null}});
   if(asset==='/api/blog'){
@@ -174,6 +178,8 @@ const redirect=new URL(await guest.getAttribute('#blog-signin','href'),site);
 assert.equal(redirect.pathname,'/signin-with-chatgpt');
 assert.equal(redirect.searchParams.get('return_to'),'/?blog=nieuw');
 assert.equal(await guest.getAttribute('#blog-signin','target'),'_top');
+await guest.evaluate(()=>document.querySelector('#blog-signin').addEventListener('click',e=>e.preventDefault(),{once:true}));
+await guest.click('#blog-signin');
 assert.equal(await guest.evaluate(()=>atob(sessionStorage.getItem('nm:blog-transfer')).includes('Privénaam')),false);
 await guest.screenshot({path:'tests/output/blog-login.png'});
 signedIn=true;
