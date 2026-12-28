@@ -71,7 +71,10 @@ async function checkHandLoading(url){
   assert.match(await page.title(),/^ManiMiro · /);
   assert.equal(await text('.brand span'),'ManiMiro');
   assert.equal(await text('.brand small'),'by Studio Thuddo');
-  for(const w of [320,360,390,412,540,768,821,950,1024,1280,1440,1900]){
+  const mark=page.locator('.brand img');
+  assert.ok(await mark.evaluate(image=>image.naturalWidth>=180));
+  assert.equal(await mark.getAttribute('src'),await page.getAttribute('link[rel="icon"]','href'));
+  for(const w of [320,343,360,375,390,412,540,768,821,950,1024,1280,1440,1900]){
     await page.setViewportSize({width:w,height:w<800?845:920});
     const overflow=await page.evaluate(()=>['#quick','#fingers','#shapes','#lengths','body'].filter(s=>{
       const el=document.querySelector(s);

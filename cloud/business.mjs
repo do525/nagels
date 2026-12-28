@@ -131,7 +131,7 @@ export async function business(req,env,url,member,helpers){
   const salon=owner.id;
   const settings=await q('SELECT * FROM salon_pages WHERE salon=?',salon).first();
   if(path==='/manage'&&method==='GET'){
-    return json({page:{name:owner.name,code:owner.code,accent:'#854331',...settings},
+    return json({page:{name:owner.name,code:owner.code,accent:'#b50832',...settings},
       ...await salonInfo(salon,true),cards:await all('SELECT id,name,contact,preferences,notes,points FROM client_cards WHERE salon=? ORDER BY name',salon),
       stock:await all('SELECT * FROM stock WHERE salon=? ORDER BY quantity<=minimum DESC,name',salon),
       visits:await visits('v.salon=?',salon)});

@@ -48,7 +48,7 @@
 #blog-status:not(:empty){margin-top:20px;font-size:14px}
 #more-posts{display:flex;margin:38px auto 0}
 #post-feed{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 26px;margin-top:26px}
-.blog-empty{grid-column:1/-1;display:grid;grid-template-columns:42% 1fr;align-items:center;background:var(--soft);border-radius:20px;overflow:hidden}
+.blog-empty{grid-column:1/-1;display:grid;grid-template-columns:42% 1fr;align-items:center;background:linear-gradient(115deg,var(--rose),var(--soft));border:1px solid var(--line);border-radius:24px;overflow:hidden}
 .blog-empty canvas{width:100%;height:100%;max-height:390px;object-fit:cover;object-position:50% 20%}
 .blog-empty>div{padding:clamp(25px,5vw,70px)}
 .blog-empty p:first-child{color:var(--wine);font-size:14px;font-weight:650}
@@ -103,6 +103,7 @@
 }
 @media(max-width:342px){
   .head,nav{gap:9px}
-  .brand{font-size:24px}
+  .brand{font-size:21px;column-gap:4px}
+  .brand img{width:1.55em}
   .blog-bar{gap:12px;font-size:13px}
 }

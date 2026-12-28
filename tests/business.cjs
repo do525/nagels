@@ -31,6 +31,7 @@ page=owner;
 await page.goto(url+'/salon.html?beheer');await click('#publish-page');
 assert.equal(await page.textContent('.brand span'),'ManiMiro');
 assert.equal(await page.textContent('.brand small'),'by Studio Thuddo');
+assert.ok(await page.locator('.brand img').evaluate(image=>image.naturalWidth>=180));
 await fill('about','Met aandacht voor jouw handen.');await fill('address','Havenstraat 8');
 await page.setInputFiles('[name=logo]','public/assets/hand.png');
 await page.check('[name=published]');await save();await wait('[href*="?code="]');

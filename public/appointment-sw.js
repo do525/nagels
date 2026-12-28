@@ -1,7 +1,7 @@
 self.addEventListener('push',event=>{
   event.waitUntil(self.registration.showNotification('ManiMiro · Afspraakherinnering',{
     body:'Je hebt binnen 24 uur een nagelafspraak. Open je agenda voor de details.',
-    icon:'./favicon.svg'
+    icon:'./assets/manimiro.png'
   }));
 });
 self.addEventListener('notificationclick',event=>{
