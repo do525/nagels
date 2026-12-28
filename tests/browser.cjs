@@ -139,6 +139,22 @@ async function checkHandLoading(url){
   await click('#fingers button:first-child');await click('[data-shape=square]');
   assert((await draft()).set[0].every(n=>n.shape==='square'));
   assert((await draft()).set[1].every(n=>n.shape==='almond'));
+  // The old oval tip must not poke through above the shorter square pinky.
+  const tips=await page.evaluate(async()=>{
+    const {drawModel}=await import('./preview.js');
+    const cv=document.createElement('canvas');cv.width=1254;cv.height=1322;
+    const c=cv.getContext('2d',{willReadFrequently:true});
+    const nails=Array.from({length:5},()=>({id:0,hex:'#8A0D2C',shape:'square'}));
+    return [0,1].map(side=>{
+      drawModel(c,nails,side,1);
+      const sample=(x,y)=>Array.from(c.getImageData(side?cv.width-1-x:x,y,1,1).data);
+      return {above:sample(229,414),backdrop:sample(229,386),nail:sample(241,459)};
+    });
+  });
+  for(const {above,backdrop,nail} of tips){
+    assert.ok(above.every((value,i)=>Math.abs(value-backdrop[i])<12));
+    assert.ok(nail[0]>nail[1]+60);
+  }
   await click('#fingers button:nth-child(4)');await click('[data-shape=stiletto]');
   await click('#designs .card:nth-child(3) .sample');
   await click('#full-sets');await click('#designs .card:nth-child(4) .sample');

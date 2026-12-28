@@ -54,23 +54,37 @@ function modelImage(t){
   return canvas;
 }
 const samplePositions=side=>model.map(p=>side?{...p,x:W-p.x,a:-p.a}:{...p});
-function stamp(ctx,nails,places,side,onModel){
+function stamp(ctx,nails,places,side,modelSource){
   places.forEach((place,i)=>{
-    const {x,y,w,h,a}=nailBounds(place,nails[i]);
+    const {x,y,w,h,a}=nailBounds(place,nails[i],!!modelSource);
     ctx.save();ctx.translate(x,y);ctx.rotate(a);
     if(side)ctx.scale(-1,1);
-    ctx.shadowColor='#46110f50';ctx.shadowBlur=onModel?2.3:3.1;ctx.shadowOffsetY=2;
-    ctx.drawImage(paint(nails[i],onModel?i:-1),-w/2,-h/2,w,h);
+    if(modelSource&&h<place.h){
+      // Hide just the old oval tip with the studio backdrop above this nail.
+      // Work in the nail's local axes so the right hand mirrors the left.
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(-w*.45,h/2-place.h*1.04,w*.9,place.h*.23);
+      ctx.clip();
+      ctx.translate(0,(h-place.h)/2+place.h*.26);
+      ctx.rotate(-model[i].a);
+      ctx.drawImage(modelSource,-model[i].x,-model[i].y);
+      ctx.restore();
+    }
+    ctx.shadowColor='#46110f50';ctx.shadowBlur=modelSource?2.3:3.1;ctx.shadowOffsetY=2;
+    if(modelSource)ctx.imageSmoothingQuality='high';
+    ctx.drawImage(paint(nails[i],modelSource?i:-1),-w/2,-h/2,w,h);
     ctx.restore();
   });
 }
 export function drawModel(ctx,nails,side,skin){
   if(handStatus!=='ready')return false;
+  const source=modelImage(skin);
   ctx.save();
   if(side){ctx.translate(W,0);ctx.scale(-1,1)}
-  ctx.drawImage(modelImage(skin),0,0);
+  ctx.drawImage(source,0,0);
   ctx.restore();
-  stamp(ctx,nails,samplePositions(side),side,true);
+  stamp(ctx,nails,samplePositions(side),side,source);
   return true;
 }
 export function fit(source){
@@ -235,7 +249,7 @@ export function initPreview(state,select,notify,refresh,onPhoto){
       if(src&&(src.width||src.videoWidth)){
         const rect=fit(src);
         c.drawImage(src,rect.x,rect.y,rect.w,rect.h);
-        stamp(c,state.set[state.side],places,state.side,false);
+        stamp(c,state.set[state.side],places,state.side);
       }
     }
     buttons.forEach((b,i)=>{
@@ -243,7 +257,7 @@ export function initPreview(state,select,notify,refresh,onPhoto){
       b.hidden=!p;
       if(!p)return;
       const nail=state.set[state.side][i];
-      position(b,nailBounds(p,nail));
+      position(b,nailBounds(p,nail,onModel));
       const path=nailPath(nail,onModel?i:-1);
       if(b.dataset.outline!==path){
         b.dataset.outline=path;

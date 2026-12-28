@@ -11,8 +11,14 @@ test('Acht nagelvormen blijven bij de nagelriem en behouden elke vinger bij een 
   for(const shape of shapes){
     for(const a of [-1.4,-.23,0,.68,2.1]){
       const base={x:170,y:325,w:56,h:116,a};
-      const bounds=nailBounds(base,{shape:shape.id});
-      assert.ok(cuticle(base).every((v,i)=>Math.abs(v-cuticle(bounds)[i])<1e-8));
+      for(const onModel of [false,true]){
+        const bounds=nailBounds(base,{shape:shape.id},onModel);
+        assert.ok(cuticle(base).every((v,i)=>Math.abs(v-cuticle(bounds)[i])<1e-8));
+        if(['square','squoval'].includes(shape.id)){
+          if(onModel)assert.ok(bounds.h<base.h&&bounds.h>.8*base.h);
+          else assert.equal(bounds.h,base.h);
+        }
+      }
     }
   }
   const original=handsForSet(completeSets[0]);

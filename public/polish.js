@@ -11,7 +11,7 @@ function mix(a,b,t){
 const light=(x,t)=>mix(x,'#ffffff',t), dark=(x,t)=>mix(x,'#18050e',t);
 const jelly='#efb7ad',white='#fffcf8';
 const fade=(c,...colors)=>{colors.forEach((v,i)=>c.addColorStop(i/(colors.length-1),v));return c};
-function render(c,d,tint,path){
+function render(c,d,tint,path,profile){
   let seed=127;
   const rand=()=>((seed=seed*16807%2147483647)/2147483647);
   const {motif:m,layout:k,finish:f}=d;
@@ -195,11 +195,21 @@ function render(c,d,tint,path){
   box(shade);
   box(fade(c.createLinearGradient(0,149,0,191),'#34000300','#43010f08','#470f1630'));
   c.lineWidth=3.5;c.strokeStyle='#4f1b1f26';c.stroke(path);
-  const gloss=fade(c.createRadialGradient(31,53,0,31,53,36),'#ffffff6b','#ffffff17','#ffffff00');
+  // Keep the reflection on the curved surface below the filed edge.
+  const flat=profile==='square'||profile==='squoval';
+  const offset=({coffin:16,stiletto:37,almond:12,lipstick:46})[profile]||0;
+  const gloss=fade(c.createRadialGradient(31,53+offset,0,31,53+offset,40),'#ffffff6b','#ffffff17','#ffffff00');
   box(gloss);
-  shape('M17 79 Q20 25 40 14 Q27 32 25 77 Q21 108 17 79Z',vertical('#ffffff55','#ffffffef','#ffffff23'));
-  shape('M22 57 Q24 40 31 31 L26 57 Q23 69 22 57Z','#ffffffc9');
-  shape('M68 14 Q90 30 92 88 Q86 42 68 14Z','#ffffff79');
+  c.save();
+  c.translate(0,offset);
+  if(flat){
+    box(fade(c.createLinearGradient(0,0,0,22),'#ffd9dc40','#fff4eb0e','#fffeff00'));
+  }
+  const x=flat?25:29;
+  oval(x,55,7,44,fade(c.createRadialGradient(x,52,0,x,52,44),'#ffffffad','#ffffff44','#ffffff00'),.09);
+  oval(x,49,3.8,29,fade(c.createLinearGradient(0,20,0,78),'#ffffff00','#fffffff0','#ffffff00'),.09);
+  oval(82,51,2,34,fade(c.createLinearGradient(0,17,0,85),'#ffffff00','#ffffff5e','#ffffff00'),-.13);
+  c.restore();
   shape('M14 157 Q21 178 47 181 Q18 183 14 157Z','#ffffff44');
   c.restore();
 }
@@ -210,9 +220,19 @@ const contours=[
  'M50 1 C14 1 0 51 1 107 C1 168 5 186 45 188 Q94 191 96 158 C101 100 110 0 50 1Z',
  'M52 1 C17 0 2 41 0 107 C-2 158 3 176 25 182 Q55 193 82 182 Q104 176 99 104 C97 43 90 0 52 1Z'
 ];
+// The photographed cuticles differ, especially at the pinky and thumb.
+// Reuse the same base for every filed tip and its selection outline.
+const beds=[
+ ' C99 178 88 186 45 188 C12 189 1 178 0 143 Z',
+ ' C100 176 85 190 49 190 C15 190 0 174 0 143 Z',
+ ' C100 176 85 190 52 190 C16 190 0 177 0 143 Z',
+ ' C100 176 85 189 55 189 C14 189 1 176 0 143 Z',
+ ' C99 179 94 185 80 185 C31 185 1 181 0 143 Z'
+];
 export function nailPath(nail,outline=-1){
   const shape=shapeFor(nail);
-  return shape.id==='oval'&&contours[outline]?contours[outline]:shape.path;
+  if(!beds[outline])return shape.path;
+  return shape.id==='oval'?contours[outline]:shape.tip+beds[outline];
 }
 export function paint(nail,outline=-1){
   const path=nailPath(nail,outline);
@@ -222,7 +242,7 @@ export function paint(nail,outline=-1){
   canvas.width=200;canvas.height=380;
   const c=canvas.getContext('2d');
   c.scale(2,2);
-  render(c,designs[nail.id],nail.hex,new Path2D(path));
+  render(c,designs[nail.id],nail.hex,new Path2D(path),shapeFor(nail).id);
   if(cache.size>=100)cache.delete(cache.keys().next().value);
   cache.set(key,canvas);
   return canvas;
