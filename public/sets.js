@@ -154,8 +154,11 @@ export function filterSets({colors=[],search='',category='Alles',finish=-1,liked
     });
   });
 }
-export function handsForSet(preset){
-  return [structuredClone(preset.nails),structuredClone(preset.nails)];
+export function fitSet(preset,hand){
+  return preset.nails.map((n,i)=>({...n,shape:hand?.[i].shape||'oval'}));
+}
+export function handsForSet(preset,current){
+  return [fitSet(preset,current?.[0]),fitSet(preset,current?.[1])];
 }
 export function matchesHand(nails,preset){
   return preset.nails.every(({id,hex},i)=>nails[i].id===id && nails[i].hex===hex);

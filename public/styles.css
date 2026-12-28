@@ -29,15 +29,18 @@ nav .active:after{content:'';position:absolute;bottom:-1px;width:100%;height:3px
 #salons{justify-self:end;max-width:210px}
 #salons span{overflow:hidden;text-overflow:ellipsis}
 main.wrap{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:clamp(36px,4.2vw,72px);align-items:start;padding:clamp(24px,2.65vw,44px) 0 55px}
-.view{position:sticky;top:24px;min-width:0}
+.view{position:sticky;top:24px;min-width:0;container-type:inline-size}
 .stage{background:#f3d7da;position:relative;overflow:hidden;border-radius:26px;isolation:isolate;aspect-ratio:1254/1322}
 #preview,#targets{position:absolute;inset:0;width:100%;height:100%}
 #targets{pointer-events:none}
 .target{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);border-radius:50% 50% 42% 42%;touch-action:manipulation}
 .target.movable{cursor:grab;touch-action:none}
-.target:hover,.target.selected{outline:2px solid #fff;outline-offset:3px;box-shadow:0 0 0 6px #9a234448}
-.target.selected:after,.swatch.selected:after,.tone.selected:after{content:'';position:absolute;inset:-5px;border:1.75px solid var(--wine);border-radius:inherit}
-.target.selected:after{display:none}
+.nail-ring{display:none;pointer-events:none;position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke-linejoin:round;stroke:#9a234470;stroke-width:5px}
+.nail-ring path+path{stroke:#fff;stroke-width:2px}
+.target.mirrored .nail-ring{transform:scaleX(-1)}
+.target:hover .nail-ring,.target.selected .nail-ring{display:block}
+.target:not(.selected) b{display:none}
+.swatch.selected:after,.tone.selected:after{content:'';position:absolute;inset:-5px;border:1.75px solid var(--wine);border-radius:inherit}
 .target b{display:grid;place-items:center;position:absolute;top:-11px;right:-11px;width:21px;height:21px;border-radius:50%;background:var(--wine);border:2px solid white;color:white;box-shadow:0 1px 5px #4c0d2930}
 .target b svg{stroke-width:3}
 .float-bar{position:absolute;display:flex;gap:10px;align-items:center;top:21px;left:21px;right:21px;pointer-events:none}
@@ -46,6 +49,7 @@ main.wrap{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:
 .float-bar .pill,.float-bar .circle{min-height:40px;height:40px}
 .hand-menu{margin-right:auto;position:relative}
 #choose-hand{padding:0 15px;gap:9px;font-weight:600}
+.short-hand{display:none}
 .panel{position:absolute;top:calc(100% + 9px);background:white;box-shadow:0 12px 40px #4e1f3326;border-radius:18px;padding:6px;max-width:83vw;z-index:3}
 .panel button{display:flex;justify-content:flex-start;padding:11px 15px;width:100%;border-radius:12px;font-size:14px}
 .panel button:hover,.panel .active{background:var(--soft);color:var(--wine)}
@@ -64,7 +68,7 @@ main.wrap{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:
 .tone.selected:after{inset:-4px}
 #shuffle,#image-tools{color:var(--wine)}
 #shuffle:hover,.link:hover{text-decoration:underline}
-.editor{min-width:0}
+.editor{min-width:0;container-type:inline-size}
 .row{display:flex;align-items:center;gap:12px}
 .grow{flex-grow:1}
 h1,.modal-top h2{font:500 clamp(36px,3.05vw,48px)/1.24 var(--serif);letter-spacing:-.06em}
@@ -73,9 +77,29 @@ h1,.modal-top h2{font:500 clamp(36px,3.05vw,48px)/1.24 var(--serif);letter-spaci
 .fingers{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:5px;border:1px solid #efe7e8;border-radius:15px;background:#f8f3f4}
 .fingers button{flex:auto;font-weight:550;font-size:clamp(12px,.97vw,15px);height:37px;gap:6px;letter-spacing:-.015em;border-radius:10px;padding-inline:5px;color:#635661}
 .fingers .active{background:white;color:var(--wine);font-weight:700;box-shadow:0 1px 5px #39101c17,0 0 0 1px #ecdee2}
-.colors-heading{margin:29px 0 21px;gap:13px}
+.shape-heading{margin:22px 0 12px;gap:12px}
+#shape-all{margin-left:auto}
+#shape-all:disabled{opacity:.57}
+#shapes{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+#shapes button{flex-direction:column;gap:6px;border-radius:12px;padding:8px 0 6px;font-size:12px;letter-spacing:-.02em;color:#65535c;background:var(--soft);border:1px solid transparent}
+#shapes canvas{height:36px;width:auto;filter:drop-shadow(1px 2px 2px #4e0e2326);transition:transform .18s}
+#shapes button:hover canvas{transform:translateY(-2px)}
+#shapes button:hover{background:#f7edef}
+#shapes button[aria-pressed=true]{color:var(--wine);font-weight:700;background:var(--rose);border-color:var(--wine)}
+@container (max-width:515px){
+ #shapes button{font-size:11px;letter-spacing:-.035em}
+}
+@container (max-width:462px){
+ #shapes{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #shapes button{flex-direction:row;gap:5px;padding:7px 0;border-radius:10px;font-size:12px}
+ #shapes canvas{height:28px}
+}
+@container (max-width:332px){
+ #shapes button{gap:3px;font-size:11px}
+}
+.colors-heading{margin:22px 0 17px;gap:13px}
 h2{font-size:21px;line-height:1.3;letter-spacing:-.042em;font-weight:670}
-#current-color{font-size:14px;color:var(--muted);max-width:40%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#current-color,#current-shape{font-size:14px;color:var(--muted);max-width:40%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .link{gap:4px;font-size:14px;font-weight:650}
 #all-colors{margin-left:auto}
 .swatches{display:flex;align-items:center;justify-content:space-between;padding:0 4px}
@@ -259,7 +283,9 @@ legend{font-size:14px;font-weight:650;padding:0 5px}
  #save svg{width:16px}
  .fingers button{height:33px;font-size:clamp(10px,2.85vw,13px);letter-spacing:-.03em}
  .fingers svg{display:none}
- .link,#current-color{font-size:13px}
+ .link,#current-color,#current-shape{font-size:13px}
+ .shape-heading{margin:17px 0 10px;gap:8px}
+ #shapes{gap:4px}
  .swatches{gap:0}
  .swatches .swatch:nth-child(11),.swatches .swatch:nth-child(12){display:none}
  .swatches .swatch{width:7.4%}
@@ -323,4 +349,18 @@ legend{font-size:14px;font-weight:650;padding:0 5px}
  .library-choices{gap:10px}.library{gap:4px}
  #set-scope button{padding:5px 6px}
  .library .circle{width:30px;height:30px}
+}
+@container (max-width:440px){
+ #choose-hand span:first-of-type{display:none}
+ #choose-hand .short-hand{display:inline}
+ #choose-hand{font-size:12px;gap:4px;padding:0 9px}
+ .float-bar{top:8px;left:8px;right:8px;gap:4px}
+ .float-bar .pill,.float-bar .circle{height:32px;min-height:32px}
+ .float-bar .circle{width:32px}
+ .history button{width:27px}
+}
+@container (max-width:350px){
+ #choose-hand svg:first-child{display:none}
+ .float-bar{top:5px;right:6px}
+ .history button{width:25px;height:30px}
 }

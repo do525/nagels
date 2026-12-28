@@ -26,6 +26,12 @@ Tik op een voorbeeld om alle tien nagels in één keer aan te passen. Met **Link
 
 Wil je juist één stijl op alle tien de nagels? Kies de nagel, open het menu boven de hand en kies **Deze nagel op alle tien**.
 
+### Nagelvorm kiezen
+
+Kies een vinger en tik onder **Nagelvorm** op een voorbeeld. Je kunt kiezen uit rond, ovaal, amandel, vierkant, squoval, ballerina (coffin), stiletto en lipstick. **Alle** selecteert de vijf nagels van de huidige hand. Met **Op alle tien** kopieer je alleen de gekozen vorm naar beide handen. De kleuren en ontwerpen van elke nagel blijven behouden.
+
+De vorm blijft ook staan als je een andere kleur, een ontwerp of een complete set kiest. Je ziet de vormen op het model, in de camera en op een eigen foto. Een langere vorm steekt verder uit vanaf de vingertop. Bij een eigen foto kun je de plaatsing bijstellen. **Set opslaan** bewaart de vormen per vinger en de download vermeldt elke vorm bij de juiste nagel. Eerder bewaarde sets gebruiken de oorspronkelijke ovale vorm.
+
 ### Per nagel werken
 
 1. Kies linksboven de linker- of rechterhand. Tik op een nagel op de hand of op de naam van een vinger. Met **Alle** pas je de vijf nagels van de huidige hand tegelijk aan.
@@ -73,5 +79,6 @@ Publiceer wijzigingen aan het salonbeheer apart vanuit de bijbehorende Sites-pro
 - Met `node --test tests/*.test.mjs` test je de catalogus, lokale registratie en login, accountisolatie, import van 5.000 kleuren en de publieke kleurenkaart in een tijdelijke database.
 - `node tests/browser.cjs` gebruikt Playwright en Chrome, apart nodig voor deze test. De test controleert de weergave, bediening, PNG-download, salonworkflow, fotoherkenning en een gesimuleerde camerastream. De test maakt schermafbeeldingen onder `tests/output`.
 - De [voorbeeldhand](public/assets/hand.png) is gemaakt met de ingebouwde imagegen-tool. De [beeldprompt](docs/beeld.md) is bijgevoegd.
+- De contouren zijn in de app getekend met de vormgidsen van [OPI](https://www.opi.com/blog/nail-care/how-to-find-the-best-nail-shape-for-your-hands) en [essie](https://www.essie.com/inspiration/nail-shapes) als referentie.
 - DM Sans en Bodoni Moda zijn lokale WOFF2-lettertypen van Fontsource. De licentiebestanden staan in `public/assets`.
 - De app gebruikt MediaPipe Tasks Vision 0.10.22-rc.20250304 en het Hand Landmarker-model float16 v1. De JavaScript-bundel, WebAssembly-bestanden, het model en de MediaPipe-licentie staan in `public/assets`.

@@ -1,11 +1,12 @@
 import {designs,swatches,fingers,categories,hands,inCategory,initialSet,asNail,colorName} from './catalog.js';
-import {paint} from './polish.js';
+import {paintSample} from './polish.js';
+import {shapes,shapeFor} from './shapes.js';
 import {icon,hydrate} from './icons.js';
 import {initPreview} from './preview.js';
 import {initSalon} from './salon.js';
 import {$,esc,dialog,modal,toast,swatch,read,save} from './ui.js';
 import {exportSet} from './export.js';
-import {completeSets,handsForSet,matchesHand,setColors,filterSets} from './sets.js';
+import {completeSets,fitSet,handsForSet,matchesHand,setColors,filterSets} from './sets.js';
 
 hydrate();
 const state=read('draft',{side:0,skin:1,finger:2,set:initialSet()});
@@ -38,13 +39,40 @@ function travel(from,to){
 function changeNails(fn){
   edit(()=>state.set[state.side]=state.set[state.side].map((n,i)=>state.finger===-1||state.finger===i?fn(n):n));
 }
+const shapeButtons=shapes.map(shape=>{
+  const b=document.createElement('button');
+  b.dataset.shape=shape.id;b.ariaLabel=shape.name;
+  b.title=shape.name+' · '+shape.description;
+  b.innerHTML='<canvas aria-hidden="true" width="100" height="190"></canvas><span>'+shape.name+'</span>';
+  b.onclick=()=>{
+    if(b.getAttribute('aria-pressed')!=='true')changeNails(n=>({...n,shape:shape.id}));
+  };
+  $('#shapes').append(b);
+  return b;
+});
+function showShapes(nail){
+  const current=shapeFor(nail);
+  const mixed=state.finger===-1&&state.set[state.side].some(n=>shapeFor(n)!==current);
+  $('#current-shape').textContent=mixed?'Gemengd':current.name;
+  $('#shape-all').disabled=mixed||state.set.every(hand=>hand.every(n=>shapeFor(n)===current));
+  shapeButtons.forEach(b=>{
+    const shape=b.dataset.shape;
+    b.setAttribute('aria-pressed',!mixed&&shape===current.id);
+    paintSample(b.firstChild,{...nail,shape},state.side);
+  });
+}
+$('#shape-all').onclick=()=>{
+  const shape=shapeFor(active());
+  edit(()=>state.set=state.set.map(hand=>hand.map(n=>({...n,shape:shape.id}))));
+  toast(shape.name+' op alle tien nagels');
+};
 function choose(d){
-  changeNails(n=>n.custom?{...n,id:d.id}:asNail(d.id));
+  changeNails(n=>n.custom?{...n,id:d.id}:asNail(d.id,d.hex,n.shape));
 }
 function chooseSet(preset,all=bothHands){
   edit(()=>{
-    if(all)state.set=handsForSet(preset);
-    else state.set[state.side]=structuredClone(preset.nails);
+    if(all)state.set=handsForSet(preset,state.set);
+    else state.set[state.side]=fitSet(preset,state.set[state.side]);
   });
   if(dialog.open)dialog.close();
   toast(preset.name+' · '+(all?'Beide handen':hands[state.side]));
@@ -53,7 +81,7 @@ function applied(preset,all=true){
   return all?state.set.every(hand=>matchesHand(hand,preset)):matchesHand(state.set[state.side],preset);
 }
 function applyColor(s){
-  changeNails(n=>s.original?asNail(n.id):({...n,hex:s.hex,name:s.name,ref:s.ref||'',custom:true}));
+  changeNails(n=>s.original?asNail(n.id,undefined,n.shape):({...n,hex:s.hex,name:s.name,ref:s.ref||'',custom:true}));
   dialog.close();
 }
 function refresh(){
@@ -71,12 +99,13 @@ function refresh(){
     if(i>=0){
       const btn=document.createElement('button'),tip=document.createElement('canvas');
       tip.width=80;tip.height=152;
-      tip.getContext('2d').drawImage(paint(state.set[state.side][i]),0,0,80,152);
+      paintSample(tip,state.set[state.side][i],state.side);
       btn.append(tip,document.createTextNode(fingers[i]));
       btn.classList.toggle('active',state.finger===i||state.finger===-1);btn.onclick=b.onclick;
       mini.append(btn);
     }
   });
+  showShapes(n);
   const colors=$('#quick');
   colors.replaceChildren();
   const mixed=different('hex');
@@ -98,7 +127,7 @@ $('#mirror').onclick=()=>{
 $('#repeat-nail').onclick=()=>{
   const nail=active();
   edit(()=>state.set=state.set.map(hand=>hand.map(()=>({...nail}))));
-  toast('Ontwerp en kleur toegepast op alle tien nagels');
+  toast('Ontwerp, kleur en vorm toegepast op alle tien nagels');
 };
 $('#shuffle').onclick=()=>{
   const random=arr=>arr[Math.floor(Math.random()*arr.length)];
@@ -108,7 +137,7 @@ $('#shuffle').onclick=()=>{
     return chooseSet(random(options));
   }
   const hex=random(swatches).hex,main=random(designs),accent=random(designs);
-  edit(()=>state.set[state.side]=[0,1,2,3,4].map(i=>asNail(i===1?accent.id:i===2||i===4?0:main.id,hex)));
+  edit(()=>state.set[state.side]=state.set[state.side].map((n,i)=>asNail(i===1?accent.id:i===2||i===4?0:main.id,hex,n.shape)));
   toast('Nieuwe combinatie voor je '+hands[state.side].toLowerCase());
 };
 $('#all-colors').onclick=()=>salon.colors();
@@ -128,16 +157,16 @@ function tile(d,inFavorites=false){
     const number=document.createElement('small');
     number.textContent='#'+d.number;
     sample.lastChild.append(number);
-    const nails=state.side?[...d.nails].reverse():d.nails;
-    sample.firstChild.append(thumb(nails));
+    const nails=fitSet(d,state.set[state.side]);
+    sample.firstChild.append(thumb(nails,false,state.side));
     sample.onclick=()=>chooseSet(d,inFavorites||bothHands);
     sample.title=d.name+' · '+(inFavorites||bothHands?'Beide handen':hands[state.side]);
     if(selected)sample.firstChild.insertAdjacentHTML('beforeend','<b>'+icon('check',15)+'</b>');
   }else{
     const cv=document.createElement('canvas');
     cv.width=200;cv.height=380;
-    const nail=selected?active():d;
-    cv.getContext('2d').drawImage(paint(nail),0,0);
+    const nail=selected?active():{...d,shape:active().shape};
+    paintSample(cv,nail,state.side);
     sample.firstChild.append(cv);
     sample.onclick=()=>{choose(d);if(inFavorites)dialog.close()};
   }
@@ -291,10 +320,11 @@ function openFavorites(){
 }
 $('#favorites').onclick=openFavorites;
 $('#studio').onclick=()=>{collection(false);window.scrollTo({top:0,behavior:'smooth'})};
-function thumb(nails,mini=false){
+function thumb(nails,mini=false,side=0){
   const div=document.createElement('span');div.className='set-preview'+(mini?' mini':'');
-  nails.forEach(nail=>{
-    const cv=document.createElement('canvas');cv.width=160;cv.height=304;cv.getContext('2d').drawImage(paint(nail),0,0,160,304);div.append(cv);
+  const order=side?[...nails].reverse():nails;
+  order.forEach(nail=>{
+    const cv=document.createElement('canvas');cv.width=160;cv.height=304;paintSample(cv,nail,side);div.append(cv);
   });
   return div;
 }
@@ -304,7 +334,7 @@ $('#save').onclick=()=>{
   const pair=document.createElement('div');pair.className='save-hands';
   state.set.forEach((hand,i)=>{
     const side=document.createElement('div');
-    side.append(thumb(i?[...hand].reverse():hand),hands[i]);pair.append(side);
+    side.append(thumb(hand,false,i),hands[i]);pair.append(side);
   });
   form.prepend(pair);
   form.elements.title.value=completeSets.find(s=>applied(s))?.name||'Mijn set '+(sets.length+1);form.elements.title.select();
@@ -322,7 +352,7 @@ function savedSets(){
   for(const entry of sets){
     const row=document.createElement('div');row.className='item';
     row.innerHTML='<button><span class="label">'+esc(entry.title)+'<span class="sub">'+esc(entry.date)+'</span></span></button><button class="circle" aria-label="Download set">'+icon('download',18)+'</button><button class="circle" aria-label="Verwijder set">'+icon('trash',18)+'</button>';
-    row.firstChild.prepend(thumb(entry.set[entry.side],true));
+    row.firstChild.prepend(thumb(entry.set[entry.side],true,entry.side));
     row.firstChild.onclick=()=>{
       edit(()=>Object.assign(state,{side:entry.side,finger:entry.finger,skin:entry.skin,set:structuredClone(entry.set)}));
       dialog.close();window.scrollTo(0,0);

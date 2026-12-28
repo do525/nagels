@@ -1,4 +1,5 @@
-import {paint} from './polish.js';
+import {paint,nailPath} from './polish.js';
+import {nailBounds,shapeFor} from './shapes.js';
 import {fingers,hands} from './catalog.js';
 import {icon} from './icons.js';
 const $=s=>document.querySelector(s);
@@ -54,9 +55,10 @@ function modelImage(t){
 }
 const samplePositions=side=>model.map(p=>side?{...p,x:W-p.x,a:-p.a}:{...p});
 function stamp(ctx,nails,places,side,onModel){
-  places.forEach(({x,y,w,h,a},i)=>{
+  places.forEach((place,i)=>{
+    const {x,y,w,h,a}=nailBounds(place,nails[i]);
     ctx.save();ctx.translate(x,y);ctx.rotate(a);
-    if(onModel&&side)ctx.scale(-1,1);
+    if(side)ctx.scale(-1,1);
     ctx.shadowColor='#46110f50';ctx.shadowBlur=onModel?2.3:3.1;ctx.shadowOffsetY=2;
     ctx.drawImage(paint(nails[i],onModel?i:-1),-w/2,-h/2,w,h);
     ctx.restore();
@@ -207,12 +209,18 @@ export function initPreview(state,select,notify,refresh){
       const p=places[i];
       b.hidden=!p;
       if(!p)return;
-      position(b,p);
+      const nail=state.set[state.side][i];
+      position(b,nailBounds(p,nail));
+      const path=nailPath(nail,onModel?i:-1);
+      if(b.dataset.outline!==path){
+        b.dataset.outline=path;
+        b.ariaLabel=fingers[i]+' bewerken · '+shapeFor(nail).name;
+        b.innerHTML='<svg class="nail-ring" aria-hidden="true" viewBox="0 0 100 190" preserveAspectRatio="none"><path d="'+path+'" vector-effect="non-scaling-stroke"/><path d="'+path+'" vector-effect="non-scaling-stroke"/></svg><b>'+icon('check',12)+'</b>';
+      }
+      b.classList.toggle('mirrored',!!state.side);
       const marked=state.finger===i;
       b.classList.toggle('movable',mode==='photo');
       b.classList.toggle('selected',marked);
-      if(marked&&!b.childElementCount)b.innerHTML='<b>'+icon('check',12)+'</b>';
-      if(!marked&&b.childElementCount)b.replaceChildren();
       b.setAttribute('aria-pressed',marked);
     });
     updateMini();
@@ -238,6 +246,8 @@ export function initPreview(state,select,notify,refresh){
   function update(){
     draw();adjust();
     $('#choose-hand span').textContent=hands[state.side];
+    $('#choose-hand .short-hand').textContent=state.side?'Rechts':'Links';
+    $('#choose-hand').ariaLabel=hands[state.side];
     document.querySelectorAll('[data-hand]').forEach(b=>b.classList.toggle('active',Number(b.dataset.hand)===state.side));
     document.querySelectorAll('.tone').forEach((b,i)=>{b.classList.toggle('selected',state.skin===i);b.setAttribute('aria-pressed',state.skin===i)});
     document.querySelectorAll('[data-mode]').forEach(b=>{b.classList.toggle('active',b.dataset.mode===mode);b.setAttribute('aria-pressed',b.dataset.mode===mode)});

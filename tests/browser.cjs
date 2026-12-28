@@ -70,7 +70,7 @@ async function checkHandLoading(url){
   await page.evaluate(()=>document.fonts.ready);
   for(const w of [320,360,390,412,540,768,821,950,1024,1280,1440,1900]){
     await page.setViewportSize({width:w,height:w<800?845:920});
-    const overflow=await page.evaluate(()=>['#quick','#fingers','body'].filter(s=>{
+    const overflow=await page.evaluate(()=>['#quick','#fingers','#shapes','body'].filter(s=>{
       const el=document.querySelector(s);
       return el.scrollWidth-el.clientWidth>1;
     }));
@@ -79,6 +79,37 @@ async function checkHandLoading(url){
   console.log('layout OK');
   await page.setViewportSize({width:1366,height:900});await snap('desktop');
   const first=(await draft()).set;
+  assert.equal(await page.locator('#shapes button').count(),8);
+  assert.equal(await text('#current-shape'),'Ovaal');
+  const silhouettes=new Set();
+  for(const id of ['round','square','almond','squoval','coffin','lipstick','stiletto','oval']){
+    await click('[data-shape="'+id+'"]');
+    const nail=(await draft()).set[0][2];
+    assert.equal(nail.shape,id);
+    assert.equal(nail.hex,first[0][2].hex);
+    silhouettes.add(await page.locator('.target.selected').getAttribute('data-outline'));
+  }
+  assert.equal(silhouettes.size,8);
+  await click('[data-shape=almond]');
+  assert.equal((await draft()).set.flat().filter(n=>n.shape==='almond').length,1);
+  await click('#shape-all');
+  assert((await draft()).set.flat().every(n=>n.shape==='almond'));
+  assert.deepEqual((await draft()).set.flat().map(n=>n.id),first.flat().map(n=>n.id));
+  await click('#fingers button:first-child');await click('[data-shape=square]');
+  assert((await draft()).set[0].every(n=>n.shape==='square'));
+  assert((await draft()).set[1].every(n=>n.shape==='almond'));
+  await click('#fingers button:nth-child(4)');await click('[data-shape=stiletto]');
+  await click('#designs .card:nth-child(3) .sample');
+  await click('#full-sets');await click('#designs .card:nth-child(4) .sample');
+  assert.equal((await draft()).set[0][2].shape,'stiletto');
+  await snap('shapes');
+  await click('#save');await click('dialog .primary');await page.reload();
+  await click('[data-shape=round]');await click('#sets');await click('#saved-list button');
+  assert.equal(await text('#current-shape'),'Stiletto');
+  await click('#undo');assert.equal(await text('#current-shape'),'Rond');
+  await click('#redo');assert.equal(await text('#current-shape'),'Stiletto');
+  await page.evaluate(()=>localStorage.clear());await page.reload();await page.waitForSelector('.target.selected');
+  console.log('eight shapes, finger, hand, both hands, presets, saved shapes and undo OK');
   await click('#full-sets');
   assert.equal(await text('#set-total'),'1.000');
   assert.equal(await page.locator('#pages option').count(),63);
@@ -157,10 +188,12 @@ async function checkHandLoading(url){
   await click('#choose-hand');await click('#mirror');
   assert.deepEqual((await draft()).set[1],curr.set[0]);
   await click('#choose-hand');await click('[data-hand="1"]');await click('#fingers button:first-child');
+  await click('[data-shape=coffin]');
   await click('#quick .rainbow');
   await page.fill('input[name=hex]','#A83DFF');
   await click('dialog button[type=submit]');
   assert((await draft()).set[1].every(n=>n.hex==='#A83DFF'));
+  assert((await draft()).set[1].every(n=>n.shape==='coffin'));
   await click('.card .favorite');
   await click('#favorites');assert.equal(await page.locator('#saved-grid .card').count(),1);
   await click('#dismiss');await click('#save');
@@ -204,6 +237,9 @@ async function checkHandLoading(url){
   await page.locator('#upload').setInputFiles('public/assets/hand.png');
   await page.waitForSelector('#adjust input');
   assert.equal(await page.locator('.movable:visible').count(),5);
+  await click('[data-shape=lipstick]');
+  assert.match(await page.locator('.target.selected').getAttribute('aria-label'),/Lipstick/);
+  await click('[data-shape=stiletto]');
   await snap('upload');
   const nail=page.locator('.target').first(),box=await nail.boundingBox();
   await page.mouse.move(box.x+box.width*.5,box.y+box.height*.5);await page.mouse.down();await page.mouse.move(box.x+40,box.y+25);await page.mouse.up();
@@ -220,6 +256,9 @@ async function checkHandLoading(url){
     };
   });
   await click('[data-mode=camera]');await page.waitForSelector('.target:visible');
+  assert.match(await page.locator('.target:nth-child(4)').getAttribute('aria-label'),/Wijsvinger bewerken · Stiletto/);
+  await click('[data-shape=coffin]');
+  assert.match(await page.locator('.target.selected').getAttribute('aria-label'),/Pink bewerken · Ballerina/);
   await snap('camera');
   await click('#image-tools button');
   await page.waitForSelector('#adjust input');

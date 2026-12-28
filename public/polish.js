@@ -1,8 +1,8 @@
 // All artwork is drawn in the same 100 × 190 space. The photo and the
 // sample nails have separate silhouettes, with the same paint inside.
 import {designs} from './catalog.js';
+import {shapeFor} from './shapes.js';
 const tau=2*Math.PI;
-const almond='M50 0 C19 0 0 54 0 113 Q0 156 10 174 C24 195 76 195 90 174 Q100 156 100 113 C100 54 81 0 50 0 Z';
 const cache=new Map();
 function mix(a,b,t){
   const rgb=[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t));
@@ -203,22 +203,37 @@ function render(c,d,tint,path){
   shape('M14 157 Q21 178 47 181 Q18 183 14 157Z','#ffffff44');
   c.restore();
 }
-export const contours=[
+const contours=[
  'M50 1 C12 1 0 47 1 98 L3 151 Q5 188 38 188 Q96 192 97 164 C106 91 98 0 50 1 Z',
  'M48 1 C14 1 0 37 1 95 L3 151 C6 197 93 204 96 155 Q106 45 76 13 Q64 1 48 1Z',
  'M49 1 C17 1 0 34 1 89 Q1 152 6 162 C17 198 88 199 95 161 C101 123 112 0 49 1Z',
  'M50 1 C14 1 0 51 1 107 C1 168 5 186 45 188 Q94 191 96 158 C101 100 110 0 50 1Z',
  'M52 1 C17 0 2 41 0 107 C-2 158 3 176 25 182 Q55 193 82 182 Q104 176 99 104 C97 43 90 0 52 1Z'
 ];
+export function nailPath(nail,outline=-1){
+  const shape=shapeFor(nail);
+  return shape.id==='oval'&&contours[outline]?contours[outline]:shape.path;
+}
 export function paint(nail,outline=-1){
-  const key=nail.id+':'+nail.hex+':'+outline;
+  const path=nailPath(nail,outline);
+  const key=nail.id+':'+nail.hex+':'+path;
   if(cache.has(key))return cache.get(key);
   const canvas=document.createElement('canvas');
   canvas.width=200;canvas.height=380;
   const c=canvas.getContext('2d');
   c.scale(2,2);
-  render(c,designs[nail.id],nail.hex,new Path2D(contours[outline]||almond));
+  render(c,designs[nail.id],nail.hex,new Path2D(path));
   if(cache.size>=100)cache.delete(cache.keys().next().value);
   cache.set(key,canvas);
   return canvas;
+}
+export function paintSample(canvas,nail,mirror=false){
+  const ctx=canvas.getContext('2d'),width=canvas.width,height=canvas.height;
+  const w=width/(1+shapeFor(nail).extra*.65);
+  ctx.clearRect(0,0,width,height);
+  ctx.save();
+  ctx.translate(width/2,0);
+  if(mirror)ctx.scale(-1,1);
+  ctx.drawImage(paint(nail),-w/2,0,w,height);
+  ctx.restore();
 }

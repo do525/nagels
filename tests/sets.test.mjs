@@ -2,6 +2,27 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {completeSets,handsForSet,matchesHand,filterSets,setColors} from '../public/sets.js';
 import {designs} from '../public/catalog.js';
+import {shapes,shapeFor,nailBounds} from '../public/shapes.js';
+
+test('Acht nagelvormen blijven bij de nagelriem en behouden elke vinger bij een andere set',()=>{
+  assert.equal(new Set(shapes.map(s=>s.path)).size,8);
+  assert.equal(shapeFor({id:0}).id,'oval');
+  const cuticle=p=>[p.x-Math.sin(p.a)*p.h/2,p.y+Math.cos(p.a)*p.h/2];
+  for(const shape of shapes){
+    for(const a of [-1.4,-.23,0,.68,2.1]){
+      const base={x:170,y:325,w:56,h:116,a};
+      const bounds=nailBounds(base,{shape:shape.id});
+      assert.ok(cuticle(base).every((v,i)=>Math.abs(v-cuticle(bounds)[i])<1e-8));
+    }
+  }
+  const original=handsForSet(completeSets[0]);
+  original[0][1].shape='coffin';
+  original[1][3].shape='square';
+  const pair=handsForSet(completeSets[999],original);
+  assert.deepEqual(pair.flat().map(n=>n.shape),original.flat().map(n=>n.shape));
+  assert.ok(pair.every(hand=>matchesHand(hand,completeSets[999])));
+  assert.ok(completeSets.every(s=>s.nails.every(n=>n.shape==='oval')));
+});
 
 test('1.000 unieke combinaties met tien apart bewerkbare nagels',()=>{
   assert.equal(completeSets.length,1000);

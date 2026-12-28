@@ -67,7 +67,7 @@ export function inCategory(d,c){
 }
 export const fingers=['Pink','Ringvinger','Middelvinger','Wijsvinger','Duim'];
 export const hands=['Linkerhand','Rechterhand'];
-export const asNail=(id,hex=designs[id].hex)=>({id,hex,custom:false});
+export const asNail=(id,hex=designs[id].hex,shape='oval')=>({id,hex,custom:false,shape});
 export function initialSet(){
   return [0,1].map(()=>[asNail(0),asNail(12),asNail(0),asNail(4),asNail(0)]);
 }
