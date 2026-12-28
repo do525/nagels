@@ -35,21 +35,25 @@ function modelImage(t){
   const g=canvas.getContext('2d',{willReadFrequently:true});
   g.save();g.translate(0,68);g.scale(1,-1);g.drawImage(hand,0,0,W,68,0,0,W,68);g.restore();
   g.drawImage(hand,0,68);
-  // Skin pixels in the hand are warmer than the pink studio backdrop.
-  if(t!==1){
-    const pic=g.getImageData(0,0,W,H),p=pic.data;
-    const gains=[[1.03,1.10,1.15],[],[.865,.81,.76],[.664,.562,.538],[.435,.353,.36]][t];
-    for(let i=0;i<p.length;i+=4){
-      const amount=Math.max(0,Math.min(1,(p[i+1]-p[i+2]-2)/10));
-      if(amount<=0)continue;
-      const shine=Math.max(0,(p[i+1]-193)/62);
-      for(let j=0;j<3;j++){
-        const v=p[i+j];
-        p[i+j]=v+amount*((gains[j]-1)*v*(1-shine)+(t===0?11:0));
-      }
+  // Only the built-in model gets a warm linen backdrop. Use the original
+  // lighting for the cast shadows and preserve the highlights on the hand.
+  const pic=g.getImageData(0,0,W,H),p=pic.data;
+  const gains=[[1.03,1.10,1.15],[1,1,1],[.865,.81,.76],[.664,.562,.538],[.435,.353,.36]][t];
+  const linen=[1.06,.98,.90];
+  for(let i=0;i<p.length;i+=4){
+    const warmth=p[i+1]-p[i+2];
+    const skin=Math.max(0,Math.min(1,(warmth-9)/13));
+    const light=p[i]*.42+p[i+1]*.58;
+    const shadow=Math.max(0,225-light);
+    const shine=Math.max(0,(p[i+1]-193)/62)**2;
+    for(let j=0;j<3;j++){
+      const v=p[i+j];
+      const toned=v+(gains[j]-1)*v*(1-shine)+(t===0?11:0);
+      const backdrop=light*linen[j]+shadow*(.23-.065*j);
+      p[i+j]=backdrop+(toned-backdrop)*skin;
     }
-    g.putImageData(pic,0,0);
   }
+  g.putImageData(pic,0,0);
   buffers[t]=canvas;
   return canvas;
 }
@@ -240,12 +244,12 @@ export function initPreview(state,select,notify,refresh,onPhoto){
         info('');
       }else{
         places=[];
-        c.fillStyle='#f3d7da';c.fillRect(0,0,W,H);
+        c.fillStyle='#edddcb';c.fillRect(0,0,W,H);
         info(handStatus==='error'?'De hand kon niet laden. Tik op Model om het opnieuw te proberen.':'Voorbeeldhand laden…');
       }
     }else{
       const src=mode==='camera'?video:photo;
-      c.fillStyle='#eddcde';c.fillRect(0,0,W,H);
+      c.fillStyle='#eddece';c.fillRect(0,0,W,H);
       if(src&&(src.width||src.videoWidth)){
         const rect=fit(src);
         c.drawImage(src,rect.x,rect.y,rect.w,rect.h);

@@ -92,7 +92,7 @@ export function initPhotoSets(state,chooseSet,thumb){
     if(!image)return;
     const result=suggestFromImage(image,places,fit(image));
     if(!result)return;
-    suggestion.innerHTML='<span>'+icon('sparkle',18)+'Set uit foto</span><strong>Bekijk set</strong>';
+    suggestion.innerHTML='<span>'+icon('image',18)+'Set uit foto</span><strong>Bekijk set</strong>';
     suggestion.firstChild.after(thumb(fitSet(result.options[0],state.set[state.side]),true,state.side));
     suggestion.onclick=()=>present(thumbnail(image),result);
     suggestion.hidden=false;

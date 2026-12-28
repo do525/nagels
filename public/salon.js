@@ -1,5 +1,5 @@
 import {$,esc,dialog,modal,toast,swatch,read,save,colorPicker,syncPicker,warn} from './ui.js';
-import {swatches,designs} from './catalog.js';
+import {allColors,designs} from './catalog.js';
 import {icon} from './icons.js';
 const studio='https://do525.github.io/nagels/';
 const salonHost='https://nailmuse-nagels.cleanbeech16384.chatgpt.site';
@@ -162,7 +162,7 @@ export function initSalon(active,applyColor){
     const panel=$('#color-view');
     if(tab==='all'){
       panel.innerHTML='<div id="color-list"></div><button id="restore" class="link">Originele ontwerpkleur gebruiken</button>';
-      swatches.forEach(s=>$('#color-list').append(swatch(s,n.hex===s.hex,applyColor)));
+      allColors.forEach(s=>$('#color-list').append(swatch(s,n.hex===s.hex,applyColor)));
       $('#restore').onclick=()=>applyColor({hex:designs[n.id].hex,original:true});
     }else if(tab==='custom'){
       panel.innerHTML='<form class="stack"><p>Kies een kleur of vul een hexcode in.</p>'+colorPicker(n.hex)+'<button type="submit" class="pill primary">Kleur gebruiken</button></form>';

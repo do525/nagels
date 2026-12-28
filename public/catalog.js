@@ -10,6 +10,12 @@ export const swatches = [
  ['Frost','#EDF0F1'],['Silver','#BCBFC6'],['Stone','#A39A93'],['Ash','#696575'],['Graphite','#3F3F4A'],['Onyx','#16131A'],
 ].map(([name,hex])=>({name,hex}));
 
+export const studioColors=[
+  ['Ivoor','#FFF6E7'],['Amandel','#E7BF9E'],['Perzikthee','#E5A98B'],['Rozenwater','#E9BDB6'],
+  ['Rozenhout','#C88C80'],['Klei','#B96B50'],['Kaneel','#9B5041'],['Kers','#812F39'],
+  ['Koffie','#694138'],['Salie','#989E81'],['Zand','#C6AB91'],['Mokka','#976E59']
+].map(([name,hex])=>({name,hex}));
+
 // Each layout changes the geometry. The five finishes add different optical effects or embellishments.
 const families = [
  ['french','French Kiss','French',0],['side','French Twist','French',6],['v','French V','French',5],
@@ -60,6 +66,16 @@ for(let i=rest.length-1;i>0;i--){
   [rest[i],rest[j]]=[rest[j],rest[i]];
 }
 designs.splice(0,designs.length,...ordered,...rest);
+// Append to the stable ID list so older sets and favourites keep their art.
+const studioDesigns=[
+  ['veil','Zachte gloed','Effen',4],
+  ['rim','Fijne French','French',0],
+  ['sprig','Duinbloem','Bloemen',8],
+  ['ribbon','Zijde','Abstract',5],
+  ['foil','Bladgoud','Nail art',11]
+].map(([motif,name,category,color])=>({motif,name,category,hex:studioColors[color].hex,layout:0,finish:0}));
+export const displayOrder=[...studioDesigns,...designs];
+designs.push(...studioDesigns);
 designs.forEach((d,i)=>d.id=i);
 export const categories=['Alles','French','Glitter','Chrome','Nail art','Bloemen','Abstract','Ombré','Animal','Grafisch','Effen'];
 export function inCategory(d,c){
@@ -68,7 +84,20 @@ export function inCategory(d,c){
 export const fingers=['Pink','Ringvinger','Middelvinger','Wijsvinger','Duim'];
 export const hands=['Linkerhand','Rechterhand'];
 export const asNail=(id,hex=designs[id].hex,shape='oval')=>({id,hex,custom:false,shape});
-export function initialSet(){
-  return [0,1].map(()=>[asNail(0),asNail(12),asNail(0),asNail(4),asNail(0)]);
+export const studioSet={name:'Rozenhout',nails:[0,2,0,0,0].map(i=>asNail(studioDesigns[i].id))};
+// Pair warm base colours with one small accent. Keep a custom tint from the
+// studio when the user switches the motif on an individual nail.
+export function studioVariation(currentHex){
+  const pick=items=>items[Math.floor(Math.random()*items.length)];
+  const color=pick(studioColors.filter(s=>s.hex!==currentHex));
+  const accent=pick(studioDesigns.slice(1));
+  const finger=pick([1,2,3]);
+  const nails=studioSet.nails.map((_,i)=>i===finger?asNail(accent.id):
+    {...asNail(studioDesigns[0].id,color.hex),custom:true});
+  return {name:color.name+' met '+accent.name,nails};
 }
-export const colorName=hex=>swatches.find(s=>s.hex===hex)?.name||hex;
+export function initialSet(){
+  return [0,1].map(()=>studioSet.nails.map(n=>({...n})));
+}
+export const allColors=[...studioColors,...swatches];
+export const colorName=hex=>allColors.find(s=>s.hex===hex)?.name||hex;

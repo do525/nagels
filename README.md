@@ -34,8 +34,12 @@ De vorm blijft ook staan als je een andere kleur, een ontwerp of een complete se
 
 ### Per nagel werken
 
+De studio opent met **Rozenhout**, een zachte lak met een takje duinbloemen op de ringvingers. Als je al bezig was, blijft jouw ontwerp staan. Via **Linkerhand** of **Rechterhand** boven het voorbeeld kun je met **Probeer de set Rozenhout** beide handen in die stijl bekijken. Je nagelvormen blijven behouden. Met de pijl terug krijg je je eigen ontwerp weer te zien.
+
+Bij **Ontwerpen** geeft **Verras me** de huidige hand een nieuwe tint met één accentnagel. De twaalf nieuwe tinten en de oorspronkelijke zestig vind je onder **Alle kleuren**. Bij **Complete sets** kiest **Verras me** uit de sets die bij je filters passen.
+
 1. Kies linksboven de linker- of rechterhand. Tik op een nagel op de hand of op de naam van een vinger. Met **Alle** pas je de vijf nagels van de huidige hand tegelijk aan.
-2. Kies een ontwerp. Er zijn 1.175 varianten op basis van patronen, plaatsingen en afwerkingen. Gebruik de categorieën, de zoekknop, het filter en de paginaknoppen onderaan. Met het hartje bewaar je een ontwerp.
+2. Kies een ontwerp. Er zijn 1.180 varianten op basis van patronen, plaatsingen en afwerkingen. Gebruik de categorieën, de zoekknop, het filter en de paginaknoppen onderaan. Met het hartje bewaar je een ontwerp.
 3. Kies een kleur. Een zelfgekozen kleur blijft op die nagel actief als je een ander patroon kiest. Gebruik **Alle kleuren → Originele ontwerpkleur gebruiken** om de standaardkleur van elk ontwerp terug te zetten. Bij sommige patronen verandert alleen de tip of het detail.
 4. Via het menu boven de hand kun je de vijf ontwerpen naar de andere hand kopiëren. Met de twee pijlen maak je wijzigingen ongedaan of voer je ze opnieuw uit.
 5. Kies **Set opslaan** voor beide handen. Met **Download** krijg je een PNG met het voorbeeldmodel en per nagel het ontwerp, de kleurcode en eventueel het salonnummer. Laat die afbeelding aan je stylist zien.

@@ -79,6 +79,26 @@ async function checkHandLoading(url){
   console.log('layout OK');
   await page.setViewportSize({width:1366,height:900});await snap('desktop');
   const first=(await draft()).set;
+  assert.equal(await text('#current-color'),'Rozenhout');
+  assert.equal(await text('#total'),'1.180');
+  assert.equal(await page.locator('#quick .swatch:not(.rainbow)').count(),12);
+  assert.equal(await text('#designs .selected'),'Zachte gloed');
+  assert.deepEqual(first[0],first[1]);
+  assert.deepEqual(first[0].map(n=>n.id),[1175,1177,1175,1175,1175]);
+  await click('#quick .swatch[aria-label="Salie"]');
+  await click('#choose-hand');await click('#studio-set');
+  assert.deepEqual((await draft()).set,first);
+  await click('#undo');assert.equal(await text('#current-color'),'Salie');
+  await click('#redo');assert.deepEqual((await draft()).set,first);
+  await click('#all-colors');
+  assert.equal(await page.locator('#color-list .swatch').count(),72);
+  await click('#dismiss');
+  await click('#shuffle');
+  const surprise=(await draft()).set;
+  assert.deepEqual(surprise[1],first[1]);
+  assert.notEqual(surprise[0][0].hex,first[0][0].hex);
+  assert.equal(surprise[0].filter(n=>n.id===first[0][0].id).length,4);
+  await click('#undo');assert.deepEqual((await draft()).set,first);
   const fixture=async pattern=>Buffer.from(await page.evaluate(async pattern=>{
     const cv=document.createElement('canvas'),c=cv.getContext('2d');
     if(pattern==='palette'){
@@ -234,12 +254,12 @@ async function checkHandLoading(url){
   await click('#singles');
   console.log('complete sets, both hands, one hand, favorites, search and undo OK');
   await click('.target:nth-child(4)');
-  await click('.card:nth-child(3) .sample');
-  await click('#quick .swatch:nth-child(8)');
+  await click('#designs .sample[title="Rosé Glitter"]');
+  await click('#all-colors');await click('#color-list .swatch[aria-label="Aubergine"]');
   const curr=await draft();
   assert.equal(curr.set[0][3].id,2);
   assert.equal(curr.set[0][3].hex,'#471735');
-  assert.equal(curr.set[1][3].id,4);
+  assert.deepEqual(curr.set[1],first[1]);
   await click('#undo');assert.notEqual((await draft()).set[0][3].hex,'#471735');
   await click('#redo');assert.equal((await draft()).set[0][3].hex,'#471735');
   await click('#choose-hand');await click('#mirror');
@@ -286,7 +306,7 @@ async function checkHandLoading(url){
   await page.evaluate(()=>window.scrollTo(0,594));
   await page.waitForSelector('#compact:visible');
   await click('#quick-fingers button:nth-child(4)');
-  await click('#designs .card:nth-child(3) .sample');
+  await click('#designs .sample[title="Rosé Glitter"]');
   assert.equal((await draft()).set[0][3].id,2);
   await snap('compact');
   await click('#return-hand');
@@ -341,6 +361,6 @@ async function checkHandLoading(url){
     return set.size;
   });
   console.log(unique,'different images with the same base color');
-  assert.equal(unique,1175);
+  assert.equal(unique,1180);
   assert.deepEqual(errors,[]);
 })().catch(async err=>{console.error(err);await page?.screenshot({path:out+'error.png'});process.exitCode=1}).finally(async()=>{await browser?.close();server.kill()});
