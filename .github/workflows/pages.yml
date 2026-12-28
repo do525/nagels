@@ -1,4 +1,4 @@
-name: NailMuse op GitHub Pages
+name: ManiMiro op GitHub Pages
 
 on:
   push:
@@ -38,6 +38,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Publiceer NailMuse
+      - name: Publiceer ManiMiro
         id: deployment
         uses: actions/deploy-pages@v4

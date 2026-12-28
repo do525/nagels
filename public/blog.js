@@ -260,7 +260,7 @@ export function initBlog(state,sets,apply,onOpen,refreshSession){
     if(!post.visible)preview.textContent='Verborgen na meldingen';
     else preview.append(post.photo?picture(post):model(post.manicure));
     const label=document.createElement('span');
-    label.textContent=post.photo?(post.manicure?'Foto en set':'Foto'):'NailMuse-set';
+    label.textContent=post.photo?(post.manicure?'Foto en set':'Foto'):'ManiMiro-set';
     preview.append(label);item.append(preview);
     const info=document.createElement('div');info.className='post-info';
     info.innerHTML='<h2>'+esc(post.nickname)+'</h2><time>'+esc(date.format(post.created))+'</time>';

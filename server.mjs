@@ -70,7 +70,7 @@ async function localBlog(req,res){
   }),storage);
   const outgoing=Object.fromEntries(response.headers);
   // Never fall back to a previously signed-in local salon after switching
-  // to a NailMuse account or explicitly signing out.
+  // to a ManiMiro account or explicitly signing out.
   if(session&&response.ok&&outgoing['set-cookie']?.startsWith('nm_member=')){
     db.prepare('DELETE FROM sessions WHERE token=?').run(sessionToken(req));
     outgoing['set-cookie']=[outgoing['set-cookie'],'nm_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0'];
@@ -211,4 +211,4 @@ const server = createServer(async (req,res)=>{
     res.end(JSON.stringify({error:e.status ? e.message : 'Er ging iets mis op de server.'}));
   }
 });
-server.listen(Number(process.env.PORT??4173),process.env.HOST||'127.0.0.1',()=>console.log('NailMuse draait op http://127.0.0.1:'+server.address().port));
+server.listen(Number(process.env.PORT??4173),process.env.HOST||'127.0.0.1',()=>console.log('ManiMiro draait op http://127.0.0.1:'+server.address().port));

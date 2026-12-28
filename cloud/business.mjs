@@ -35,7 +35,7 @@ export async function business(req,env,url,member,helpers){
   if(path==='/tick'&&method==='POST'&&!env.LOCAL&&!origin){
     return reminders({req,url,path,q,fail,json});
   }
-  if(method!=='GET'&&(method!=='POST'||badOrigin||origin!==url.origin))fail(403,'Open de salon in NailMuse.');
+  if(method!=='GET'&&(method!=='POST'||badOrigin||origin!==url.origin))fail(403,'Open de salon in ManiMiro.');
   const customer=!badOrigin&&(member?'nm:'+member.id:req.headers.get('oai-authenticated-user-id'));
   const num=(value,min=1,max=Number.MAX_SAFE_INTEGER)=>{
     if(!Number.isSafeInteger(value)||value<min||value>max)fail(400,'Controleer je aantallen, tijden en prijzen.');
@@ -194,7 +194,7 @@ export async function business(req,env,url,member,helpers){
     if(opening>=closing||opening%15||closing%15)fail(400,'Controleer de werktijden. Kies tijden per kwartier.');
     const username=brief(data.username,24);
     const user=username?await q('SELECT id FROM app_users WHERE username=?',username).first():null;
-    if(username&&!user)fail(400,'Deze NailMuse-gebruikersnaam bestaat niet.');
+    if(username&&!user)fail(400,'Deze ManiMiro-gebruikersnaam bestaat niet.');
     if(user&&await q('SELECT id FROM stylists WHERE salon=? AND member=? AND id<>?',salon,user.id,id||0).first())fail(409,'Dit account is al aan een stylist gekoppeld.');
     Object.assign(fields,{weekdays:[...new Set(days.map(d=>num(d,0,6)))].join(''),opening,closing,
       member:user?.id||null,role:brief(data.role,60)||'Nagelstylist',enabled:data.enabled===true?1:0});

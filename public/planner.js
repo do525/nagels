@@ -47,7 +47,7 @@ async function request(path,data){
   if(data)Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
   const res=await fetch(path.startsWith('/api/')?server+path:apiRoot+path,options);
   let result;
-  try{result=await res.json()}catch{throw Error('Geen verbinding met NailMuse. Probeer het opnieuw.')}
+  try{result=await res.json()}catch{throw Error('Geen verbinding met ManiMiro. Probeer het opnieuw.')}
   if(!res.ok)throw Object.assign(Error(result.error||'Controleer je invoer.'),{status:res.status});
   return result;
 }
@@ -152,7 +152,7 @@ async function publicPage(){
   save('salon',code);
   const draft=read('draft',null);
   if(!design&&draft)try{design=decodeSet(btoa(JSON.stringify({side:draft.side,skin:draft.skin,set:draft.set.map(h=>h.map(n=>({id:n.id,hex:n.hex,custom:!!n.custom,shape:shapeFor(n).id,length:lengthFor(n).id})))})))}catch{}
-  document.title=shop.name+' · NailMuse';
+  document.title=shop.name+' · ManiMiro';
   applyTheme(shop.accent);
   const canBook=shop.services.length&&shop.team.length;
   main.innerHTML=`<div class="salon-hero">${logo(shop)}<div class="grow"><p class="eyebrow">Nagelsalon</p><h1>${esc(shop.name)}</h1>
@@ -270,7 +270,7 @@ async function personal(){
     query.delete('nieuw');
     history.replaceState(null,'',location.pathname+'?afspraken');
   }
-  main.innerHTML=heading('Mijn NailMuse','Mijn afspraken',btn('refresh','Vernieuwen'))+
+  main.innerHTML=heading('Mijn ManiMiro','Mijn afspraken',btn('refresh','Vernieuwen'))+
     (created?`<div class="banner">${created.starts?'Je afspraak is geboekt.':'Je ontwerp is privé naar je stylist verstuurd.'}</div>`:'')+
     (soon?`<div class="banner">Binnen 24 uur · ${esc(soon.salon_name)} · ${when(soon.starts)}</div>`:'')+
     `<div class="plan-cols"><section class="plan-box"><h2>Komende afspraken</h2>${visitList(upcoming,'mine')||blank('Nog geen afspraken. Vraag je salon om de boekingslink of open Afspraak maken in de studio.')}</section>
@@ -324,7 +324,7 @@ function edit(type,v={}){
   }
   if(type==='staff'){
     content+=field('Functie','role',v.role||'Nagelstylist','maxlength="60"')+
-      field('NailMuse-gebruikersnaam (optioneel)','username',v.username,'maxlength="24" autocapitalize="none" autocomplete="off"')+
+      field('ManiMiro-gebruikersnaam (optioneel)','username',v.username,'maxlength="24" autocapitalize="none" autocomplete="off"')+
       `<p>Controleer de gebruikersnaam. Dit account krijgt toegang tot de toegewezen afspraken, ontwerpen en contactgegevens.</p>
        <fieldset><legend>Werkdagen</legend><div class="days">${[1,2,3,4,5,6,0].map(n=>`<label><input type="checkbox" name="days" value="${n}" ${(v.weekdays||'12345').includes(n)?'checked':''}><span>${weekdays[n]}</span></label>`).join('')}</div></fieldset>
        <div class="pair">${field('Vanaf','opening',hm(v.opening??540),'min="06:00" max="22:45" step="900" required','time')+
@@ -464,12 +464,12 @@ async function init(){
   }
   const key=location.hash.slice(1);
   if(Object.hasOwn(sections,key))tab=key;
-  main.innerHTML=heading('NailMuse',admin?'Salonbeheer':'Mijn afspraken')+blank('Log in om je gegevens te bekijken.')+btn('plan-login','Inloggen','primary');
+  main.innerHTML=heading('ManiMiro',admin?'Salonbeheer':'Mijn afspraken')+blank('Log in om je gegevens te bekijken.')+btn('plan-login','Inloggen','primary');
   const load=()=>protect(admin?manage:personal);
   go('#plan-login',load);
   await load();
 }
 init().catch(err=>{
-  main.innerHTML=heading('NailMuse','Salon')+blank(esc(notice(err)))+
+  main.innerHTML=heading('ManiMiro','Salon')+blank(esc(notice(err)))+
     `<a class="pill primary" href="${admin?'./?beheer=kleuren':base}">${admin?'Salon aanmaken':'Terug naar de studio'}</a>`;
 });

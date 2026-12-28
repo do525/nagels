@@ -16,8 +16,9 @@ a{text-decoration:none}
 .wrap{width:min(90%,1376px);margin-inline:auto}
 header{border-bottom:1px solid var(--line);background:#fffcf7}
 .head{height:82px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
-.brand{font:550 36px/1 var(--serif);display:flex;align-items:center;letter-spacing:-2.3px;justify-self:start;color:var(--ink);padding-bottom:4px}
-.brand svg{color:var(--wine);margin:0 0 -.12em .08em;width:2.6em;height:auto}
+.brand{font:550 36px/1 var(--serif);display:flex;flex-direction:column;align-items:center;gap:3px;letter-spacing:-.065em;justify-self:start;color:var(--ink);white-space:nowrap}
+.brand em{color:var(--wine);font-weight:500;letter-spacing:-.055em}
+.brand small{font:550 max(10px,.32em)/1.2 DM,Arial,sans-serif;letter-spacing:.085em;color:var(--muted)}
 nav{display:flex;gap:clamp(22px,3vw,54px);height:100%;font-size:15px}
 nav button{position:relative;color:#66544a;gap:9px}
 nav .active{color:var(--wine);font-weight:700}

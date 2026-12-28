@@ -1,6 +1,6 @@
-# NailMuse
+# ManiMiro by Studio Thuddo
 
-**[Open NailMuse op GitHub Pages](https://do525.github.io/nagels/)**
+**[Open ManiMiro op GitHub Pages](https://do525.github.io/nagels/)**
 
 Een Nederlandstalige webapp voor het samenstellen en passen van een manicure. Alle lettertypen, de voorbeeldhand en de herkenningssoftware staan bij de app.
 
@@ -8,16 +8,16 @@ Een Nederlandstalige webapp voor het samenstellen en passen van een manicure. Al
 
 Iedereen met de openbare link kan ontwerpen passen. Camera en foto's in de studio worden in de browser verwerkt. Een account is nodig om te bloggen of je salon te beheren.
 
-## [Een NailMuse-account maken](https://do525.github.io/nagels/?account=nieuw)
+## [Een ManiMiro-account maken](https://do525.github.io/nagels/?account=nieuw)
 
 1. Kies het persoonspictogram **Account → Account maken**. Kies een gebruikersnaam van 3 tot 24 tekens en een wachtwoord van minstens 12 tekens. Je hebt geen e-mailadres of ChatGPT-account nodig.
 2. Bewaar je gebruikersnaam en de eenmalig getoonde herstelcode op een veilige plek. Bij **Wachtwoord vergeten?** kun je daarmee je wachtwoord vervangen. Alle eerdere sessies worden dan afgemeld en je krijgt een nieuwe code. Zonder wachtwoord én herstelcode is herstel niet mogelijk.
 3. Je account geeft je toegang tot **Mijn berichten** en **Mijn salon**. Je kunt op een ander apparaat met dezelfde gegevens inloggen. Bewaarde ontwerpen en favorieten blijven in de browser waar je ze hebt opgeslagen.
 4. Kies **Wachtwoord wijzigen** in je account, [Salonbeheer](https://do525.github.io/nagels/salon.html?beheer) of **Mijn afspraken**. Vul je huidige wachtwoord in en het nieuwe wachtwoord twee keer. Daarna moet je op elk apparaat opnieuw inloggen. Je herstelcode blijft geldig.
-5. Kies **Uitloggen** bovenaan in Salonbeheer of Mijn afspraken. Je kunt op dit apparaat uitloggen of met **Overal uitloggen** alle sessies van dit NailMuse-account beëindigen. Beide opties staan ook in **Account**. Sets en favorieten die in de browser staan, blijven daar na het uitloggen zichtbaar.
-6. Via **Account → Account verwijderen** verwijder je na bevestiging met je wachtwoord je NailMuse-account en eventuele kleurenkaart. Verwijder eerst je blogberichten via **Mijn berichten**.
+5. Kies **Uitloggen** bovenaan in Salonbeheer of Mijn afspraken. Je kunt op dit apparaat uitloggen of met **Overal uitloggen** alle sessies van dit ManiMiro-account beëindigen. Beide opties staan ook in **Account**. Sets en favorieten die in de browser staan, blijven daar na het uitloggen zichtbaar.
+6. Via **Account → Account verwijderen** verwijder je na bevestiging met je wachtwoord je ManiMiro-account en eventuele kleurenkaart. Verwijder eerst je blogberichten via **Mijn berichten**.
 
-Heb je eerder via ChatGPT een salon of berichten gemaakt? Gebruik dan **Inloggen met ChatGPT** bij de blog of het salonbeheer om die terug te vinden. Een nieuw NailMuse-account staat daar los van. Bij een aanmelding via ChatGPT kun je op dit apparaat uitloggen bij de site. Je beheert je ChatGPT-wachtwoord en andere ChatGPT-sessies in ChatGPT zelf.
+Heb je eerder via ChatGPT een salon of berichten gemaakt? Gebruik dan **Inloggen met ChatGPT** bij de blog of het salonbeheer om die terug te vinden. Een nieuw ManiMiro-account staat daar los van. Bij een aanmelding via ChatGPT kun je op dit apparaat uitloggen bij de site. Je beheert je ChatGPT-wachtwoord en andere ChatGPT-sessies in ChatGPT zelf.
 
 De studio draait op GitHub Pages. **Voor salons** opent het beheer in een apart tabblad via Sites. De salonaccounts en kleuren blijven daar bewaard. **Link kopiëren** maakt een link naar de studio op GitHub Pages met de saloncode. Lokale accounts en kleuren staan alleen op je eigen computer. Wil je bestaande lokale kleuren ook online gebruiken, dan kun je ze invoeren of importeren.
 
@@ -25,7 +25,7 @@ De studio draait op GitHub Pages. **Voor salons** opent het beheer in een apart 
 
 Iedereen mag lezen, links kopiëren en gedeelde sets proberen. Plaatsen, melden en je berichten beheren kan alleen met een ingelogd account. Je hoeft geen salon aan te maken.
 
-1. Kies **Blog → Deel je nagels**. Vanuit GitHub Pages ga je naar de accountpagina van NailMuse. Log daar zo nodig in of maak een account. Je kunt je huidige set, een bewaarde set of **Alleen een foto** kiezen. Vanuit **Mijn sets** kun je ook direct op het deelicoon van een set tikken.
+1. Kies **Blog → Deel je nagels**. Vanuit GitHub Pages ga je naar de accountpagina van ManiMiro. Log daar zo nodig in of maak een account. Je kunt je huidige set, een bewaarde set of **Alleen een foto** kiezen. Vanuit **Mijn sets** kun je ook direct op het deelicoon van een set tikken.
 2. Controleer het voorbeeld. Een set deelt de beide handen, met vorm, lengte en kleur per vinger. Je camera en de pasfoto uit de studio blijven privé. Kies voor de blog apart een eigen foto zonder gezichten of privégegevens. De app maakt hiervan een verkleinde kopie zonder de oorspronkelijke fotogegevens.
 3. Kies een openbare naam of bijnaam en voeg eventueel een tekst toe. Je e-mailadres blijft privé. Bevestig dat iedereen je bericht mag zien en tik op **Openbaar plaatsen**.
 4. Open een bericht om de link te kopiëren of het bericht te melden. Met **Probeer set** pas je een kopie in je eigen studio aan. Na meldingen van drie verschillende accounts verdwijnt een bericht uit het openbare overzicht.
@@ -33,7 +33,7 @@ Iedereen mag lezen, links kopiëren en gedeelde sets proberen. Plaatsen, melden 
 
 ## Starten op deze computer
 
-Dubbelklik op **Start NailMuse.cmd**. De app opent op [http://127.0.0.1:4173](http://127.0.0.1:4173). De starter gebruikt de Node-installatie van Codex of een geïnstalleerde Node.js 24. Het venster van de browser mag je gewoon sluiten. Het lokale serverproces blijft op de achtergrond draaien tot de computer uitgaat.
+Dubbelklik op **Start ManiMiro.cmd**. De app opent op [http://127.0.0.1:4173](http://127.0.0.1:4173). De starter gebruikt de Node-installatie van Codex of een geïnstalleerde Node.js 24. Het venster van de browser mag je gewoon sluiten. Het lokale serverproces blijft op de achtergrond draaien tot de computer uitgaat.
 
 Voor handmatig starten in een terminal met Node.js 24 gebruik je `node server.mjs` in deze map. Stop dan met Ctrl+C. Er zijn geen npm-pakketten nodig om de app te gebruiken.
 
@@ -104,7 +104,7 @@ Lilac, #B89AD9, L 34
 Open **Voor salons**. Heb je nog geen salon, maak er dan eerst een aan. Bij de kleurenkaart brengt **Salonbeheer en afspraken** je naar de agenda.
 
 1. Voeg bij **Behandelingen** een naam, duur in kwartieren, prijs in euro en eventueel een omschrijving toe.
-2. Voeg bij **Team** ook jezelf toe als je alleen werkt. Stel per stylist de functie, werkdagen en begin- en eindtijd in. Een geactiveerde stylist kan online geboekt worden. Controleer de optionele NailMuse-gebruikersnaam zorgvuldig. Het gekoppelde account ziet onder **Mijn afspraken** de toegewezen afspraken, ontwerpen en contactgegevens. Alleen de eigenaar beheert klantenkaarten en voorraad.
+2. Voeg bij **Team** ook jezelf toe als je alleen werkt. Stel per stylist de functie, werkdagen en begin- en eindtijd in. Een geactiveerde stylist kan online geboekt worden. Controleer de optionele ManiMiro-gebruikersnaam zorgvuldig. Het gekoppelde account ziet onder **Mijn afspraken** de toegewezen afspraken, ontwerpen en contactgegevens. Alleen de eigenaar beheert klantenkaarten en voorraad.
 3. Kies **Salonpagina → Pagina bewerken** voor een logo, huisstijlkleur, introductie, adres en telefoonnummer. Vink publiceren aan en sla op. Deel met klanten de link bij **Salonpagina**. De knop bij **Kleurenkaart** deelt alleen de kleuren. Concepten zijn niet boekbaar.
 4. In **Agenda** kun je zoeken, filteren op dag of stylist, afspraken annuleren en behandelingen afronden. De tijden volgen Europe/Amsterdam. Alleen vrije tijdvakken die de volledige behandeling omvatten zijn boekbaar, tot 180 dagen vooruit. Een latere wijziging aan de prijslijst verandert een geboekte prijs niet.
 5. Bij **Ontwerpen** zie je beide handen met per vinger het ontwerp, de vorm, de lengte en de kleur. Via **Klanten** beheer je contactgegevens, voorkeuren, interne notities, spaarpunten en de gekoppelde geschiedenis. Een boeking of privéontwerp maakt bij deze salon automatisch een kaart aan voor de betreffende gebruiker.
@@ -120,15 +120,15 @@ Kies in de online app **Meldingen aanzetten** en geef toestemming voor een autom
 
 ## Opslag en bereik
 
-Ontwerpen, favorieten en opgeslagen sets staan per webadres in de huidige browser. Het wissen van sitegegevens verwijdert deze gegevens. Download belangrijke sets als afbeelding. De Windows-versie bewaart de accounts en kleuren in een SQLite-database in de map `data`. De oudere lokale salonaccounts gebruiken scrypt. Nieuwe NailMuse-accounts gebruiken bcryptjs 3.0.3 met kostenfactor 11 en een limiet van 72 UTF-8-bytes. Sessies verlopen na veertien dagen.
+Ontwerpen, favorieten en opgeslagen sets staan per webadres in de huidige browser. Het wissen van sitegegevens verwijdert deze gegevens. Download belangrijke sets als afbeelding. De Windows-versie bewaart de accounts en kleuren in een SQLite-database in de map `data`. De oudere lokale salonaccounts gebruiken scrypt. Nieuwe ManiMiro-accounts gebruiken bcryptjs 3.0.3 met kostenfactor 11 en een limiet van 72 UTF-8-bytes. Sessies verlopen na veertien dagen.
 
 De Windows-starter bindt alleen aan dit apparaat. Deel met klanten de link die de online versie aanmaakt. Een adres met 127.0.0.1 werkt alleen op je eigen computer.
 
 ## Publicatie
 
-Bij een push naar `main` voert [GitHub Actions](.github/workflows/pages.yml) de tests uit en publiceert alleen de map `public` op GitHub Pages. Kies bij **Settings → Pages → Source** voor **GitHub Actions**. Vanuit GitHub Pages gebruikt NailMuse de openbare kleurenkaarten en de blog via Sites, zonder saloncookies.
+Bij een push naar `main` voert [GitHub Actions](.github/workflows/pages.yml) de tests uit en publiceert alleen de map `public` op GitHub Pages. Kies bij **Settings → Pages → Source** voor **GitHub Actions**. Vanuit GitHub Pages gebruikt ManiMiro de openbare kleurenkaarten en de blog via Sites, zonder saloncookies.
 
-Salonbeheer gebruikt `cloud/worker.mjs` met de D1-binding `DB`. De tabellen staan in `drizzle`. De server controleert NailMuse-sessies in `cloud/accounts.mjs`. Het sessiecookie is HttpOnly en online ook Secure. Sessietokens en herstelcodes staan alleen als hash in de database. De bestaande ChatGPT-aanmelding blijft via Sites beschikbaar. Gebruik de Worker daarom alleen achter de aanmeldingsdienst van Sites.
+Salonbeheer gebruikt `cloud/worker.mjs` met de D1-binding `DB`. De tabellen staan in `drizzle`. De server controleert ManiMiro-sessies in `cloud/accounts.mjs`. Het sessiecookie is HttpOnly en online ook Secure. Sessietokens en herstelcodes staan alleen als hash in de database. De bestaande ChatGPT-aanmelding blijft via Sites beschikbaar. Gebruik de Worker daarom alleen achter de aanmeldingsdienst van Sites.
 
 De openbare blog gebruikt dezelfde Worker. D1 koppelt berichten en meldingen aan de ingelogde gebruiker. Bij het openen van de blog via GitHub Pages wordt de gekozen set via het URL-fragment doorgegeven. Een foto kies je na het inloggen. Foto’s staan in R2 en zijn via de Worker opvraagbaar zolang het bericht openbaar is. Bij lokaal gebruik staan berichten en foto's in de lokale SQLite-database, los van de openbare blog.
 

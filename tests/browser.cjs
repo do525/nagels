@@ -68,6 +68,9 @@ async function checkHandLoading(url){
   await page.goto(url);
   await page.waitForSelector('.target.selected');
   await page.evaluate(()=>document.fonts.ready);
+  assert.match(await page.title(),/^ManiMiro · /);
+  assert.equal(await text('.brand span'),'ManiMiro');
+  assert.equal(await text('.brand small'),'by Studio Thuddo');
   for(const w of [320,360,390,412,540,768,821,950,1024,1280,1440,1900]){
     await page.setViewportSize({width:w,height:w<800?845:920});
     const overflow=await page.evaluate(()=>['#quick','#fingers','#shapes','#lengths','body'].filter(s=>{
@@ -75,6 +78,8 @@ async function checkHandLoading(url){
       return el.scrollWidth-el.clientWidth>1;
     }));
     assert.deepEqual(overflow,[],'layout '+w+' '+overflow);
+    const wordmark=await page.locator('.brand').boundingBox();
+    assert.ok(wordmark.x+wordmark.width<=(await page.locator('nav').boundingBox()).x,'wordmark '+w);
   }
   console.log('layout OK');
   await page.setViewportSize({width:1366,height:900});await snap('desktop');

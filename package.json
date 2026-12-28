@@ -1,5 +1,6 @@
 {
-  "name": "nailmuse",
+  "name": "manimiro",
+  "author": "Studio Thuddo",
   "version": "1.0.0",
   "private": true,
   "type": "module",

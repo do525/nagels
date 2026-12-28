@@ -72,7 +72,7 @@ export function chooseLogout(username){
   modal('Uitloggen','<div class="stack"><p>Je bent ingelogd als <strong>'+esc(username)+'</strong>. Waar wil je uitloggen?</p>'+
     '<button class="pill primary" id="logout-here">Op dit apparaat uitloggen</button>'+
     '<button class="pill outline" id="logout-all">Overal uitloggen</button>'+
-    '<p>Met overal uitloggen meld je dit NailMuse-account af op alle apparaten. Je opgeslagen sets en favorieten blijven in deze browser staan.</p>'+
+    '<p>Met overal uitloggen meld je dit ManiMiro-account af op alle apparaten. Je opgeslagen sets en favorieten blijven in deze browser staan.</p>'+
     '<button class="link" id="cancel-logout">Annuleren</button></div>');
   $('#logout-here').onclick=logout;
   $('#logout-all').onclick=logoutAll;
@@ -126,7 +126,7 @@ export function memberLogin({intro='',register=false,legacy='',done}){
     modal(heading,'<form id="member-form" class="stack">'+
       (reset?'<p>Vul je gebruikersnaam en de herstelcode van je account in. Je krijgt hierna een nieuwe code.</p>':
       '<div class="member-tabs"><button type="button" id="member-login" aria-pressed="'+(!create)+'">Inloggen</button><button type="button" id="member-register" aria-pressed="'+create+'">Account maken</button></div>'+
-      '<p>'+(create?'Kies je eigen NailMuse-naam. Je kunt later een salon toevoegen.':esc(intro||'Log in met je NailMuse-account om je berichten te beheren.'))+'</p>')+
+      '<p>'+(create?'Kies je eigen ManiMiro-naam. Je kunt later een salon toevoegen.':esc(intro||'Log in met je ManiMiro-account om je berichten te beheren.'))+'</p>')+
       '<label>Gebruikersnaam<input required name="username" autocomplete="username" minlength="3" maxlength="24" autocapitalize="none" spellcheck="false" placeholder="Bijv. noor.nails"></label>'+
       (reset?'<label>Herstelcode<input required name="code" autocomplete="off" spellcheck="false" maxlength="54"></label>':'')+
       '<label>'+label+'<input type="password" name="password" autocomplete="'+(create||reset?'new':'current')+'-password" required minlength="12" maxlength="72" placeholder="Minimaal 12 tekens"></label>'+
@@ -152,7 +152,7 @@ export function memberLogin({intro='',register=false,legacy='',done}){
         form.reset();
         const session=await api().catch(()=>null);
         if(session?.username!==result.username){
-          const message='Je account is opgeslagen. Sta cookies van NailMuse toe en log opnieuw in.';
+          const message='Je account is opgeslagen. Sta cookies van ManiMiro toe en log opnieuw in.';
           if(!result.recovery)throw Error(message);
           showCode(result,()=>show('login'));
           $('dialog .stack p').textContent=message+' Bewaar eerst je herstelcode.';

@@ -27,7 +27,7 @@ function localDB(){
     }
   };
 }
-test('Zelfstandig NailMuse-account, herstel, sessies en salon zonder ChatGPT',async()=>{
+test('Zelfstandig ManiMiro-account, herstel, sessies en salon zonder ChatGPT',async()=>{
   const DB=localDB();
   const base='https://test.invalid';
   async function send(path,data,cookie='',origin=base){

@@ -23,7 +23,7 @@ await writeFile(resolve(output,'server/index.js'),'const bcrypt=(()=>{\n'+bcrypt
 const config=JSON.parse(await readFile(resolve(output,'.openai/hosting.json'),'utf8'));
 if(!config.project_id || config.d1!=='DB' || config.r2!=='BUCKET' || config.static)throw Error('Missing Sites Worker configuration');
 const page=await readFile(resolve(output,'client/index.html'),'utf8');
-if(!page.includes('NailMuse'))throw Error('NailMuse index missing');
+if(!page.includes('ManiMiro'))throw Error('ManiMiro index missing');
 await writeFile(resolve(output,'client/_headers'),[
   '/*','  X-Content-Type-Options: nosniff','  Referrer-Policy: no-referrer',
   '  Permissions-Policy: camera=(self), microphone=(), geolocation=()',

@@ -12,6 +12,8 @@ tests/output/
 *.db-*
 NailMuse-GitHub/
 NailMuse-GitHub.zip
+ManiMiro-GitHub/
+ManiMiro-GitHub.zip
 Thumbs.db
 .DS_Store
 dist/

@@ -58,7 +58,7 @@ export function signIn(action,manicure,online,done){
     dialog.addEventListener('click',function transfer(event){
       if(!event.target.closest('#blog-signin'))return;
       try{sessionStorage.setItem(pendingKey,btoa(JSON.stringify(manicure)))}
-      catch{event.preventDefault();warn('Sta tijdelijke opslag toe of gebruik je NailMuse-account.')}
+      catch{event.preventDefault();warn('Sta tijdelijke opslag toe of gebruik je ManiMiro-account.')}
     },{signal:untilClosed()});
   }
 }

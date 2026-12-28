@@ -12,7 +12,18 @@ export async function exportSet(state,title){
   const c=cv.getContext('2d');
   c.fillStyle='#fffcf7';c.fillRect(0,0,cv.width,cv.height);
   c.fillStyle='#713923';c.font='500 65px Bodoni, Georgia';c.fillText(title||'Mijn set',60,105,1170);
-  c.font='italic 52px Bodoni, Georgia';c.fillText('NailMuse',1300,105);
+  c.save();
+  c.letterSpacing='-3px';
+  const upright='550 54px Bodoni, Georgia',italic='italic 500 54px Bodoni, Georgia';
+  c.font=italic;
+  const second=1560-c.measureText('Miro').width;
+  c.font=upright;
+  const first=second-c.measureText('Mani').width;
+  c.fillStyle='#302620';c.fillText('Mani',first,90);
+  c.fillStyle='#854331';c.font=italic;c.fillText('Miro',second,90);
+  c.fillStyle='#77655b';c.font='550 18px DM, Arial';c.letterSpacing='1.5px';
+  c.textAlign='center';c.fillText('by Studio Thuddo',(first+1560)/2,121);
+  c.restore();
   for(const [side,nails] of state.set.entries()){
     const x=60+side*770;
     const sample=document.createElement('canvas');sample.width=1254;sample.height=1322;
@@ -29,5 +40,5 @@ export async function exportSet(state,title){
       c.fillText([n.name||colorName(n.hex),n.ref,n.hex].filter((v,j,arr)=>v&&arr.indexOf(v)===j).join(' · '),x+238,y+24,480);
     });
   }
-  const link=document.createElement('a');link.download=(title||'NailMuse')+'.png';link.href=cv.toDataURL();link.click();
+  const link=document.createElement('a');link.download=(title||'ManiMiro')+'.png';link.href=cv.toDataURL();link.click();
 }

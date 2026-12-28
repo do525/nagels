@@ -42,9 +42,9 @@ export async function accountApi(req,env,url,member){
   const q=(sql,...args)=>db.prepare(sql).bind(...args);
   const origin=req.headers.get('origin');
   if(req.headers.get('sec-fetch-site')==='cross-site'||(origin&&origin!==url.origin))
-    invalid(403,'Open je account in NailMuse.');
+    invalid(403,'Open je account in ManiMiro.');
   if(req.method==='GET'&&!action)return reply({username:member?.username||null});
-  if(req.method!=='POST'||origin!==url.origin)invalid(403,'Open je account in NailMuse.');
+  if(req.method!=='POST'||origin!==url.origin)invalid(403,'Open je account in ManiMiro.');
   const previous=await tokenFor(req.headers.get('cookie'),env);
   const signedOut=()=>reply({ok:true,signOutSite:!env.LOCAL&&!!req.headers.get('oai-authenticated-user-id')},cookie(env,'',0));
   if(action==='/logout'||action==='/logout-all'){

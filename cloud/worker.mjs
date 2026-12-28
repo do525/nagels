@@ -1,7 +1,7 @@
 import {memberFor,accountApi} from './accounts.mjs';
 import {business} from './business.mjs';
 // For existing ChatGPT accounts only the Sites dispatch may supply identity
-// headers. A verified NailMuse session takes precedence for app accounts.
+// headers. A verified ManiMiro session takes precedence for app accounts.
 function fail(status, message) {
   throw Object.assign(new Error(message), {status});
 }
@@ -88,7 +88,7 @@ async function blog(req,env,url,member){
   const owner=local&&(member?'nm:'+member.id:req.headers.get('oai-authenticated-user-id'));
   const writer=owner?'account:'+owner:null;
   if(req.method==='POST'){
-    if(origin!==url.origin||!local)fail(403,'Open je account in NailMuse.');
+    if(origin!==url.origin||!local)fail(403,'Open je account in ManiMiro.');
     if(!writer)fail(401,'Log in om je nagels te delen en je berichten te beheren.');
   }
   const query=(q,...args)=>env.DB.prepare(q).bind(...args);
@@ -230,7 +230,7 @@ export default {
       return new Response('Niet gevonden',{status:404});
     }catch(error){
       if(error.status>=400 && error.status<500)return reply(json({error:error.message},error.status));
-      console.error('NailMuse request failed',req.method,error.name);
+      console.error('ManiMiro request failed',req.method,error.name);
       return reply(json({error:'Er ging iets mis. Probeer het later opnieuw.'},500));
     }
   }

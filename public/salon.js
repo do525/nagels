@@ -14,7 +14,7 @@ async function api(url,method='GET',data){
       ?await fetch(salonHost+'/api/'+url,{credentials:'omit',referrerPolicy:'no-referrer'})
       :await fetch('/api/'+url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
     result=await r.json();
-  }catch{throw Error('Geen verbinding met NailMuse. Probeer het opnieuw.')}
+  }catch{throw Error('Geen verbinding met ManiMiro. Probeer het opnieuw.')}
   if(!r.ok)throw Error(result.error||'Kon je gegevens niet ophalen.');
   return result;
 }
@@ -76,7 +76,7 @@ export function initSalon(active,applyColor){
     if(account)return manager();
     if(!hosted&&!member)return auth(false);
     if(!signedIn){
-      memberLogin({intro:'Log in of maak een NailMuse-account om je salon en kleuren te beheren.',
+      memberLogin({intro:'Log in of maak een ManiMiro-account om je salon en kleuren te beheren.',
         legacy:'<a class="link" href="/signin-with-chatgpt?return_to=%2F%3Fbeheer%3D1" target="_top">Inloggen met ChatGPT</a>',
         done:()=>$('#salons').click()});
       return;
@@ -106,7 +106,7 @@ export function initSalon(active,applyColor){
     });
   }
   function manager(){
-    modal(account.name,'<div class="stack"><div class="palette-info stack"><div class="row"><strong class="grow">Saloncode '+account.code+'</strong><button class="link" id="copy">'+icon('copy',16)+'Link kopiëren</button></div><p>Met de code of link kunnen klanten je salonnaam en kleuren bekijken in NailMuse.'+(hosted?'':' Op een lokale server werkt de link alleen op dit apparaat.')+'</p></div>'+
+    modal(account.name,'<div class="stack"><div class="palette-info stack"><div class="row"><strong class="grow">Saloncode '+account.code+'</strong><button class="link" id="copy">'+icon('copy',16)+'Link kopiëren</button></div><p>Met de code of link kunnen klanten je salonnaam en kleuren bekijken in ManiMiro.'+(hosted?'':' Op een lokale server werkt de link alleen op dit apparaat.')+'</p></div>'+
       '<div class="row"><h3 class="grow">Mijn kleuren ('+account.colors.length+')</h3><button class="link" id="import">Importeren</button></div>'+
       '<button id="add-color" class="pill primary">'+icon('plus',18)+'Kleur toevoegen</button>'+
       '<div id="inventory"></div><div class="row"><button id="logout" class="link">Uitloggen</button><div class="grow"></div><button id="use" class="pill outline">Kleuren bekijken</button></div></div>');

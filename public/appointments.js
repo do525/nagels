@@ -1,7 +1,7 @@
 function stamp(n){return new Date(n).toISOString().replaceAll(/[-:]/g,'').split('.')[0]+'Z'}
 function clean(v){return (v||'').replaceAll('\\','\\\\').replace(/\r?\n/g,'\\n').replaceAll(',','\\,').replaceAll(';','\\;')}
 export function calendarLink(v){
-  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//NailMuse//Salon//NL','BEGIN:VEVENT',
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ManiMiro//Salon//NL','BEGIN:VEVENT',
     'UID:'+v.id+'@nailmuse','DTSTAMP:'+stamp(Date.now()),'DTSTART:'+stamp(v.starts),'DTEND:'+stamp(v.ends),
     'SUMMARY:'+clean(v.treatment+' · '+v.salon_name),'DESCRIPTION:'+clean('Afspraak bij '+v.stylist),'LOCATION:'+clean(v.address)];
   for(const alarm of ['-P1D','-PT1H'])lines.push('BEGIN:VALARM','TRIGGER:'+alarm,'ACTION:DISPLAY','DESCRIPTION:Je nagelafspraak','END:VALARM');
@@ -17,7 +17,7 @@ export function calendarLink(v){
   }).join('\r\n');
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([data],{type:'text/calendar;charset=utf-8'}));
-  a.download='NailMuse-afspraak.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  a.download='ManiMiro-afspraak.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
 export async function pushActive(api){
   try{
