@@ -55,8 +55,13 @@
       <div class="under">
         <div id="tones"><span>Huidskleur</span></div>
         <div id="image-tools" hidden></div>
-        <button id="shuffle"><i data-i="shuffle" data-size="18"></i>Verras me</button>
+        <div class="photo-actions">
+          <button id="inspire" class="pill" title="Maak een set van een voorbeeldfoto"><i data-i="image" data-size="17"></i>Set uit foto</button>
+          <input type="file" accept="image/*" hidden id="inspiration-file">
+          <button id="shuffle" title="Verras me" aria-label="Verras me"><i data-i="shuffle" data-size="18"></i><span>Verras me</span></button>
+        </div>
       </div>
+      <button id="photo-suggestion" hidden></button>
       <div id="adjust" hidden></div>
     </section>
     <section class="editor" aria-label="Nagelstudio">

@@ -73,7 +73,7 @@ export function drawModel(ctx,nails,side,skin){
   stamp(ctx,nails,samplePositions(side),side,true);
   return true;
 }
-function fit(source){
+export function fit(source){
   const w=source.videoWidth||source.width,h=source.videoHeight||source.height;
   const ratio=Math.min(W/w,H/h);
   return {x:(W-w*ratio)/2,y:(H-h*ratio)/2,w:w*ratio,h:h*ratio};
@@ -141,7 +141,40 @@ function landmarker(){
   }).catch(e=>{loading=null;throw e});
   return loading;
 }
-export function initPreview(state,select,notify,refresh){
+export async function readPhoto(file){
+  const bitmap=await createImageBitmap(file);
+  try{
+    const img=document.createElement('canvas'),s=Math.min(1,1800/Math.max(bitmap.width,bitmap.height));
+    img.width=Math.max(1,Math.round(bitmap.width*s));img.height=Math.max(1,Math.round(bitmap.height*s));
+    img.getContext('2d').drawImage(bitmap,0,0,img.width,img.height);
+    return img;
+  }finally{bitmap.close()}
+}
+export async function locateNails(img){
+  try{
+    const tracker=await landmarker();
+    let pts=tracker.detect(img).landmarks[0];
+    if(!pts){
+      // A second pass at a fixed scale helps with tightly cropped manicures.
+      // Convert normalized coordinates back before sampling the full-size photo.
+      const cv=document.createElement('canvas'),s=640;
+      cv.width=cv.height=s;
+      const c=cv.getContext('2d');
+      const ratio=img.width/img.height;
+      const w=s*Math.min(1,ratio*1.1),h=s*Math.min(1,1.1/ratio);
+      const x=(s-w)/2,y=(s-h)/2;
+      c.fillStyle='#ccc';c.fillRect(0,0,s,s);
+      c.drawImage(img,x,y,w,h);
+      pts=tracker.detect(cv).landmarks[0]?.map(p=>({x:(p.x*s-x)/w,y:(p.y*s-y)/h}));
+    }
+    if(pts){
+      const positions=fromLandmarks(pts,img);
+      if(positions.every(p=>p.w>1&&p.h>1&&Number.isFinite(p.x+p.y+p.a)))return positions;
+    }
+  }catch{}
+  return null;
+}
+export function initPreview(state,select,notify,refresh,onPhoto){
   let mode='model',places=[],photo=null,media=null,serial=0,frameId,facing='environment',drag=null;
   const targets=$('#targets'), tools=$('#image-tools'),controls=$('#adjust');
   const mini=$('#small-preview');
@@ -270,6 +303,7 @@ export function initPreview(state,select,notify,refresh){
   function stop(){
     ++serial;cancelAnimationFrame(frameId);
     media?.getTracks().forEach(t=>t.stop());media=null;video.srcObject=null;info('');
+    onPhoto(null);
     places=[];drag=null;
   }
   function back(){
@@ -324,23 +358,21 @@ export function initPreview(state,select,notify,refresh){
   async function loadPhoto(img){
     stop();mode='photo';photo=img;update();info('Hand zoeken…');
     const ticket=serial;
-    let pts;
-    try{pts=(await landmarker()).detect(img).landmarks[0]}catch{}
+    const detected=await locateNails(img);
     if(ticket!==serial)return;
     info('');
-    places=pts?fromLandmarks(pts,img):samplePositions(state.side);
-    if(!pts)notify('Geen hand herkend. Sleep de vijf nagels zelf naar de juiste plek.');
+    places=detected||samplePositions(state.side);
+    if(!detected)notify('Geen hand herkend. Sleep de vijf nagels zelf naar de juiste plek.');
     update();
+    onPhoto(img,detected);
   }
   $('#upload').onchange=async e=>{
     const file=e.target.files[0];e.target.value='';
     if(!file)return;
     try{
-      const bitmap=await createImageBitmap(file);
-      const img=document.createElement('canvas'),s=Math.min(1,1800/Math.max(bitmap.width,bitmap.height));
-      img.width=Math.round(bitmap.width*s);img.height=Math.round(bitmap.height*s);
-      img.getContext('2d').drawImage(bitmap,0,0,img.width,img.height);bitmap.close();
-      loadPhoto(img);
+      const ticket=serial;
+      const img=await readPhoto(file);
+      if(serial===ticket)loadPhoto(img);
     }catch{notify('Kon de foto niet openen. Kies een jpg of png.')}
   };
   function redrawHand(){

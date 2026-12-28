@@ -3,6 +3,7 @@ import {paintSample} from './polish.js';
 import {shapes,shapeFor} from './shapes.js';
 import {icon,hydrate} from './icons.js';
 import {initPreview} from './preview.js';
+import {initPhotoSets} from './photo-set.js';
 import {initSalon} from './salon.js';
 import {$,esc,dialog,modal,toast,swatch,read,save} from './ui.js';
 import {exportSet} from './export.js';
@@ -20,7 +21,8 @@ const filter=defaultFilter();
 const perPage=16;
 const active=()=>state.set[state.side][state.finger===-1?2:state.finger];
 const different=key=>state.finger===-1&&state.set[state.side].some(n=>n[key]!==active()[key]);
-const preview=initPreview(state,select,toast,refresh);
+const photoSuggestion=initPhotoSets(state,chooseSet,thumb);
+const preview=initPreview(state,select,toast,refresh,photoSuggestion);
 const salon=initSalon(active,applyColor);
 const fingerButtons=Array.from({length:6},()=>{
   const b=document.createElement('button');$('#fingers').append(b);return b;

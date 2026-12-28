@@ -40,6 +40,14 @@ De vorm blijft ook staan als je een andere kleur, een ontwerp of een complete se
 4. Via het menu boven de hand kun je de vijf ontwerpen naar de andere hand kopiëren. Met de twee pijlen maak je wijzigingen ongedaan of voer je ze opnieuw uit.
 5. Kies **Set opslaan** voor beide handen. Met **Download** krijg je een PNG met het voorbeeldmodel en per nagel het ontwerp, de kleurcode en eventueel het salonnummer. Laat die afbeelding aan je stylist zien.
 
+## Een set uit een foto maken
+
+1. Kies **Set uit foto** onder het voorbeeld en open een foto van een manicure of een andere afbeelding. Gebruik voor nagelherkenning bij voorkeur één hand met de vijf nagels zichtbaar en de vingers iets uit elkaar.
+2. De app maakt automatisch drie voorbeelden. **Fotomatch** schat de kleuren per vinger en eenvoudige details zoals French tips of glitter. Bij een afbeelding zonder herkenbare hand maakt **Kleurenmix** een set op basis van het kleurenpalet. Met **French** en **Nail art** vergelijk je andere stijlen in dezelfde kleuren.
+3. Kies **Set gebruiken** om de set op beide handen te zetten. Vink **Beide handen** uit om alleen de huidige hand te veranderen. De nagelvorm per vinger blijft behouden. Je kunt je keuze ongedaan maken en daarna elke nagel aanpassen of de set opslaan.
+
+Bij **Foto** of **Camera → Vastleggen** staat het automatische voorstel onder de foto bij **Bekijk set**. De analyse gebruikt de oorspronkelijke foto. Belichting, huid, achtergrond en kleine patronen kunnen de herkenning beïnvloeden. Het resultaat is een bewerkbare benadering. De afbeelding blijft op je apparaat en wordt niet in de set opgeslagen.
+
 ## Je eigen hand passen
 
 - Kies **Camera** en geef je browser toestemming. Toon de bovenkant van één hand tegelijk. Kies in de app zelf de linker- of rechterset. Houd de vingers iets uit elkaar, met alle vingertoppen in beeld en bij rustig, gelijkmatig licht. Gebruik een achtergrond die afsteekt tegen je huid.

@@ -79,6 +79,47 @@ async function checkHandLoading(url){
   console.log('layout OK');
   await page.setViewportSize({width:1366,height:900});await snap('desktop');
   const first=(await draft()).set;
+  const fixture=async pattern=>Buffer.from(await page.evaluate(async pattern=>{
+    const cv=document.createElement('canvas'),c=cv.getContext('2d');
+    if(pattern==='palette'){
+      cv.width=600;cv.height=420;
+      ['#517A5E','#F3B588','#944C62'].forEach((col,i)=>{c.fillStyle=col;c.fillRect(i*200,0,200,420)});
+    }else{
+      const {drawModel}=await import('./preview.js');cv.width=1254;cv.height=1322;
+      drawModel(c,['#BE1944','#2E8F64','#2721B3','#F5BC02','#AF299F'].map(hex=>({id:0,hex})),0,1);
+    }
+    return cv.toDataURL().split(',')[1];
+  },pattern),'base64');
+  const inspire=async buffer=>page.locator('#inspiration-file').setInputFiles({name:'inspiration.png',mimeType:'image/png',buffer});
+  await inspire(await fixture('nails'));
+  await page.waitForSelector('#apply-photo',{timeout:20000});
+  assert.equal(await text('#photo-styles button:first-child'),'Fotomatch');
+  assert.equal(await page.locator('#photo-preview canvas').count(),10);
+  assert.deepEqual((await draft()).set,first);
+  await click('#apply-photo');
+  const match=(await draft()).set;
+  assert.deepEqual(match[0],match[1]);
+  match[0].forEach(({hex,custom},i)=>{
+    assert(custom);
+    const wanted=['#BE1944','#2E8F64','#2721B3','#F5BC02','#AF299F'][i];
+    for(const k of [1,3,5])assert(Math.abs(parseInt(hex.slice(k,k+2),16)-parseInt(wanted.slice(k,k+2),16))<35,hex+' near '+wanted);
+  });
+  await click('#undo');assert.deepEqual((await draft()).set,first);
+  await inspire(await fixture('palette'));
+  await page.waitForSelector('#apply-photo');
+  assert.equal(await text('#photo-styles button:first-child'),'Kleurenmix');
+  await click('#photo-both');await click('#photo-styles button:nth-child(3)');
+  assert.equal(await page.locator('#photo-preview canvas').count(),5);
+  await click('#apply-photo');
+  const fromPalette=(await draft()).set;
+  assert.deepEqual(fromPalette[1],first[1]);
+  assert.deepEqual(new Set(fromPalette[0].map(n=>n.hex)),new Set(['#517A5E','#F3B588','#944C62']));
+  await click('#undo');
+  await inspire(Buffer.from('invalid'));
+  await page.waitForSelector('#try-photo');await click('#dismiss');
+  assert.deepEqual((await draft()).set,first);
+  await page.reload();await page.waitForSelector('.target.selected');
+  console.log('photo match, palette, one and both hands, undo and invalid file OK');
   assert.equal(await page.locator('#shapes button').count(),8);
   assert.equal(await text('#current-shape'),'Ovaal');
   const silhouettes=new Set();
@@ -236,10 +277,17 @@ async function checkHandLoading(url){
   await page.waitForFunction(()=>window.scrollY===0);
   await page.locator('#upload').setInputFiles('public/assets/hand.png');
   await page.waitForSelector('#adjust input');
+  const beforeSuggestion=(await draft()).set;
+  await click('#photo-suggestion');await page.waitForSelector('#apply-photo');
+  await snap('mobile-photo-set');await click('#dismiss');
+  assert.deepEqual((await draft()).set,beforeSuggestion);
+  await page.evaluate(()=>window.scrollTo(0,0));
   assert.equal(await page.locator('.movable:visible').count(),5);
   await click('[data-shape=lipstick]');
   assert.match(await page.locator('.target.selected').getAttribute('aria-label'),/Lipstick/);
   await click('[data-shape=stiletto]');
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+  await page.waitForFunction(()=>window.scrollY===0);
   await snap('upload');
   const nail=page.locator('.target').first(),box=await nail.boundingBox();
   await page.mouse.move(box.x+box.width*.5,box.y+box.height*.5);await page.mouse.down();await page.mouse.move(box.x+40,box.y+25);await page.mouse.up();
