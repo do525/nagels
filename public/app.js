@@ -4,6 +4,7 @@ import {shapes,shapeFor,lengths,lengthFor} from './shapes.js';
 import {icon,hydrate} from './icons.js';
 import {initPreview} from './preview.js';
 import {initPhotoSets} from './photo-set.js';
+import {initBlog} from './blog.js';
 import {initSalon} from './salon.js';
 import {$,esc,dialog,modal,toast,swatch,read,save} from './ui.js';
 import {exportSet} from './export.js';
@@ -380,7 +381,12 @@ function savedSets(){
       edit(()=>Object.assign(state,{side:entry.side,finger:entry.finger,skin:entry.skin,set:structuredClone(entry.set)}));
       dialog.close();window.scrollTo(0,0);
     };
+    const share=document.createElement('button');
+    share.className='circle';share.ariaLabel=share.title='Deel op de nagelblog';
+    share.innerHTML=icon('share',18);
+    share.onclick=()=>blog.compose(entry);
     row.children[1].onclick=()=>exportSet(entry,entry.title);
+    row.firstChild.after(share);
     row.lastChild.onclick=()=>{
       modal('Set verwijderen?','<div class="stack"><p>Je verwijdert ‘'+esc(entry.title)+'’ uit Mijn sets.</p><div class="actions"><button class="pill outline">Annuleren</button><button class="pill primary">Verwijderen</button></div></div>');
       $('dialog .outline').onclick=savedSets;
@@ -391,3 +397,7 @@ function savedSets(){
 }
 $('#sets').onclick=savedSets;
 refresh();
+const blog=initBlog(state,sets,manicure=>{
+  edit(()=>Object.assign(state,structuredClone(manicure),{finger:2}));
+  toast('Set geopend. Je kunt nu iedere nagel aanpassen.');
+},()=>{if($('[data-mode=camera].active'))preview.back()});

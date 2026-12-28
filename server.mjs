@@ -2,7 +2,8 @@ import {createServer} from 'node:http';
 import {DatabaseSync} from 'node:sqlite';
 import {randomBytes, scrypt, timingSafeEqual, createHash} from 'node:crypto';
 import {promisify} from 'node:util';
-import {createReadStream, statSync, mkdirSync} from 'node:fs';
+import {createReadStream, statSync, mkdirSync,readFileSync} from 'node:fs';
+import worker from './cloud/worker.mjs';
 import {fileURLToPath} from 'node:url';
 import {extname, resolve, dirname} from 'node:path';
 
@@ -17,6 +18,46 @@ db.exec([
   'CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, owner INTEGER REFERENCES salons, expires INTEGER)',
   'CREATE TABLE IF NOT EXISTS colors(id INTEGER PRIMARY KEY, owner INTEGER REFERENCES salons, name TEXT, hex TEXT, ref TEXT, UNIQUE(owner,name,ref))'
 ].join(';'));
+
+// Run the same blog routes offline, using SQLite for local photo storage.
+if(!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='blog_posts'").get()){
+  db.exec('BEGIN;'+readFileSync(resolve(base,'drizzle/0001_nail_blog.sql'),'utf8')+';COMMIT;');
+}
+db.exec('CREATE TABLE IF NOT EXISTS blog_files(name TEXT PRIMARY KEY, content BLOB NOT NULL)');
+const storage={
+  DB:{
+    prepare(sql){
+      const stmt=db.prepare(sql);
+      return {bind:(...args)=>({
+        first:()=>stmt.get(...args),
+        all:()=>({results:stmt.all(...args)}),
+        run:()=>({meta:stmt.run(...args)})
+      })};
+    },
+    batch(queries){
+      db.exec('BEGIN');
+      try{const results=queries.map(q=>q.run());db.exec('COMMIT');return results}
+      catch(error){db.exec('ROLLBACK');throw error}
+    }
+  },
+  BUCKET:{
+    put:(key,photo)=>db.prepare('INSERT INTO blog_files(name,content) VALUES (?,?)').run(key,photo),
+    get:key=>db.prepare('SELECT content AS body FROM blog_files WHERE name=?').get(key),
+    delete:key=>db.prepare('DELETE FROM blog_files WHERE name=?').run(key)
+  }
+};
+async function localBlog(req,res){
+  const origin='http://'+req.headers.host;
+  const {method}=req;
+  if(req.headers.origin&&req.headers.origin!==origin)fail(403,'Ongeldige herkomst.');
+  const headers=new Headers({'content-type':req.headers['content-type']||''});
+  if(req.headers.origin)headers.set('origin',req.headers.origin);
+  const response=await worker.fetch(new Request(origin+req.url,{
+    method,headers,...(method==='POST'?{body:req,duplex:'half'}:{})
+  }),storage);
+  res.writeHead(response.status,Object.fromEntries(response.headers));
+  res.end(Buffer.from(await response.arrayBuffer()));
+}
 
 const derive = promisify(scrypt);
 const sessionLife = 14 * 86400;
@@ -123,6 +164,7 @@ const server = createServer(async (req,res)=>{
   res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; script-src 'self' 'wasm-unsafe-eval'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'");
   try {
     const path = new URL(req.url,'http://localhost').pathname;
+    if(path==='/api/blog'||path.startsWith('/api/blog/'))return await localBlog(req,res);
     if(path.startsWith('/api/')) return await api(req,res,path);
     if(!['GET','HEAD'].includes(req.method) || !/^\/[\w./-]*$/.test(path) || path.includes('..')) fail(404,'Niet gevonden.');
     const file = resolve(root,'.'+(path==='/'?'/index.html':path));

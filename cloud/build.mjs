@@ -9,7 +9,7 @@ for (const [source,dest] of [
   ['drizzle','.openai/drizzle'],['.openai/hosting.json','.openai/hosting.json']
 ]) await cp(resolve(root,source),resolve(output,dest),{recursive:true});
 const config=JSON.parse(await readFile(resolve(output,'.openai/hosting.json'),'utf8'));
-if(!config.project_id || config.d1!=='DB' || config.static)throw Error('Missing Sites Worker configuration');
+if(!config.project_id || config.d1!=='DB' || config.r2!=='BUCKET' || config.static)throw Error('Missing Sites Worker configuration');
 const page=await readFile(resolve(output,'client/index.html'),'utf8');
 if(!page.includes('NailMuse'))throw Error('NailMuse index missing');
 await writeFile(resolve(output,'client/_headers'),[

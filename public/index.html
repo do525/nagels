@@ -8,6 +8,7 @@
   <link rel="icon" href="./favicon.svg">
   <link rel="preload" href="./assets/hand.png" as="image">
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./blog.css">
   <script type="module" src="./app.js"></script>
 </head>
 <body>
@@ -21,13 +22,14 @@
       </svg></a>
       <nav aria-label="Hoofdnavigatie">
         <button id="studio" class="active"><i data-i="polish"></i>Studio</button>
+        <button id="blog-link" aria-label="Nagelblog"><i data-i="journal"></i>Blog</button>
         <button id="sets"><i data-i="bookmark"></i>Mijn sets</button>
         <button id="favorites"><i data-i="heart"></i>Favorieten</button>
       </nav>
-      <button id="salons" class="pill outline"><i data-i="shop"></i><span>Voor salons</span></button>
+      <button id="salons" class="pill outline" aria-label="Voor salons"><i data-i="shop"></i><span>Voor salons</span></button>
     </div>
   </header>
-  <main class="wrap">
+  <main class="wrap" id="workspace">
     <section class="view" aria-label="Manicurevoorbeeld">
       <div class="stage" id="stage">
         <canvas id="preview" width="1254" height="1322" aria-label="Hand met vijf bewerkbare nagels"></canvas>
@@ -122,6 +124,24 @@
       <div class="grid" id="designs"></div>
       <div class="row pager" id="pages"></div>
     </section>
+  </main>
+  <main class="wrap" id="nail-blog" hidden>
+    <button class="link" id="back-studio"><i data-i="back" data-size="16"></i>Terug naar de studio</button>
+    <div class="blog-heading">
+      <div>
+        <h1>Nagel<em>blog</em></h1>
+        <p>Deel je manicure en pas de sets van anderen op je eigen hand.</p>
+      </div>
+      <button class="primary pill" id="new-post"><i data-i="plus" data-size="18"></i>Deel je nagels</button>
+    </div>
+    <div class="blog-bar" role="group" aria-label="Blogberichten">
+      <button id="all-posts">Iedereen</button>
+      <button id="my-posts">Mijn berichten</button>
+      <button class="link" id="reload-posts" aria-label="Berichten vernieuwen" title="Vernieuwen"><i data-i="rotate" data-size="17"></i>Vernieuwen</button>
+    </div>
+    <p id="blog-status" role="status"></p>
+    <div id="post-feed"></div>
+    <button class="pill outline" id="more-posts" hidden>Meer berichten</button>
   </main>
   <div id="compact" hidden>
     <button id="return-hand" aria-label="Terug naar de hand"><canvas id="small-preview" width="160" height="169"></canvas></button>
