@@ -12,11 +12,13 @@ De studio draait op GitHub Pages. **Voor salons** opent het beheer in een apart 
 
 ## [Nagelblog](https://do525.github.io/nagels/#blog)
 
-1. Kies **Blog → Deel je nagels**. Gebruik je huidige set, een bewaarde set of **Alleen een foto**. Je kunt ook een foto bij een set plaatsen. Vanuit **Mijn sets** open je hetzelfde formulier met het deelicoon.
+Iedereen mag lezen, links kopiëren en gedeelde sets proberen. Plaatsen, melden en je berichten beheren kan alleen met een ingelogd account. Online gebruik je je ChatGPT-account. Je hoeft geen salon aan te maken.
+
+1. Kies **Blog → Deel je nagels**. Vanuit GitHub Pages ga je naar de accountpagina van NailMuse. Log daar zo nodig in met ChatGPT. Je kunt je huidige set, een bewaarde set of **Alleen een foto** kiezen. Vanuit **Mijn sets** kun je ook direct op het deelicoon van een set tikken.
 2. Controleer het voorbeeld. Een set deelt de beide handen, met vorm, lengte en kleur per vinger. Je camera en de pasfoto uit de studio blijven privé. Kies voor de blog apart een eigen foto zonder gezichten of privégegevens. De app maakt hiervan een verkleinde kopie zonder de oorspronkelijke fotogegevens.
-3. Kies een naam of bijnaam en voeg eventueel een tekst toe. Bevestig dat iedereen je bericht mag zien en tik op **Openbaar plaatsen**. Hiervoor heb je geen salonaccount nodig.
-4. Open een bericht om de link te kopiëren of het bericht te melden. Met **Probeer set** pas je een kopie in je eigen studio aan. Na meldingen met drie verschillende browsersleutels verdwijnt een bericht uit het openbare overzicht.
-5. Gebruik **Mijn berichten** om je bericht en bijbehorende foto te verwijderen. Doe dit op hetzelfde webadres, apparaat en in dezelfde browser. De beheersleutel staat alleen in de lokale browseropslag. Wie de sitegegevens wist of een privévenster sluit, kan het bericht niet meer zelf verwijderen. Het bericht blijft dan online staan.
+3. Kies een openbare naam of bijnaam en voeg eventueel een tekst toe. Je e-mailadres blijft privé. Bevestig dat iedereen je bericht mag zien en tik op **Openbaar plaatsen**.
+4. Open een bericht om de link te kopiëren of het bericht te melden. Met **Probeer set** pas je een kopie in je eigen studio aan. Na meldingen van drie verschillende accounts verdwijnt een bericht uit het openbare overzicht.
+5. Gebruik **Mijn berichten** om je bericht en bijbehorende foto te verwijderen. Log op een ander apparaat met hetzelfde account in om daar je berichten te beheren.
 
 ## Starten op deze computer
 
@@ -98,7 +100,7 @@ Bij een push naar `main` voert [GitHub Actions](.github/workflows/pages.yml) de 
 
 Salonbeheer gebruikt `cloud/worker.mjs` met de door Sites gecontroleerde gebruikersidentiteit en de D1-binding `DB`. De tabellen staan in `drizzle`. Gebruik de Worker alleen achter de aanmeldingsdienst van Sites. De lokale Node-server draait zelfstandig met eigen accounts.
 
-De openbare blog gebruikt dezelfde Worker. D1 bewaart de berichten, meldingen en een hash van de beheersleutel. Foto’s staan in R2 en zijn via de Worker opvraagbaar zolang het bericht openbaar is. Bij lokaal gebruik staan berichten en foto's in de lokale SQLite-database, los van de openbare blog.
+De openbare blog gebruikt dezelfde Worker. D1 koppelt berichten en meldingen aan de door Sites gecontroleerde account-ID. De browser geeft bij het inloggen alleen de gekozen set tijdelijk door via het URL-fragment en sessieopslag. Een foto kies je na het inloggen. Foto’s staan in R2 en zijn via de Worker opvraagbaar zolang het bericht openbaar is. Bij lokaal gebruik staan berichten en foto's in de lokale SQLite-database, los van de openbare blog. Lokaal maak je een account aan met een naam, e-mailadres en wachtwoord of gebruik je je bestaande lokale account.
 
 Publiceer wijzigingen aan het salonbeheer of de blog ook vanuit de bijbehorende Sites-projectmap met het projectmanifest in `.openai/hosting.json`, de bindingen `"d1": "DB"` en `"r2": "BUCKET"` en zonder het veld `static`. Bouw met `node cloud/build.mjs` en publiceer de bijbehorende bronversie en build via Sites.
 
@@ -106,7 +108,7 @@ Publiceer wijzigingen aan het salonbeheer of de blog ook vanuit de bijbehorende 
 
 - Met `node --test tests/*.test.mjs` test je de catalogus, lokale registratie en login, accountisolatie, import van 5.000 kleuren en de publieke kleurenkaart in een tijdelijke database.
 - `node tests/browser.cjs` gebruikt Playwright en Chrome, apart nodig voor deze test. De test controleert de weergave, bediening, PNG-download, salonworkflow, fotoherkenning en een gesimuleerde camerastream. De test maakt schermafbeeldingen onder `tests/output`.
-- `node tests/blog.cjs` controleert de blog met twee aparte browsersessies in Playwright en Chrome. De berichten en testfoto's staan alleen in het geheugen van de lokale testserver.
+- `node tests/blog.cjs` controleert de blog met aparte browsersessies in Playwright en Chrome, inclusief inloggen, accountisolatie en de overdracht van een gekozen set. De test simuleert het online inlogproces en publiceert geen berichten op de echte blog.
 - De [voorbeeldhand](public/assets/hand.png) is gemaakt met de ingebouwde imagegen-tool. De [beeldprompt](docs/beeld.md) is bijgevoegd.
 - De contouren zijn in de app getekend met de vormgidsen van [OPI](https://www.opi.com/blog/nail-care/how-to-find-the-best-nail-shape-for-your-hands) en [essie](https://www.essie.com/inspiration/nail-shapes) als referentie.
 - DM Sans en Bodoni Moda zijn lokale WOFF2-lettertypen van Fontsource. De licentiebestanden staan in `public/assets`.

@@ -1,4 +1,10 @@
 #nail-blog.wrap{display:block;max-width:1120px;padding-bottom:70px}
+.blog-top,.blog-account{display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap}
+.blog-top{justify-content:space-between}
+.blog-account{margin-top:5px;font-size:14px;color:var(--muted)}
+#nail-blog a.link{display:inline-flex;align-items:center;min-height:26px}
+#nail-blog a.link:hover{text-decoration:underline}
+#nail-blog #blog-studio{font-size:13px}
 #nail-blog .link,.post-actions .link,.photo-buttons .link{color:var(--wine);min-height:36px}
 .blog-heading,.blog-bar,.post-info,.post-actions,.photo-buttons{display:flex;align-items:center;gap:14px}
 .blog-heading,.post-info,.post-actions{justify-content:space-between}

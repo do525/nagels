@@ -65,19 +65,26 @@ test('Online salonbeheer, gasttoegang en scheiding van accounts', async()=>{
   assert.equal((await send('A','colors/'+id,'DELETE')).data.colors.length,4999);
 });
 
-test('Nagelblog deelt alleen bevestigde berichten en beschermt beheer en foto’s',async()=>{
+test('Nagelblog vereist een account voor plaatsing, beheer en melding. Lezen is openbaar.',async()=>{
   const DB=localDB(),files=new Map();
   const BUCKET={put:(id,file)=>files.set(id,file),get:id=>({body:files.get(id)}),delete:id=>files.delete(id)};
   const pages='https://do525.github.io';
-  const key='1'.repeat(64),other='2'.repeat(64);
-  const send=(path='',data,origin=pages)=>worker.fetch(new Request('https://test.invalid/api/blog'+path,{
-    method:data?'POST':'GET',headers:{origin,'content-type':'text/plain;charset=UTF-8'},
+  const site='https://test.invalid',author='account-A',other='account-B';
+  const send=(path='',data,user=data?author:null,origin=data||user?site:pages)=>worker.fetch(new Request(site+'/api/blog'+path,{
+    method:data?'POST':'GET',headers:{origin,'content-type':'application/json',...(user?{'oai-authenticated-user-id':user}:{})},
     body:JSON.stringify(data)
   }),{DB,BUCKET});
   const nail={id:1179,hex:'#a3323b',shape:'squoval',length:'long',custom:true,private:'saloncode'};
   const manicure={set:[Array(5).fill(nail),Array(5).fill(nail)],skin:1,side:0,title:'privé'};
-  const payload={key,nickname:'Luna',caption:'Mijn nagels',manicure,public:true};
-  assert.equal((await send('',payload,'https://other.invalid')).status,403);
+  const payload={nickname:'Luna',caption:'Mijn nagels',manicure,public:true};
+  const fake={key:'1'.repeat(64),writer:author,userId:author};
+  assert.equal((await send('',payload,author,'https://other.invalid')).status,403);
+  assert.equal((await send('',payload,author,pages)).status,403);
+  for(const path of ['','/mine','/remove','/report']){
+    assert.equal((await send(path,{...payload,...fake},null)).status,401);
+  }
+  assert.equal((await (await send('/session',undefined,author)).json()).signedIn,true);
+  assert.equal((await (await send('/session',undefined,null,site)).json()).signedIn,false);
   assert.equal((await send('',{...payload,public:false})).status,400);
   assert.equal((await send('',{...payload,manicure:null})).status,400);
   assert.equal((await send('',{...payload,photo:'not-a-jpeg'})).status,400);
@@ -102,19 +109,21 @@ test('Nagelblog deelt alleen bevestigde berichten en beschermt beheer en foto’
   const picture=await send(path+'/photo');
   assert.equal(picture.headers.get('content-type'),'image/jpeg');
   assert.equal(Buffer.from(await picture.arrayBuffer()).includes('test'),false);
-  assert.deepEqual((await (await send('/mine',{key:other})).json()).posts,[]);
-  assert.equal((await send('/remove',{key:other,id})).status,403);
-  for(const k of [key,other,other,'3'.repeat(64)])await send('/report',{key:k,id});
+  assert.deepEqual((await (await send('/mine',fake,other)).json()).posts,[]);
+  assert.equal((await (await send('/mine',{},author)).json()).posts[0].own,true);
+  assert.equal((await (await send(path,undefined,other)).json()).own,false);
+  assert.equal((await send('/remove',{...fake,id},other)).status,403);
+  for(const user of [author,other,other,'C'])await send('/report',{id},user);
   assert.equal((await send(path)).status,200);
-  await send('/report',{key:'4'.repeat(64),id});
+  await send('/report',{id},'D');
   assert.equal((await send(path)).status,404);
   assert.equal((await send(path+'/photo')).status,404);
   assert.deepEqual((await (await send()).json()).posts,[]);
-  assert.equal((await (await send('/mine',{key})).json()).posts[0].visible,false);
-  assert.equal((await send('/remove',{id,key})).status,200);
+  assert.equal((await (await send('/mine',{})).json()).posts[0].visible,false);
+  assert.equal((await send('/remove',{id})).status,200);
   assert.equal(files.size,0);
-  assert.deepEqual((await (await send('/mine',{key})).json()).posts,[]);
-  for(let i=0;i<13;i++)assert.equal((await send('',{...payload,key:i<8?key:other})).status,201);
+  assert.deepEqual((await (await send('/mine',{})).json()).posts,[]);
+  for(let i=0;i<13;i++)assert.equal((await send('',payload,i<8?author:other)).status,201);
   assert.equal((await send('',payload)).status,429);
   const first=await (await send()).json();
   assert.equal(first.posts.length,12);

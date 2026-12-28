@@ -400,4 +400,4 @@ refresh();
 const blog=initBlog(state,sets,manicure=>{
   edit(()=>Object.assign(state,structuredClone(manicure),{finger:2}));
   toast('Set geopend. Je kunt nu iedere nagel aanpassen.');
-},()=>{if($('[data-mode=camera].active'))preview.back()});
+},()=>{if($('[data-mode=camera].active'))preview.back()},salon.session);

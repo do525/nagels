@@ -25,6 +25,7 @@ if(!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='blog
 }
 db.exec('CREATE TABLE IF NOT EXISTS blog_files(name TEXT PRIMARY KEY, content BLOB NOT NULL)');
 const storage={
+  LOCAL:true,
   DB:{
     prepare(sql){
       const stmt=db.prepare(sql);
@@ -52,6 +53,9 @@ async function localBlog(req,res){
   if(req.headers.origin&&req.headers.origin!==origin)fail(403,'Ongeldige herkomst.');
   const headers=new Headers({'content-type':req.headers['content-type']||''});
   if(req.headers.origin)headers.set('origin',req.headers.origin);
+  // Forward only the local account verified by the server, never client identity headers.
+  const session=db.prepare('SELECT owner FROM sessions WHERE token=? AND expires>?').get(sessionToken(req),Date.now());
+  if(session)headers.set('oai-authenticated-user-id','local-'+session.owner);
   const response=await worker.fetch(new Request(origin+req.url,{
     method,headers,...(method==='POST'?{body:req,duplex:'half'}:{})
   }),storage);
@@ -63,6 +67,7 @@ const derive = promisify(scrypt);
 const sessionLife = 14 * 86400;
 const random = size => randomBytes(size).toString('hex');
 const fingerprint = token => createHash('sha256').update(token).digest('hex');
+const sessionToken = req => fingerprint(/(?:^|; *)nm_session=([a-f0-9]{64})/.exec(req.headers.cookie || '')?.[1] || '');
 const stmt = sql => db.prepare(sql);
 const attempts = new Map();
 const fail = (status,message) => { throw Object.assign(new Error(message), {status}) };
@@ -94,7 +99,7 @@ async function api(req,res,path) {
   res.setHeader('cache-control','no-store');
   const send = value => res.end(JSON.stringify(value));
   const method = req.method;
-  const token = fingerprint(/(?:^|; *)nm_session=([a-f0-9]{64})/.exec(req.headers.cookie || '')?.[1] || '');
+  const token = sessionToken(req);
   const cookie = (value,age) => res.setHeader('Set-Cookie','nm_session='+value+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+age+(process.env.SECURE_COOKIE==='1'?'; Secure':''));
   if(method !== 'GET' && req.headers.origin && !['https://'+req.headers.host,'http://'+req.headers.host].includes(req.headers.origin)) fail(403,'Ongeldige herkomst.');
   if(method === 'GET' && /^\/api\/palette\/[a-f0-9]{12}$/.test(path)) {

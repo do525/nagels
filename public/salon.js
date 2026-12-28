@@ -185,5 +185,5 @@ export function initSalon(active,applyColor){
       }
     }
   }
-  return {colors};
+  return {colors,session};
 }

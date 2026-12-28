@@ -82,24 +82,30 @@ function blogPhoto(value){
 }
 async function blog(req,env,url){
   const origin=req.headers.get('origin');
-  if(req.method!=='GET'&&origin!==url.origin&&origin!==pagesOrigin)fail(403,'Ongeldige herkomst.');
-  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{
-    'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type'
-  }});
+  const local=(!origin||origin===url.origin)&&req.headers.get('sec-fetch-site')!=='cross-site';
+  // Sites supplies this ID. Neither browser keys nor fields in a post identify the author.
+  const owner=local&&req.headers.get('oai-authenticated-user-id');
+  const writer=owner?'account:'+owner:null;
+  if(req.method==='POST'){
+    if(origin!==url.origin||!local)fail(403,'Open je account in NailMuse.');
+    if(!writer)fail(401,'Log in om je nagels te delen en je berichten te beheren.');
+  }
   const query=(q,...args)=>env.DB.prepare(q).bind(...args);
   const path=url.pathname.slice('/api/blog'.length);
-  const view='sequence,id,nickname,caption,manicure,photo,created,visible';
+  const view='sequence,id,writer,nickname,caption,manicure,photo,created,visible';
   const present=row=>({id:row.id,nickname:row.nickname,caption:row.caption,created:row.created,
+    ...(writer?{own:writer===row.writer}:{}),
     manicure:JSON.parse(row.manicure),photo:!!row.photo,visible:!!row.visible});
-  async function list(writer){
+  async function list(author){
     const before=Number(url.searchParams.get('before')||Number.MAX_SAFE_INTEGER);
     if(!Number.isSafeInteger(before)||before<=0)fail(400,'Ongeldige pagina.');
-    const {results}=await query('SELECT '+view+' FROM blog_posts WHERE '+(writer?'writer=?':'visible=1')+
-      ' AND sequence<? ORDER BY sequence DESC LIMIT ?',...(writer?[writer]:[]),before,pageSize+1).all();
-    return json({posts:results.slice(0,pageSize).map(present),next:results.length>pageSize?results[pageSize-1].sequence:null});
+    const {results}=await query('SELECT '+view+' FROM blog_posts WHERE '+(author?'writer=?':'visible=1')+
+      ' AND sequence<? ORDER BY sequence DESC LIMIT ?',...(author?[author]:[]),before,pageSize+1).all();
+    return json({signedIn:!!writer,posts:results.slice(0,pageSize).map(present),next:results.length>pageSize?results[pageSize-1].sequence:null});
   }
   if(req.method==='GET'){
     if(!path)return list();
+    if(path==='/session'&&local)return json({signedIn:!!writer,hosted:!env.LOCAL});
     const match=path.match(/^\/([a-f0-9]{32})(\/photo)?$/);
     if(!match)fail(404,'Dit bericht bestaat niet.');
     const row=await query('SELECT '+view+' FROM blog_posts WHERE id=? AND visible=1',match[1]).first();
@@ -111,11 +117,9 @@ async function blog(req,env,url){
       'Content-Security-Policy':"default-src 'none'; sandbox",'Cache-Control':'private, no-store'}});
   }
   if(req.method!=='POST')fail(405,'Ongeldig verzoek.');
-  const data=await body(req,true);
-  if(typeof data?.key!=='string'||!/^[a-f0-9]{64}$/.test(data.key))fail(400,'Open de blog opnieuw.');
-  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data.key));
-  const writer=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('');
   if(path==='/mine')return list(writer);
+  const data=await body(req,true);
+  if(!data||typeof data!=='object')fail(400,'Ongeldig verzoek.');
   if(path==='/remove'||path==='/report'){
     if(typeof data.id!=='string'||!postId.test(data.id))fail(400,'Ongeldig bericht.');
     if(path==='/remove'){
@@ -209,7 +213,8 @@ export default {
     const url=new URL(req.url);
     const isBlog=url.pathname==='/api/blog'||url.pathname.startsWith('/api/blog/');
     const reply=response=>{
-      if(isBlog)response.headers.set('Access-Control-Allow-Origin',pagesOrigin);
+      if(isBlog&&req.method==='GET'&&req.headers.get('origin')===pagesOrigin)
+        response.headers.set('Access-Control-Allow-Origin',pagesOrigin);
       return response;
     };
     try{

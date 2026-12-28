@@ -3,31 +3,22 @@ import {icon} from './icons.js';
 import {drawModel,handReady,readPhoto} from './preview.js';
 import {shapeFor,lengthFor} from './shapes.js';
 import {hands} from './catalog.js';
+import {studio,hosted,pages,openAccount,incoming,signIn} from './blog-account.js';
 
-const pages=location.origin==='https://do525.github.io';
-const service=(pages?'https://nailmuse-nagels.cleanbeech16384.chatgpt.site':'')+'/api/blog';
+const service=(pages?hosted:'')+'/api/blog';
 const validId=/^[a-f0-9]{32}$/;
 const date=new Intl.DateTimeFormat('nl-NL',{day:'numeric',month:'long',year:'numeric'});
 const hiddenPosts=new Set(read('blog-hidden',[]));
-const myIds=new Set(read('blog-ids',[]));
-function key(){
-  const saved=read('blog-key','');
-  if(/^[a-f0-9]{64}$/.test(saved))return saved;
-  const value=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
-  if(!save('blog-key',value))throw Error('Sta lokale opslag toe om je berichten te kunnen beheren.');
-  return value;
-}
 async function request(path='',data){
-  // No salon cookies or account identifiers. The deletion key stays out of URLs.
-  const options={credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'};
-  if(data)Object.assign(options,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
-    body:JSON.stringify({...data,key:key()})});
+  const options={credentials:'same-origin',referrerPolicy:'no-referrer',cache:'no-store'};
+  if(data)Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(data)});
   let response,result;
   try{
     response=await fetch(service+path,options);
     result=await response.json();
   }catch{throw Error('Kan de nagelblog niet bereiken. Controleer je verbinding en probeer het opnieuw.')}
-  if(!response.ok)throw Error(result.error||'Dit is niet gelukt. Probeer het nog een keer.');
+  if(!response.ok)throw Object.assign(Error(result.error||'Dit is niet gelukt. Probeer het nog een keer.'),{status:response.status});
   return result;
 }
 // Only these design choices may leave the studio. Never use the active
@@ -74,7 +65,7 @@ function picture(post){
   img.src=service+'/'+post.id+'/photo';return img;
 }
 function linkFor(post){
-  const url=new URL(location.href);
+  const url=new URL(location.origin===hosted?studio:location.href);
   url.search='';url.hash='blog/'+post.id;return url.href;
 }
 async function copyLink(post,button){
@@ -101,9 +92,59 @@ function showSet(parent,manicure,onSelect){
   hands.forEach((name,i)=>choices.append(control(name,()=>select(i),'')));
   parent.append(view,choices);select(manicure.side);
 }
-export function initBlog(state,sets,apply,onOpen){
+export function initBlog(state,sets,apply,onOpen,refreshSession){
   const main=$('#nail-blog'),feed=$('#post-feed'),status=$('#blog-status'),more=$('#more-posts');
   let generation=0,next=null,mine=false,single='';
+  const arrived=incoming();
+  function accountStatus(signedIn){
+    $('#blog-access').textContent=signedIn?'Je bent ingelogd.':'Lezen kan zonder account. Log in om je nagels te delen.';
+    $('#blog-logout').hidden=!signedIn;
+  }
+  if(location.origin===hosted)$('#blog-studio').hidden=false;
+  else if(!pages)$('#blog-logout').onclick=async event=>{
+    event.preventDefault();
+    const r=await fetch('/api/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    if(r.ok)location.replace(location.pathname+'?blog=uit');
+  };
+  async function account(action,entry){
+    const chosen=entry?design(entry):null;
+    if(pages)return openAccount(action,chosen);
+    try{
+      const session=await request('/session');
+      accountStatus(session.signedIn);
+      if(!session.signedIn){
+        signIn(action,chosen,session.hosted,async()=>{
+          await refreshSession();
+          accountStatus(true);
+          if(!main.hidden)load();
+          if(action==='mijn'){dialog.close();return}
+          await account(action,entry);
+        });
+        return;
+      }
+      if(action==='nieuw')return composeForm(entry||state);
+      if(action==='foto')return composeForm(null);
+      if(action==='mijn')return load();
+      const post=await request('/'+action);
+      if(post.own)return detail(post);
+      confirmAction(post,false);
+    }catch(error){if(dialog.open)warn(error.message);else toast(error.message)}
+  }
+  function compose(entry=state){
+    if(pages&&entry===state&&sets.length){
+      modal('Deel je nagels','<div class="stack"><label>Kies je set<select id="take-set"><option value="studio">Mijn huidige set</option><option value="photo">Alleen een foto</option></select></label>'+
+        '<p>Log in om je bericht te maken. Je kunt daar ook een eigen foto toevoegen.</p>'+
+        '<button class="pill primary" id="take-account">Verder met mijn account</button></div>');
+      sets.forEach((s,i)=>$('#take-set').add(new Option('Bewaard · '+s.title,String(i))));
+      $('#take-account').onclick=()=>{
+        const value=$('#take-set').value;
+        if(value==='photo')return openAccount('foto');
+        account('nieuw',value==='studio'?state:sets[Number(value)]);
+      };
+      return;
+    }
+    return account('nieuw',entry);
+  }
   function leave(){
     if(main.hidden)return;
     generation++;
@@ -124,6 +165,7 @@ export function initBlog(state,sets,apply,onOpen){
     if(dialog.open)dialog.close();
     const match=location.hash.match(/^#blog(?:\/(mijn|[0-9a-f]{32}))?$/);
     if(!match){leave();return}
+    if(pages&&match[1]==='mijn')return openAccount('mijn');
     if(main.hidden)onOpen();
     mine=match[1]==='mijn';
     single=validId.test(match[1])?match[1]:'';
@@ -154,10 +196,10 @@ export function initBlog(state,sets,apply,onOpen){
         await request((mine?'/mine':'')+query,mine?{}:undefined);
       if(stamp!==generation)return;
       next=result.next;
-      status.textContent=mine?'Je kunt hier de berichten beheren die je in deze browser hebt geplaatst.':'';
+      if(!single)accountStatus(result.signedIn);
+      status.textContent=mine?'Hier beheer je alle berichten die je met dit account hebt geplaatst.':'';
       for(const post of result.posts){
-        if(mine)myIds.add(post.id);
-        if(!mine&&hiddenPosts.has(post.id))continue;
+        if(!mine&&!post.own&&hiddenPosts.has(post.id))continue;
         feed.append(card(post));
       }
       more.hidden=!next;
@@ -166,6 +208,11 @@ export function initBlog(state,sets,apply,onOpen){
       }
     }catch(error){
       if(stamp!==generation)return;
+      if(mine&&error.status===401){
+        status.textContent='Log in om je eigen berichten te bekijken. ';
+        status.append(control('Inloggen',()=>account('mijn')));
+        return account('mijn');
+      }
       status.textContent=error.message+' ';
       status.append(control('Opnieuw proberen',()=>load(append)));
     }
@@ -181,8 +228,7 @@ export function initBlog(state,sets,apply,onOpen){
       action.disabled=true;
       try{
         await request(remove?'/remove':'/report',{id:post.id});
-        if(remove){myIds.delete(post.id);save('blog-ids',[...myIds])}
-        else{hiddenPosts.add(post.id);save('blog-hidden',[...hiddenPosts])}
+        if(!remove){hiddenPosts.add(post.id);save('blog-hidden',[...hiddenPosts])}
         if(!action.isConnected||!dialog.open)return;
         dialog.close();navigate(mine?'#blog/mijn':'#blog');
         toast(remove?'Bericht verwijderd':'Bedankt voor je melding.');
@@ -200,10 +246,10 @@ export function initBlog(state,sets,apply,onOpen){
       showSet(body,post.manicure);
       body.append(control('Probeer deze set',()=>use(post),'pill primary','polish'));
     }
-    const own=myIds.has(post.id),actions=document.createElement('div');
+    const own=post.own,actions=document.createElement('div');
     actions.className='post-actions';
     if(post.visible)actions.append(control('Link kopiëren',e=>copyLink(post,e.currentTarget),'link','copy'));
-    actions.append(control(own?'Verwijderen':'Melden',()=>confirmAction(post,own),'link',own?'trash':null));
+    actions.append(control(own?'Verwijderen':'Melden',()=>own?confirmAction(post,true):account(post.id),'link',own?'trash':null));
     body.append(actions);
   }
   function card(post){
@@ -228,7 +274,7 @@ export function initBlog(state,sets,apply,onOpen){
     if(mine)actions.append(control('Verwijderen',()=>confirmAction(post,true)));
     item.append(actions);return item;
   }
-  function compose(entry=state){
+  function composeForm(entry){
     modal('Deel je nagels','<form class="stack" id="blog-form">'+
       '<label>Wat wil je delen?<select id="post-source"><option value="studio">Mijn huidige set</option><option value="photo">Alleen een foto</option></select></label>'+
       '<div id="post-design"></div><div id="post-photo"></div>'+
@@ -237,15 +283,19 @@ export function initBlog(state,sets,apply,onOpen){
       '<button type="button" class="link" id="remove-photo" hidden>Foto weghalen</button></div>'+
       '<label>Naam op de blog<input required name="nickname" autocomplete="nickname" maxlength="36" placeholder="Kies een voornaam of bijnaam"></label>'+
       '<label>Tekst bij je nagels (optioneel)<textarea name="caption" rows="3" maxlength="500" placeholder="Welke kleur heb je gebruikt?"></textarea></label>'+
-      '<p>Een set laat beide handen zien. Deel alleen je eigen foto, zonder gezichten of privégegevens. Je kunt je bericht later in deze browser verwijderen.</p>'+
+      '<p>Een set laat beide handen zien. Deel alleen je eigen foto, zonder gezichten of privégegevens. Je beheert je bericht via Mijn berichten met hetzelfde account.</p>'+
       '<label class="blog-consent"><input type="checkbox" required name="agree">Ik mag dit delen en wil het openbaar plaatsen.</label>'+
       '<button type="submit" class="pill primary" id="publish-post">Openbaar plaatsen</button></form>');
     const form=$('#blog-form'),source=$('#post-source'),postDesign=$('#post-design'),photoBox=$('#post-photo');
     const file=$('#post-file'),pick=$('#pick-photo'),remove=$('#remove-photo'),publish=$('#publish-post');
     const name=form.elements.nickname,consent=form.elements.agree;
-    name.value=read('blog-name','');
     sets.forEach((s,i)=>source.add(new Option('Bewaard · '+s.title,String(i))));
-    if(sets.includes(entry))source.value=String(sets.indexOf(entry));
+    if(!entry)source.value='photo';
+    else if(sets.includes(entry))source.value=String(sets.indexOf(entry));
+    else if(entry!==state){
+      source.add(new Option('Gekozen set uit de studio','chosen'),0);
+      source.value='chosen';
+    }
     let current=null,photo=null,reading=false,sending=false;
     function update(){
       consent.checked=false;
@@ -257,7 +307,7 @@ export function initBlog(state,sets,apply,onOpen){
     }
     source.onchange=()=>{
       const value=source.value;
-      current=value==='photo'?null:design(value==='studio'?state:sets[Number(value)]);
+      current=value==='photo'?null:design(value==='studio'?state:value==='chosen'?entry:sets[Number(value)]);
       postDesign.replaceChildren();
       if(current)showSet(postDesign,current,side=>{current.side=side;consent.checked=false});
       update();
@@ -282,8 +332,7 @@ export function initBlog(state,sets,apply,onOpen){
       const controls=[...form.elements].filter(b=>!b.disabled);
       controls.forEach(b=>b.disabled=true);publish.textContent='Bericht plaatsen…';
       try{
-        const {id}=await request('',data);
-        myIds.add(id);save('blog-ids',[...myIds]);save('blog-name',nickname);
+        await request('',data);
         if(form.isConnected&&dialog.open){dialog.close();navigate('#blog')}
         toast('Je bericht staat op de nagelblog.');
       }catch(error){
@@ -296,12 +345,13 @@ export function initBlog(state,sets,apply,onOpen){
   $('#blog-link').onclick=()=>navigate('#blog');
   $('#new-post').onclick=()=>compose();
   $('#all-posts').onclick=()=>navigate('#blog');
-  $('#my-posts').onclick=()=>navigate('#blog/mijn');
+  $('#my-posts').onclick=()=>pages?openAccount('mijn'):navigate('#blog/mijn');
   $('#back-studio').onclick=leave;
   $('#reload-posts').onclick=()=>load();
   more.onclick=()=>load(true);
   for(const id of ['studio','sets','favorites','salons'])$('#'+id).addEventListener('click',leave,true);
   window.addEventListener('hashchange',route);
   if(location.hash.startsWith('#blog'))route();
+  if(arrived&&arrived.action!=='mijn')account(arrived.action,arrived.entry);
   return {compose};
 }
