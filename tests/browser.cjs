@@ -70,7 +70,7 @@ async function checkHandLoading(url){
   await page.evaluate(()=>document.fonts.ready);
   for(const w of [320,360,390,412,540,768,821,950,1024,1280,1440,1900]){
     await page.setViewportSize({width:w,height:w<800?845:920});
-    const overflow=await page.evaluate(()=>['#quick','#fingers','#shapes','body'].filter(s=>{
+    const overflow=await page.evaluate(()=>['#quick','#fingers','#shapes','#lengths','body'].filter(s=>{
       const el=document.querySelector(s);
       return el.scrollWidth-el.clientWidth>1;
     }));
@@ -111,6 +111,37 @@ async function checkHandLoading(url){
     return cv.toDataURL().split(',')[1];
   },pattern),'base64');
   const inspire=async buffer=>page.locator('#inspiration-file').setInputFiles({name:'inspiration.png',mimeType:'image/png',buffer});
+  assert.equal(await text('#current-length'),'Medium');
+  const heights=[];
+  for(const key of ['short','medium','long','xl']){
+    await click('[data-length="'+key+'"]');
+    const nail=page.locator('.target.selected');
+    heights.push((await nail.boundingBox()).height);
+    assert.equal((await draft()).set[0][2].length,key);
+  }
+  assert(heights.every((v,i)=>!i||v>heights[i-1]));
+  assert.equal((await draft()).set.flat().filter(n=>n.length==='xl').length,1);
+  await click('#fingers button:first-child');
+  assert.equal(await text('#current-length'),'Gemengd');
+  assert(await page.isDisabled('#length-all'));
+  await click('[data-length=short]');
+  assert((await draft()).set[0].every(n=>n.length==='short'));
+  assert.deepEqual((await draft()).set[1],first[1]);
+  await click('#length-all');
+  assert((await draft()).set.flat().every(n=>n.length==='short'));
+  await click('#fingers button:nth-child(4)');
+  await click('#designs .sample[title="Bladgoud"]');
+  await click('#quick .swatch[aria-label="Salie"]');
+  assert.equal((await draft()).set[0][2].length,'short');
+  await click('#all-colors');await click('#restore');
+  assert.equal((await draft()).set[0][2].length,'short');
+  await inspire(await fixture('palette'));await click('#apply-photo');
+  assert((await draft()).set.flat().every(n=>n.length==='short'));
+  await click('#undo');
+  await click('#choose-hand');await click('#studio-set');
+  await click('[data-length=medium]');await click('#length-all');
+  assert.deepEqual((await draft()).set,first);
+  console.log('lengths, mixed selection, all fingers, polish and photo sets OK');
   await inspire(await fixture('nails'));
   await page.waitForSelector('#apply-photo',{timeout:20000});
   assert.equal(await text('#photo-styles button:first-child'),'Fotomatch');
@@ -176,14 +207,18 @@ async function checkHandLoading(url){
     assert.ok(nail[0]>nail[1]+60);
   }
   await click('#fingers button:nth-child(4)');await click('[data-shape=stiletto]');
+  await click('[data-length=xl]');
   await click('#designs .card:nth-child(3) .sample');
   await click('#full-sets');await click('#designs .card:nth-child(4) .sample');
   assert.equal((await draft()).set[0][2].shape,'stiletto');
+  assert.equal((await draft()).set[0][2].length,'xl');
   await snap('shapes');
   await click('#save');await click('dialog .primary');await page.reload();
-  await click('[data-shape=round]');await click('#sets');await click('#saved-list button');
+  await click('[data-shape=round]');await click('[data-length=short]');await click('#sets');await click('#saved-list button');
   assert.equal(await text('#current-shape'),'Stiletto');
+  assert.equal(await text('#current-length'),'Extra lang');
   await click('#undo');assert.equal(await text('#current-shape'),'Rond');
+  assert.equal(await text('#current-length'),'Kort');
   await click('#redo');assert.equal(await text('#current-shape'),'Stiletto');
   await page.evaluate(()=>localStorage.clear());await page.reload();await page.waitForSelector('.target.selected');
   console.log('eight shapes, finger, hand, both hands, presets, saved shapes and undo OK');
@@ -320,6 +355,8 @@ async function checkHandLoading(url){
   await page.evaluate(()=>window.scrollTo(0,0));
   assert.equal(await page.locator('.movable:visible').count(),5);
   await click('[data-shape=lipstick]');
+  await click('[data-length=long]');
+  assert.match(await page.locator('.target.selected').getAttribute('aria-label'),/Lipstick · Lang/);
   assert.match(await page.locator('.target.selected').getAttribute('aria-label'),/Lipstick/);
   await click('[data-shape=stiletto]');
   await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
@@ -340,7 +377,7 @@ async function checkHandLoading(url){
     };
   });
   await click('[data-mode=camera]');await page.waitForSelector('.target:visible');
-  assert.match(await page.locator('.target:nth-child(4)').getAttribute('aria-label'),/Wijsvinger bewerken · Stiletto/);
+  assert.match(await page.locator('.target:nth-child(4)').getAttribute('aria-label'),/Wijsvinger bewerken · Stiletto · Lang/);
   await click('[data-shape=coffin]');
   assert.match(await page.locator('.target.selected').getAttribute('aria-label'),/Pink bewerken · Ballerina/);
   await snap('camera');

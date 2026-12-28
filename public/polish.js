@@ -1,7 +1,7 @@
 // All artwork is drawn in the same 100 × 190 space. The photo and the
 // sample nails have separate silhouettes, with the same paint inside.
 import {designs} from './catalog.js';
-import {shapeFor} from './shapes.js';
+import {shapeFor,lengthScale} from './shapes.js';
 const tau=2*Math.PI;
 const cache=new Map();
 function mix(a,b,t){
@@ -13,7 +13,7 @@ const jelly='#efb7ad',white='#fffcf8';
 const fade=(c,...colors)=>{colors.forEach((v,i)=>c.addColorStop(i/(colors.length-1),v));return c};
 // Centre, length and angle of the reflected window on each model nail.
 const reflections=[[37,58,37,.04],[36,54,46,.065],[33,56,48,.09],[29,65,41,.12],[20,91,54,.07]];
-function render(c,d,tint,path,profile,finger){
+function render(c,d,tint,path,profile,finger,stretch){
   let seed=127;
   const rand=()=>((seed=seed*16807%2147483647)/2147483647);
   const {motif:m,layout:k,finish:f}=d;
@@ -64,7 +64,7 @@ function render(c,d,tint,path,profile,finger){
     line('M24 176 C33 125 71 115 68 52 M43 133 Q42 113 31 102 M59 106 Q70 97 82 96',tint,2.4);
     shape('M46 129 Q47 99 40 95 Q34 112 46 129 M57 110 Q53 89 44 87 Q42 97 57 110 M32 154 Q48 132 62 136 Q56 146 32 154 M66 85 Q65 74 79 66 Q78 80 66 85',light(tint,.14));
     for(const [x,y,size] of [[68,50,1],[29,102,.72],[82,94,.54]]){
-      c.save();c.translate(x,y);c.scale(size,size);
+      c.save();c.translate(x,y);c.scale(size,size/stretch);
       for(const a of [-.23,1.04,2.26,3.55,4.89]){
         c.save();c.rotate(a);
         shape('M0 0 C-9 -5 -8 -15 0 -13 C9 -17 8 -4 0 0','#fffaf0ed');
@@ -80,7 +80,7 @@ function render(c,d,tint,path,profile,finger){
   }else if(m==='foil'){
     box(vertical(light(tint,.47),light(tint,.22),tint,light(tint,.16)));
     for(const [x,y,size] of [[13,105,4],[22,136,9],[31,149,3],[43,153,6],[67,164,5],[74,146,3],[81,156,2]]){
-      c.save();c.translate(x,y);c.rotate(y);c.scale(size,size);
+      c.save();c.translate(x,y);c.scale(1,1/stretch);c.rotate(y);c.scale(size,size);
       shape('M-1 0 L-.58 -1 L.2 -.63 L.73 -.81 L1 .38 L.43 .4 L-.27 1 L-.38 .32Z',fade(c.createLinearGradient(-1,0,1,.6),'#ba812f','#fff2ba','#d19748','#ffecad'));
       c.restore();
     }
@@ -186,7 +186,7 @@ function render(c,d,tint,path,profile,finger){
     }
     if(m==='star'||m==='moon'||m==='gem')box(color);
     for(const [x,y,r,rot] of points){
-      c.save();c.translate(x,y);c.rotate(rot);c.scale(r/10,r/10);
+      c.save();c.translate(x,y);c.scale(1,1/stretch);c.rotate(rot);c.scale(r/10,r/10);
       if(m==='heart')shape('M0 9 C-23 -6 -5 -16 0 -6 C6 -16 22 -6 0 9Z',tint);
       if(m==='dot')disk(0,0,7,tint);
       if(m==='star'){spark(0,0,10,gold);spark(10,-10,5,white)}
@@ -239,7 +239,7 @@ function render(c,d,tint,path,profile,finger){
   if(flat){
     box(fade(c.createLinearGradient(0,0,0,22),'#ffd9dc40','#fff4eb0e','#fffeff00'));
   }
-  c.translate(x,y);c.rotate(rotation);c.scale(1,len/44);
+  c.translate(x,y);c.rotate(rotation);c.scale(1,len/(44*Math.sqrt(stretch)));
   oval(0,0,8,46,fade(c.createLinearGradient(0,-46,0,46),'#ffffff00','#ffffff66','#ffffff00'));
   shape('M-2 26 C-6 10 -4 -28 0 -36 C5 -29 4 22 -2 26',fade(c.createLinearGradient(0,-37,0,27),'#ffffff00','#ffffffdc','#ffffff00'));
   c.restore();
@@ -269,24 +269,28 @@ export function nailPath(nail,outline=-1){
 }
 export function paint(nail,outline=-1){
   const path=nailPath(nail,outline);
-  const key=nail.id+':'+nail.hex+':'+path;
+  // Keep individual flowers and small painted details in proportion as
+  // the nail extends. Long strokes and the polish still cover the full nail.
+  const stretch=Math.max(.87,lengthScale(nail,outline>=0));
+  const key=nail.id+':'+nail.hex+':'+path+':'+stretch;
   if(cache.has(key))return cache.get(key);
   const canvas=document.createElement('canvas');
   canvas.width=200;canvas.height=380;
   const c=canvas.getContext('2d');
   c.scale(2,2);
-  render(c,designs[nail.id],nail.hex,new Path2D(path),shapeFor(nail).id,outline);
+  render(c,designs[nail.id],nail.hex,new Path2D(path),shapeFor(nail).id,outline,stretch);
   if(cache.size>=100)cache.delete(cache.keys().next().value);
   cache.set(key,canvas);
   return canvas;
 }
 export function paintSample(canvas,nail,mirror=false){
   const ctx=canvas.getContext('2d'),width=canvas.width,height=canvas.height;
-  const w=width/(1+shapeFor(nail).extra*.65);
+  const scale=lengthScale(nail);
+  const w=width/(1+Math.max(0,scale-1)*.65),h=height*Math.min(1,scale);
   ctx.clearRect(0,0,width,height);
   ctx.save();
   ctx.translate(width/2,0);
   if(mirror)ctx.scale(-1,1);
-  ctx.drawImage(paint(nail),-w/2,0,w,height);
+  ctx.drawImage(paint(nail),-w/2,(height-h)/2,w,h);
   ctx.restore();
 }

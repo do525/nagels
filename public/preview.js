@@ -1,5 +1,5 @@
 import {paint,nailPath} from './polish.js';
-import {nailBounds,shapeFor} from './shapes.js';
+import {nailBounds,shapeFor,lengthFor} from './shapes.js';
 import {fingers,hands} from './catalog.js';
 import {icon} from './icons.js';
 const $=s=>document.querySelector(s);
@@ -28,6 +28,47 @@ const model=[
   [241,391,49,105,-.26],[409,220,61,121,-.134],[563,139,68,126,-.116],[757,243,62,114,.105],[1028,661,61,146,.585]
 ].map(([x,y,w,h,a])=>({x,y:y+68,w,h,a}));
 const buffers=[];
+// The photo has long, bare oval nails. Fill the space underneath the
+// polish once per skin tone so a shorter or tapered tip can reveal skin.
+// Each curve meets the visible sides of that finger on the studio photo.
+const edges=[
+  [33,-31,19,25,15,26],[28,-27,14,25,13,29],[29,-26,13,25,11,31],
+  [36,-34,18,24,12,31],[22,-11,11,41,9,47]
+];
+function prepareTips(g){
+  const sample=(x,y)=>{
+    const p=g.getImageData(Math.round(x),Math.round(y),1,1).data;
+    return 'rgb('+p[0]+','+p[1]+','+p[2]+')';
+  };
+  model.forEach(({x,y,w,h,a},i)=>{
+    const [left,x1,y1,x2,y2,right]=edges[i];
+    const background=sample(x+Math.sin(a)*h*.57,y-Math.cos(a)*h*.57);
+    const skin=(dx,dy)=>sample(x+Math.cos(a)*w*dx-Math.sin(a)*h*(dy-.5),
+                               y+Math.sin(a)*w*dx+Math.cos(a)*h*(dy-.5));
+    const leftSkin=skin(-.55,left/100+.08);
+    const rightSkin=skin(i===4?-.6:.56,i===4?.38:right/100+.1);
+    g.save();
+    g.translate(x,y);g.rotate(a);g.scale(w/100,h/100);g.translate(0,-50);
+    g.beginPath();
+    g.moveTo(-51,59);g.lineTo(-51,32);
+    g.bezierCurveTo(-47,8,-27,-3,0,-3);
+    g.bezierCurveTo(27,-3,48,8,51,32);
+    g.lineTo(51,59);g.closePath();g.clip();
+    const tip=()=>{g.beginPath();g.moveTo(-51,left);g.bezierCurveTo(x1,y1,x2,y2,51,right)};
+    tip();g.lineTo(51,-4);g.lineTo(-51,-4);g.closePath();
+    g.fillStyle=background;g.fill();
+    tip();
+    g.lineTo(51,60);g.lineTo(-51,60);g.closePath();
+    const fill=g.createLinearGradient(-50,25,50,25);
+    fill.addColorStop(0,leftSkin);fill.addColorStop(.32,leftSkin);fill.addColorStop(1,rightSkin);
+    g.fillStyle=fill;g.fill();
+    const shade=g.createLinearGradient(-40,16,50,32);
+    shade.addColorStop(0,'#fff0d400');shade.addColorStop(.4,'#ffecdb14');
+    shade.addColorStop(1,i===4?'#5c240e60':'#752c1700');
+    g.fillStyle=shade;g.fill();
+    g.restore();
+  });
+}
 function modelImage(t){
   if(buffers[t])return buffers[t];
   const canvas=document.createElement('canvas');
@@ -54,30 +95,19 @@ function modelImage(t){
     }
   }
   g.putImageData(pic,0,0);
+  prepareTips(g);
   buffers[t]=canvas;
   return canvas;
 }
 const samplePositions=side=>model.map(p=>side?{...p,x:W-p.x,a:-p.a}:{...p});
-function stamp(ctx,nails,places,side,modelSource){
+function stamp(ctx,nails,places,side,onModel=false){
   places.forEach((place,i)=>{
-    const {x,y,w,h,a}=nailBounds(place,nails[i],!!modelSource);
+    const {x,y,w,h,a}=nailBounds(place,nails[i],onModel);
     ctx.save();ctx.translate(x,y);ctx.rotate(a);
     if(side)ctx.scale(-1,1);
-    if(modelSource&&h<place.h){
-      // Hide just the old oval tip with the studio backdrop above this nail.
-      // Work in the nail's local axes so the right hand mirrors the left.
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(-w*.45,h/2-place.h*1.04,w*.9,place.h*.23);
-      ctx.clip();
-      ctx.translate(0,(h-place.h)/2+place.h*.26);
-      ctx.rotate(-model[i].a);
-      ctx.drawImage(modelSource,-model[i].x,-model[i].y);
-      ctx.restore();
-    }
-    ctx.shadowColor='#46110f50';ctx.shadowBlur=modelSource?2.3:3.1;ctx.shadowOffsetY=2;
-    if(modelSource)ctx.imageSmoothingQuality='high';
-    ctx.drawImage(paint(nails[i],modelSource?i:-1),-w/2,-h/2,w,h);
+    ctx.shadowColor='#46110f50';ctx.shadowBlur=onModel?2.3:3.1;ctx.shadowOffsetY=2;
+    if(onModel)ctx.imageSmoothingQuality='high';
+    ctx.drawImage(paint(nails[i],onModel?i:-1),-w/2,-h/2,w,h);
     ctx.restore();
   });
 }
@@ -88,7 +118,7 @@ export function drawModel(ctx,nails,side,skin){
   if(side){ctx.translate(W,0);ctx.scale(-1,1)}
   ctx.drawImage(source,0,0);
   ctx.restore();
-  stamp(ctx,nails,samplePositions(side),side,source);
+  stamp(ctx,nails,samplePositions(side),side,true);
   return true;
 }
 export function fit(source){
@@ -265,9 +295,11 @@ export function initPreview(state,select,notify,refresh,onPhoto){
       const path=nailPath(nail,onModel?i:-1);
       if(b.dataset.outline!==path){
         b.dataset.outline=path;
-        b.ariaLabel=fingers[i]+' bewerken · '+shapeFor(nail).name;
         b.innerHTML='<svg class="nail-ring" aria-hidden="true" viewBox="0 0 100 190" preserveAspectRatio="none"><path d="'+path+'" vector-effect="non-scaling-stroke"/><path d="'+path+'" vector-effect="non-scaling-stroke"/></svg><b>'+icon('check',12)+'</b>';
       }
+      const label=fingers[i]+' bewerken · '+shapeFor(nail).name+' · '+lengthFor(nail).name;
+      if(b.ariaLabel!==label)b.ariaLabel=label;
+      b.classList.toggle('long-tip',onModel&&lengthFor(nail).id==='xl');
       b.classList.toggle('mirrored',!!state.side);
       const marked=state.finger===i;
       b.classList.toggle('movable',mode==='photo');
@@ -285,7 +317,7 @@ export function initPreview(state,select,notify,refresh,onPhoto){
     }
     const p=places[i];
     controls.innerHTML='<p><strong>'+fingers[i]+'</strong> · Sleep de nagel naar de juiste plek.</p>';
-    for(const [key,name,min,max,value] of [['w','Breedte',8,260,p.w],['h','Lengte',13,440,p.h],['a','Hoek',-180,180,p.a*180/Math.PI]]){
+    for(const [key,name,min,max,value] of [['w','Breedte',8,260,p.w],['h','Nagelbed',13,440,p.h],['a','Hoek',-180,180,p.a*180/Math.PI]]){
       const label=document.createElement('label');
       label.textContent=name;
       const input=document.createElement('input');

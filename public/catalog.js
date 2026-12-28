@@ -83,7 +83,7 @@ export function inCategory(d,c){
 }
 export const fingers=['Pink','Ringvinger','Middelvinger','Wijsvinger','Duim'];
 export const hands=['Linkerhand','Rechterhand'];
-export const asNail=(id,hex=designs[id].hex,shape='oval')=>({id,hex,custom:false,shape});
+export const asNail=(id,hex=designs[id].hex,shape='oval',length='medium')=>({id,hex,custom:false,shape,length});
 export const studioSet={name:'Rozenhout',nails:[0,2,0,0,0].map(i=>asNail(studioDesigns[i].id))};
 // Pair warm base colours with one small accent. Keep a custom tint from the
 // studio when the user switches the motif on an individual nail.

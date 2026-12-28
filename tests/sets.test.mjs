@@ -2,7 +2,30 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {completeSets,handsForSet,matchesHand,filterSets,setColors} from '../public/sets.js';
 import {designs} from '../public/catalog.js';
-import {shapes,shapeFor,nailBounds} from '../public/shapes.js';
+import {shapes,shapeFor,nailBounds,lengths,lengthFor} from '../public/shapes.js';
+
+test('Alle lengtes veranderen de top, houden het nagelbed op zijn plaats en blijven bij een setwissel',()=>{
+  assert.equal(lengthFor({}).id,'medium');
+  assert.equal(lengthFor({length:'unknown'}).id,'medium');
+  for(const shape of shapes)for(const onModel of [false,true])for(const a of [-.585,0,.585,2.1]){
+    const p={x:327,y:127,a,w:58,h:114};
+    let height=0;
+    for(const size of lengths){
+      const b=nailBounds(p,{shape:shape.id,length:size.id},onModel);
+      assert.ok(b.h>height);
+      height=b.h;
+      assert.equal(b.w,p.w);
+      assert.ok(Math.abs((b.x-p.x)-Math.sin(a)*(b.h-p.h)/2)<1e-8);
+      assert.ok(Math.abs((b.y-p.y)+Math.cos(a)*(b.h-p.h)/2)<1e-8);
+      if(size.id==='medium')assert.deepEqual(b,nailBounds(p,{shape:shape.id},onModel));
+    }
+  }
+  const saved=handsForSet(completeSets[0]);
+  saved[0][1].length='xl';
+  saved[1][2].length='short';
+  const result=handsForSet(completeSets[123],saved);
+  assert.deepEqual(result.flat().map(n=>n.length),saved.flat().map(n=>n.length));
+});
 
 test('Acht nagelvormen blijven bij de nagelriem en behouden elke vinger bij een andere set',()=>{
   assert.equal(new Set(shapes.map(s=>s.path)).size,8);

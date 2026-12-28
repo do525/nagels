@@ -32,6 +32,12 @@ Kies een vinger en tik onder **Nagelvorm** op een voorbeeld. Je kunt kiezen uit 
 
 De vorm blijft ook staan als je een andere kleur, een ontwerp of een complete set kiest. Je ziet de vormen op het model, in de camera en op een eigen foto. Een langere vorm steekt verder uit vanaf de vingertop. Bij een eigen foto kun je de plaatsing bijstellen. **Set opslaan** bewaart de vormen per vinger en de download vermeldt elke vorm bij de juiste nagel. Eerder bewaarde sets gebruiken de oorspronkelijke ovale vorm.
 
+### Nagellengte kiezen
+
+Onder **Nagelvorm** kies je **Kort**, **Medium**, **Lang** of **Extra lang**. Tik eerst op een vinger of kies **Alle** voor de zichtbare hand. Met **Op alle tien** naast **Nagellengte** geef je beide handen dezelfde lengte. De vorm, kleur en versiering van elke nagel blijven staan.
+
+De lengtes zijn verhoudingen tot het nagelbed. Een precieze maat in millimeters spreek je af met je stylist. Eerdere sets openen op **Medium**, de oorspronkelijke lengte voor elke vorm. De lengte blijft behouden bij een ander ontwerp of een set uit een foto. De download vermeldt de lengte per nagel. Bij een eigen foto kun je de pasvorm vooraf bijstellen met de schuif **Nagelbed**. Een lange eigen nagel kan bij een korter ontwerp nog zichtbaar zijn.
+
 ### Per nagel werken
 
 De studio opent met **Rozenhout**, een zachte lak met een takje duinbloemen op de ringvingers. Als je al bezig was, blijft jouw ontwerp staan. Via **Linkerhand** of **Rechterhand** boven het voorbeeld kun je met **Probeer de set Rozenhout** beide handen in die stijl bekijken. Je nagelvormen blijven behouden. Met de pijl terug krijg je je eigen ontwerp weer te zien.

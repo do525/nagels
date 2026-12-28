@@ -1,6 +1,6 @@
 import {designs,displayOrder,studioColors,studioSet,studioVariation,fingers,categories,hands,inCategory,initialSet,asNail,colorName} from './catalog.js';
 import {paintSample} from './polish.js';
-import {shapes,shapeFor} from './shapes.js';
+import {shapes,shapeFor,lengths,lengthFor} from './shapes.js';
 import {icon,hydrate} from './icons.js';
 import {initPreview} from './preview.js';
 import {initPhotoSets} from './photo-set.js';
@@ -68,8 +68,30 @@ $('#shape-all').onclick=()=>{
   edit(()=>state.set=state.set.map(hand=>hand.map(n=>({...n,shape:shape.id}))));
   toast(shape.name+' op alle tien nagels');
 };
+const lengthButtons=lengths.map(size=>{
+  const b=document.createElement('button');
+  b.dataset.length=size.id;
+  b.textContent=size.name;
+  b.onclick=()=>{
+    if(b.getAttribute('aria-pressed')!=='true')changeNails(n=>({...n,length:size.id}));
+  };
+  $('#lengths').append(b);
+  return b;
+});
+function showLengths(nail){
+  const current=lengthFor(nail);
+  const mixed=state.finger===-1&&state.set[state.side].some(n=>lengthFor(n)!==current);
+  $('#current-length').textContent=mixed?'Gemengd':current.name;
+  $('#length-all').disabled=mixed||state.set.every(hand=>hand.every(n=>lengthFor(n)===current));
+  lengthButtons.forEach(b=>b.setAttribute('aria-pressed',!mixed&&b.dataset.length===current.id));
+}
+$('#length-all').onclick=()=>{
+  const size=lengthFor(active());
+  edit(()=>state.set=state.set.map(hand=>hand.map(n=>({...n,length:size.id}))));
+  toast('Alle tien nagels op lengte ‘'+size.name+'’ gezet');
+};
 function choose(d){
-  changeNails(n=>n.custom?{...n,id:d.id}:asNail(d.id,d.hex,n.shape));
+  changeNails(n=>n.custom?{...n,id:d.id}:asNail(d.id,d.hex,n.shape,n.length));
 }
 function chooseSet(preset,all=bothHands){
   edit(()=>{
@@ -83,7 +105,7 @@ function applied(preset,all=true){
   return all?state.set.every(hand=>matchesHand(hand,preset)):matchesHand(state.set[state.side],preset);
 }
 function applyColor(s){
-  changeNails(n=>s.original?asNail(n.id,undefined,n.shape):({...n,hex:s.hex,name:s.name,ref:s.ref||'',custom:true}));
+  changeNails(n=>s.original?asNail(n.id,undefined,n.shape,n.length):({...n,hex:s.hex,name:s.name,ref:s.ref||'',custom:true}));
   dialog.close();
 }
 function refresh(){
@@ -108,6 +130,7 @@ function refresh(){
     }
   });
   showShapes(n);
+  showLengths(n);
   const colors=$('#quick');
   colors.replaceChildren();
   const mixed=different('hex');
@@ -130,7 +153,7 @@ $('#mirror').onclick=()=>{
 $('#repeat-nail').onclick=()=>{
   const nail=active();
   edit(()=>state.set=state.set.map(hand=>hand.map(()=>({...nail}))));
-  toast('Ontwerp, kleur en vorm toegepast op alle tien nagels');
+  toast('Ontwerp, kleur, vorm en lengte op alle tien nagels');
 };
 $('#shuffle').onclick=()=>{
   if(browsingSets){
@@ -165,7 +188,7 @@ function tile(d,inFavorites=false){
   }else{
     const cv=document.createElement('canvas');
     cv.width=200;cv.height=380;
-    const nail=selected?active():{...d,shape:active().shape};
+    const nail=selected?active():{...d,shape:active().shape,length:active().length};
     paintSample(cv,nail,state.side);
     sample.firstChild.append(cv);
     sample.onclick=()=>{choose(d);if(inFavorites)dialog.close()};

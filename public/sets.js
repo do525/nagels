@@ -1,4 +1,5 @@
 import {asNail,designs,swatches,inCategory} from './catalog.js';
+import {lengthFor} from './shapes.js';
 
 // Every row is in anatomical order, from pinky to thumb. Resolve motifs by
 // name and geometry so changing a catalog's display order does not change a set.
@@ -155,7 +156,7 @@ export function filterSets({colors=[],search='',category='Alles',finish=-1,liked
   });
 }
 export function fitSet(preset,hand){
-  return preset.nails.map((n,i)=>({...n,shape:hand?.[i].shape||'oval'}));
+  return preset.nails.map((n,i)=>({...n,shape:hand?.[i].shape||'oval',length:lengthFor(hand?.[i]).id}));
 }
 export function handsForSet(preset,current){
   return [fitSet(preset,current?.[0]),fitSet(preset,current?.[1])];

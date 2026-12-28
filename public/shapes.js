@@ -17,12 +17,24 @@ export const shapes=[
 const byId=new Map(shapes.map(s=>[s.id,s]));
 export const shapeFor=nail=>byId.get(nail?.shape)||byId.get('oval');
 
-// The studio model has long oval tips. Shorten flat tips there, without
-// uncovering a user's real nails in the photo and camera previews.
+// Lengths are relative to the nail bed. The default keeps older sets intact.
+// Tapered shapes need more room for their tip, even in the short version.
+export const lengths=[
+  {id:'short',name:'Kort',base:.78,tip:.54,trim:.3},
+  {id:'medium',name:'Medium',base:1,tip:1,trim:1},
+  {id:'long',name:'Lang',base:1.25,tip:.89,trim:.8},
+  {id:'xl',name:'Extra lang',base:1.52,tip:.75,trim:.55}
+];
+const lengthById=new Map(lengths.map(l=>[l.id,l]));
+export const lengthFor=nail=>lengthById.get(nail?.length)||lengthById.get('medium');
 const modelTrim={square:.13,squoval:.095};
+export function lengthScale(nail,onModel=false){
+  const shape=shapeFor(nail),size=lengthFor(nail);
+  return size.base+shape.extra*size.tip-(onModel?(modelTrim[shape.id]||0)*size.trim:0);
+}
 export function nailBounds(p,nail,onModel=false){
-  const shape=shapeFor(nail);
-  const delta=p.h*(shape.extra-(onModel?modelTrim[shape.id]||0:0));
+  // Move the centre by half the extension, leaving the cuticle fixed.
+  const delta=p.h*(lengthScale(nail,onModel)-1);
   if(!delta)return p;
   return {...p,x:p.x+Math.sin(p.a)*delta/2,y:p.y-Math.cos(p.a)*delta/2,h:p.h+delta};
 }
