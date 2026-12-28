@@ -8,6 +8,7 @@ const fingerprint=async value=>hex(new Uint8Array(await crypto.subtle.digest('SH
 const cookieName=env=>env.LOCAL?'nm_member':'__Host-nm_member';
 const cookie=(env,value,age)=>cookieName(env)+'='+value+'; Path=/; Max-Age='+age+'; HttpOnly; SameSite=Lax'+(env.LOCAL?'':'; Secure');
 const invalid=(status,message)=>{throw Object.assign(Error(message),{status})};
+const validPassword=value=>typeof value==='string'&&value.length>=12&&value.length<=72&&!bcrypt.truncates(value)&&!!value.trim();
 function reply(data,session){
   const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
   if(session)headers['Set-Cookie']=session;
@@ -45,18 +46,22 @@ export async function accountApi(req,env,url,member){
   if(req.method==='GET'&&!action)return reply({username:member?.username||null});
   if(req.method!=='POST'||origin!==url.origin)invalid(403,'Open je account in NailMuse.');
   const previous=await tokenFor(req.headers.get('cookie'),env);
-  if(action==='/logout'){
-    if(previous)await q('DELETE FROM app_sessions WHERE token=?',previous).run();
-    return reply({ok:true},cookie(env,'',0));
+  const signedOut=()=>reply({ok:true,signOutSite:!env.LOCAL&&!!req.headers.get('oai-authenticated-user-id')},cookie(env,'',0));
+  if(action==='/logout'||action==='/logout-all'){
+    if(action==='/logout-all'){
+      if(!member)invalid(401,'Log opnieuw in om alle apparaten af te melden.');
+      await q('DELETE FROM app_sessions WHERE member=?',member.id).run();
+    }else if(previous)await q('DELETE FROM app_sessions WHERE token=?',previous).run();
+    return signedOut();
   }
-  if(!['/register','/login','/recover','/delete'].includes(action))invalid(404,'Onbekende actie.');
-  const data=await input(req),removing=action==='/delete';
-  if(removing&&!member)invalid(401,'Log opnieuw in.');
-  const username=removing?member.username:typeof data.username==='string'?data.username.trim():'';
+  if(!['/register','/login','/recover','/delete','/password'].includes(action))invalid(404,'Onbekende actie.');
+  const data=await input(req),removing=action==='/delete',changing=action==='/password';
+  if((removing||changing)&&!member)invalid(401,'Log opnieuw in.');
+  const username=removing||changing?member.username:typeof data.username==='string'?data.username.trim():'';
   if(!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{2,23}$/.test(username))
     invalid(400,'Kies 3 tot 24 letters, cijfers, punten, streepjes of underscores. Begin met een letter of cijfer.');
   const password=data.password;
-  if(typeof password!=='string'||password.length<12||password.length>72||bcrypt.truncates(password)||!password.trim())
+  if(!validPassword(password))
     invalid(400,'Gebruik minstens 12 tekens en maximaal 72 bytes voor je wachtwoord.');
   await q('DELETE FROM app_limits WHERE expires<=?',now).run();
   const ip=req.headers.get('cf-connecting-ip');
@@ -64,24 +69,44 @@ export async function accountApi(req,env,url,member){
   await limit(db,'account:'+username.toLowerCase(),14,now);
   await limit(db,'total',500,now);
   const current=await q('SELECT * FROM app_users WHERE username=?',username).first();
+  if(changing){
+    if(!current||current.id!==member.id)invalid(401,'Log opnieuw in.');
+    const next=data.newPassword;
+    if(!validPassword(next))
+      invalid(400,'Gebruik minstens 12 tekens en maximaal 72 bytes voor je nieuwe wachtwoord.');
+    if(!await bcrypt.compare(password,current.password_hash))invalid(401,'Je huidige wachtwoord klopt niet.');
+    if(next===password)invalid(400,'Kies een ander wachtwoord dan je huidige wachtwoord.');
+    const hash=await bcrypt.hash(next,11);
+    // Both statements commit together. Do not change the password if this
+    // device was signed out while the password was being checked.
+    const result=await db.batch([
+      q('UPDATE app_users SET password_hash=? WHERE id=? AND password_hash=? AND EXISTS '+
+        '(SELECT 1 FROM app_sessions WHERE token=? AND member=? AND expires>?)',
+        hash,member.id,current.password_hash,previous,member.id,Date.now()),
+      q('DELETE FROM app_sessions WHERE member IN (SELECT id FROM app_users WHERE id=? AND password_hash=?)',member.id,hash)
+    ]);
+    if(!result[0].meta.changes)invalid(401,'Log opnieuw in.');
+    return signedOut();
+  }
   const recovery=secret(16),recoveryHash=await fingerprint(recovery);
   const token=secret(32),tokenHash=await fingerprint(token);
-  let id=current?.id,showRecovery=false;
+  let id=current?.id,showRecovery=false,expectedHash=current?.password_hash;
   if(action==='/register'){
     if(current)invalid(409,'Deze gebruikersnaam is al bezet. Probeer een andere of log in.');
     id=crypto.randomUUID();
-    const hash=await bcrypt.hash(password,11);
+    expectedHash=await bcrypt.hash(password,11);
     const result=await q('INSERT OR IGNORE INTO app_users(id,username,password_hash,recovery_hash,created) VALUES(?,?,?,?,?)',
-      id,username,hash,recoveryHash,now).run();
+      id,username,expectedHash,recoveryHash,now).run();
     if(!result.meta.changes)invalid(409,'Deze gebruikersnaam is al bezet.');
     showRecovery=true;
   }else if(action==='/recover'){
     const code=typeof data.code==='string'?data.code.replace(/[\s-]/g,'').toLowerCase():'';
     const oldHash=await fingerprint(code);
     if(!current||current.recovery_hash!==oldHash)invalid(400,'De gebruikersnaam of herstelcode klopt niet.');
+    expectedHash=await bcrypt.hash(password,11);
     const reset=await db.batch([
       q('DELETE FROM app_sessions WHERE member IN (SELECT id FROM app_users WHERE id=? AND recovery_hash=?)',id,oldHash),
-      q('UPDATE app_users SET password_hash=?,recovery_hash=? WHERE id=? AND recovery_hash=?',await bcrypt.hash(password,11),recoveryHash,id,oldHash)
+      q('UPDATE app_users SET password_hash=?,recovery_hash=? WHERE id=? AND recovery_hash=?',expectedHash,recoveryHash,id,oldHash)
     ]);
     if(!reset[1].meta.changes)invalid(400,'Deze herstelcode is al gebruikt.');
     showRecovery=true;
@@ -107,13 +132,14 @@ export async function accountApi(req,env,url,member){
       ]);
       if(!results.at(-1).meta.changes)invalid(409,'Account niet gevonden.');
       if(logo?.logo)await env.BUCKET.delete('logos/'+logo.logo+'.jpg');
-      return reply({ok:true},cookie(env,'',0));
+      return signedOut();
     }
   }
   if(previous)await q('DELETE FROM app_sessions WHERE token=?',previous).run();
   await q('DELETE FROM app_sessions WHERE expires<=?',now).run();
-  const result=await q('INSERT INTO app_sessions(token,member,expires) SELECT ?,id,? FROM app_users WHERE id=? AND recovery_hash=?',
-    tokenHash,now+duration*1000,id,showRecovery?recoveryHash:current.recovery_hash).run();
+  // A concurrent password change must also stop a pending login with the old password.
+  const result=await q('INSERT INTO app_sessions(token,member,expires) SELECT ?,id,? FROM app_users WHERE id=? AND password_hash=?',
+    tokenHash,now+duration*1000,id,expectedHash).run();
   if(!result.meta.changes)invalid(401,'Log opnieuw in.');
   return reply({username:current?.username||username,...(showRecovery?{recovery:recovery.match(/.{4}/g).join('-')}:{})},
     cookie(env,token,duration));

@@ -68,7 +68,14 @@ async function localBlog(req,res){
   const response=await worker.fetch(new Request(origin+req.url,{
     method,headers,...(method==='POST'?{body:req,duplex:'half'}:{})
   }),storage);
-  res.writeHead(response.status,Object.fromEntries(response.headers));
+  const outgoing=Object.fromEntries(response.headers);
+  // Never fall back to a previously signed-in local salon after switching
+  // to a NailMuse account or explicitly signing out.
+  if(session&&response.ok&&outgoing['set-cookie']?.startsWith('nm_member=')){
+    db.prepare('DELETE FROM sessions WHERE token=?').run(sessionToken(req));
+    outgoing['set-cookie']=[outgoing['set-cookie'],'nm_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0'];
+  }
+  res.writeHead(response.status,outgoing);
   res.end(Buffer.from(await response.arrayBuffer()));
 }
 

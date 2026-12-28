@@ -13,9 +13,11 @@ Iedereen met de openbare link kan ontwerpen passen. Camera en foto's in de studi
 1. Kies het persoonspictogram **Account → Account maken**. Kies een gebruikersnaam van 3 tot 24 tekens en een wachtwoord van minstens 12 tekens. Je hebt geen e-mailadres of ChatGPT-account nodig.
 2. Bewaar je gebruikersnaam en de eenmalig getoonde herstelcode op een veilige plek. Bij **Wachtwoord vergeten?** kun je daarmee je wachtwoord vervangen. Alle eerdere sessies worden dan afgemeld en je krijgt een nieuwe code. Zonder wachtwoord én herstelcode is herstel niet mogelijk.
 3. Je account geeft je toegang tot **Mijn berichten** en **Mijn salon**. Je kunt op een ander apparaat met dezelfde gegevens inloggen. Bewaarde ontwerpen en favorieten blijven in de browser waar je ze hebt opgeslagen.
-4. Via **Account → Account verwijderen** verwijder je na bevestiging met je wachtwoord je NailMuse-account en eventuele kleurenkaart. Verwijder eerst je blogberichten via **Mijn berichten**.
+4. Kies **Wachtwoord wijzigen** in je account, [Salonbeheer](https://do525.github.io/nagels/salon.html?beheer) of **Mijn afspraken**. Vul je huidige wachtwoord in en het nieuwe wachtwoord twee keer. Daarna moet je op elk apparaat opnieuw inloggen. Je herstelcode blijft geldig.
+5. Kies **Uitloggen** bovenaan in Salonbeheer of Mijn afspraken. Je kunt op dit apparaat uitloggen of met **Overal uitloggen** alle sessies van dit NailMuse-account beëindigen. Beide opties staan ook in **Account**. Sets en favorieten die in de browser staan, blijven daar na het uitloggen zichtbaar.
+6. Via **Account → Account verwijderen** verwijder je na bevestiging met je wachtwoord je NailMuse-account en eventuele kleurenkaart. Verwijder eerst je blogberichten via **Mijn berichten**.
 
-Heb je eerder via ChatGPT een salon of berichten gemaakt? Gebruik dan **Inloggen met ChatGPT** bij de blog of het salonbeheer om die terug te vinden. Een nieuw NailMuse-account staat daar los van.
+Heb je eerder via ChatGPT een salon of berichten gemaakt? Gebruik dan **Inloggen met ChatGPT** bij de blog of het salonbeheer om die terug te vinden. Een nieuw NailMuse-account staat daar los van. Bij een aanmelding via ChatGPT kun je op dit apparaat uitloggen bij de site. Je beheert je ChatGPT-wachtwoord en andere ChatGPT-sessies in ChatGPT zelf.
 
 De studio draait op GitHub Pages. **Voor salons** opent het beheer in een apart tabblad via Sites. De salonaccounts en kleuren blijven daar bewaard. **Link kopiëren** maakt een link naar de studio op GitHub Pages met de saloncode. Lokale accounts en kleuren staan alleen op je eigen computer. Wil je bestaande lokale kleuren ook online gebruiken, dan kun je ze invoeren of importeren.
 
@@ -143,7 +145,7 @@ De migratie `drizzle/0003_salon_studio.sql` bewaart de salonadministratie in D1.
 
 - Met `node --test tests/*.test.mjs` test je de catalogus, lokale registratie en login, accountisolatie, import van 5.000 kleuren en de publieke kleurenkaart in een tijdelijke database.
 - `node tests/browser.cjs` gebruikt Playwright en Chrome, apart nodig voor deze test. De test controleert de weergave, bediening, PNG-download, salonworkflow, fotoherkenning en een gesimuleerde camerastream. De test maakt schermafbeeldingen onder `tests/output`.
-- `node tests/members.cjs` test registratie, profiel, salon, uitloggen, wachtwoordherstel en verwijderen met Playwright en Chrome. De distributie van [bcryptjs](https://www.npmjs.com/package/bcryptjs/v/3.0.3) en de licentie staan in `cloud/bcryptjs.mjs`.
+- `node tests/members.cjs` test registratie, profiel, salon, uitloggen op meerdere apparaten en tabbladen, wachtwoordwijziging, herstel en verwijderen met Playwright en Chrome. De distributie van [bcryptjs](https://www.npmjs.com/package/bcryptjs/v/3.0.3) en de licentie staan in `cloud/bcryptjs.mjs`.
 - `node tests/blog.cjs` controleert de blog met aparte browsersessies in Playwright en Chrome, inclusief inloggen, accountisolatie en de overdracht van een gekozen set. De test simuleert het online inlogproces en publiceert geen berichten op de echte blog.
 - De [voorbeeldhand](public/assets/hand.png) is gemaakt met de ingebouwde imagegen-tool. De [beeldprompt](docs/beeld.md) is bijgevoegd.
 - De contouren zijn in de app getekend met de vormgidsen van [OPI](https://www.opi.com/blog/nail-care/how-to-find-the-best-nail-shape-for-your-hands) en [essie](https://www.essie.com/inspiration/nail-shapes) als referentie.

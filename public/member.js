@@ -3,7 +3,27 @@ import {icon} from './icons.js';
 
 const host='https://nailmuse-nagels.cleanbeech16384.chatgpt.site';
 const github=location.origin==='https://do525.github.io';
+const sessionKey='nm:session-change';
 let current=null;
+function notifyTabs(){
+  try{localStorage.setItem(sessionKey,crypto.randomUUID())}catch{}
+}
+function clearPrivateView(){
+  dialog.close();
+  dialog.replaceChildren();
+  if($('#planner'))$('#planner').replaceChildren();
+}
+// Only send a change signal. Never put credentials or account data in storage.
+if(!github){
+  window.addEventListener('storage',e=>{
+    if(e.key!==sessionKey)return;
+    clearPrivateView();
+    location.reload();
+  });
+  window.addEventListener('pageshow',e=>{
+    if(e.persisted){clearPrivateView();location.reload()}
+  });
+}
 function update(username){
   current=username||null;
   const link=$('#account-link');
@@ -21,12 +41,67 @@ async function api(action='',data){
   if(!r.ok)throw Error(body.error||'Inloggen is niet gelukt.');
   return body;
 }
-export async function logout(){
+function finishLogout(result,reason){
+  update(null);
+  clearPrivateView();
+  if(!result.signOutSite)notifyTabs();
   try{
-    await api('/logout',{});
-    update(null);
-    location.replace(location.pathname+'?blog=uit');
+    sessionStorage.removeItem('nm:blog-transfer');
+    sessionStorage.setItem('nm:signed-out',reason);
+    if(result.signOutSite)sessionStorage.setItem('nm:site-sign-out','1');
+  }catch{}
+  const back=reason==='device'&&!$('#planner')?'/?blog=uit':'/';
+  if(result.signOutSite){
+    const link=document.createElement('a');
+    link.target='_top';
+    link.href='/signout-with-chatgpt?return_to='+encodeURIComponent(back);
+    document.body.append(link);
+    link.click();
+  }else location.replace(back);
+}
+async function endSession(all){
+  try{
+    const result=await api(all?'/logout-all':'/logout',{});
+    finishLogout(result,all?'all':'device');
   }catch(e){if(dialog.open)warn(e.message);else toast(e.message)}
+}
+export const logout=()=>endSession(false);
+const logoutAll=()=>endSession(true);
+export function chooseLogout(username){
+  if(!username)return logout();
+  modal('Uitloggen','<div class="stack"><p>Je bent ingelogd als <strong>'+esc(username)+'</strong>. Waar wil je uitloggen?</p>'+
+    '<button class="pill primary" id="logout-here">Op dit apparaat uitloggen</button>'+
+    '<button class="pill outline" id="logout-all">Overal uitloggen</button>'+
+    '<p>Met overal uitloggen meld je dit NailMuse-account af op alle apparaten. Je opgeslagen sets en favorieten blijven in deze browser staan.</p>'+
+    '<button class="link" id="cancel-logout">Annuleren</button></div>');
+  $('#logout-here').onclick=logout;
+  $('#logout-all').onclick=logoutAll;
+  $('#cancel-logout').onclick=()=>dialog.close();
+}
+export function changePassword(username){
+  modal('Wachtwoord wijzigen','<form class="stack" id="password-form">'+
+    '<p>Voor <strong>'+esc(username)+'</strong>. Na het wijzigen log je op alle apparaten opnieuw in. Je herstelcode blijft geldig.</p>'+
+    '<input type="hidden" name="username" autocomplete="username" value="'+esc(username)+'">'+
+    '<label>Huidig wachtwoord<input name="password" type="password" required autocomplete="current-password"></label>'+
+    '<label>Nieuw wachtwoord<input name="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="72" required placeholder="Minimaal 12 tekens"></label>'+
+    '<label>Herhaal nieuw wachtwoord<input name="repeat" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label>'+
+    '<button type="submit" class="pill primary">Wachtwoord opslaan</button>'+
+    '<button type="button" class="link">Annuleren</button></form>');
+  const form=$('#password-form');
+  form.querySelector('.link').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>form.reset(),{once:true});
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    const {password,newPassword,repeat}=Object.fromEntries(new FormData(form));
+    if(newPassword!==repeat)return warn('De nieuwe wachtwoorden zijn niet gelijk.');
+    const submit=form.querySelector('.primary');
+    submit.disabled=true;
+    try{
+      const result=await api('/password',{password,newPassword});
+      finishLogout(result,'password');
+    }catch(error){if(form.isConnected&&dialog.open)warn(error.message);else toast(error.message)}
+    finally{submit.disabled=false}
+  };
 }
 function showCode(result,done){
   modal('Bewaar je herstelcode','<div class="stack"><p>Je bent ingelogd als <strong>'+esc(result.username)+'</strong>. Met deze code kun je een nieuw wachtwoord kiezen. Bewaar de code privé, bijvoorbeeld in je wachtwoordmanager.</p>'+
@@ -84,6 +159,7 @@ export function memberLogin({intro='',register=false,legacy='',done}){
           return;
         }
         update(session.username);
+        notifyTabs();
         if(result.recovery)showCode(result,done);
         else await done();
       }catch(error){if(form.isConnected)warn(error.message);else toast(error.message)}
@@ -99,7 +175,7 @@ function removeMember(){
   $('#remove-member .outline').onclick=profile;
   $('#remove-member').onsubmit=async e=>{
     e.preventDefault();
-    try{await api('/delete',{password:e.target.elements.password.value,confirm:true});location.replace(location.pathname)}
+    try{finishLogout(await api('/delete',{password:e.target.elements.password.value,confirm:true}),'deleted')}
     catch(error){warn(error.message)}
   };
 }
@@ -108,13 +184,33 @@ function profile(){
     '<a class="pill primary" href="./salon.html?afspraken">Mijn afspraken</a>'+
     '<button class="pill outline" id="open-my-posts">Mijn berichten</button>'+
     '<button class="pill outline" id="open-my-salon">Mijn salon</button>'+
-    '<div class="post-actions"><button class="link" id="member-logout">Uitloggen</button><button class="link" id="member-delete">Account verwijderen</button></div></div>');
+    '<button class="pill outline" id="member-password">Wachtwoord wijzigen</button>'+
+    '<div class="post-actions"><button class="link" id="member-logout">Uitloggen</button><button class="link" id="logout-all">Overal uitloggen</button></div>'+
+    '<button class="link" id="member-delete">Account verwijderen</button></div>');
   $('#open-my-posts').onclick=()=>{dialog.close();$('#my-posts').click()};
   $('#open-my-salon').onclick=()=>{dialog.close();$('#salons').click()};
   $('#member-logout').onclick=logout;
+  $('#logout-all').onclick=logoutAll;
+  $('#member-password').onclick=()=>changePassword(current);
   $('#member-delete').onclick=removeMember;
 }
 export function initMember(refreshSession){
+  const messages={device:'Je bent uitgelogd.',all:'Je bent op alle apparaten uitgelogd.',password:'Wachtwoord gewijzigd. Log opnieuw in met je nieuwe wachtwoord.',deleted:'Je account is verwijderd.'};
+  try{
+    const reason=sessionStorage.getItem('nm:signed-out');
+    sessionStorage.removeItem('nm:signed-out');
+    if(Object.hasOwn(messages,reason))toast(messages[reason]);
+    if(sessionStorage.getItem('nm:site-sign-out')){
+      sessionStorage.removeItem('nm:site-sign-out');
+      notifyTabs();
+    }
+  }catch{}
+  if(!github)document.addEventListener('visibilitychange',async()=>{
+    if(document.hidden||!current)return;
+    try{
+      if((await api()).username!==current){clearPrivateView();location.reload()}
+    }catch{/* Check again when this tab becomes visible. */}
+  });
   async function open(register){
     if(github)return location.assign(host+'/?account='+(register?'nieuw':'inloggen'));
     try{

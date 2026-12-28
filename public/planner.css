@@ -4,6 +4,10 @@
 .plan-head,.plan-row,.plan-tools,.plan-line,.salon-hero,.days,.pair,.adjusters{display:flex;align-items:center;gap:16px}
 .plan-head{height:80px}
 .plan-head .brand{margin-right:auto;gap:1px}
+#plan-session{display:flex;align-items:center;gap:16px;border-left:1px solid var(--line);padding-left:20px}
+#plan-username{font-weight:600;color:var(--muted);max-width:140px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#plan-username:empty{display:none}
+@media(max-width:980px){#plan-username{display:none}}
 .brand em{color:var(--wine)}
 #planner{padding:42px 0 84px}
 .plan-row{justify-content:space-between;flex-wrap:wrap;margin-bottom:26px}
@@ -87,6 +91,9 @@ div.salon-logo{font:500 clamp(42px,6vw,80px)/1 var(--serif);background:var(--bra
   .plan-cols{grid-template-columns:minmax(0,1fr)}
   .plan-head{height:66px}
   .plan-head .brand{font-size:29px}
+  .plan-head:has(#plan-session:not([hidden])){flex-wrap:wrap;height:auto;row-gap:10px;padding-block:12px}
+  #plan-session{flex-basis:100%;border-left:0;border-top:1px solid var(--line);padding:10px 0 0}
+  #plan-logout{margin-left:auto}
   #planner{padding-top:26px}
   .plan-row{margin-bottom:20px}
   .salon-hero{gap:18px}

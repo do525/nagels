@@ -65,6 +65,53 @@ test('Zelfstandig NailMuse-account, herstel, sessies en salon zonder ChatGPT',as
   assert.equal((await send('blog/session',undefined,c.cookie)).body.signedIn,false);
   assert.equal((await send(login,reset)).status,401);
 });
+test('Uitloggen per apparaat, alle sessies en wachtwoord wijzigen zonder de herstelcode te verliezen',async()=>{
+  const DB=localDB(),base='https://test.invalid';
+  async function send(action,cookie='',data,headers={}){
+    const r=await worker.fetch(new Request(base+'/api/account'+action,{
+      method:data?'POST':'GET',headers:{'content-type':'application/json',origin:base,cookie,...headers},
+      body:JSON.stringify(data)
+    }),{DB});
+    return {status:r.status,body:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0],header:r.headers.get('set-cookie')};
+  }
+  const credentials={username:'Mara',password:'only-a-test-first'};
+  const change={password:credentials.password,newPassword:'only-a-test-next'};
+  const first=await send('/register','',credentials);
+  const other=await send('/register','',{...credentials,username:'AndereKlant'});
+  const login=async()=> (await send('/login','',credentials)).cookie;
+  const active=async cookie=>(await send('',cookie)).body.username;
+  const second=await login();
+  assert.equal((await send('/logout-all','',{})).status,401);
+  assert.equal((await send('/logout-all',first.cookie,{},{origin:'https://other.invalid'})).status,403);
+  const one=await send('/logout',second,{},{'oai-authenticated-user-id':'existing-site-login'});
+  assert.equal(one.body.signOutSite,true);
+  assert.equal(await active(second),null);
+  assert.equal(await active(first.cookie),'Mara');
+  const another=await login();
+  const all=await send('/logout-all',first.cookie,{username:'AndereKlant'});
+  assert.match(all.header,/Max-Age=0/);
+  assert.equal(all.body.signOutSite,false);
+  assert.equal(await active(first.cookie),null);
+  assert.equal(await active(another),null);
+  assert.equal(await active(other.cookie),'AndereKlant');
+  assert.equal((await send('/password',another,change)).status,401);
+  const a=await login(),b=await login();
+  assert.equal((await send('/password',a,change,{origin:'https://other.invalid'})).status,403);
+  assert.equal((await send('/password',a,{...change,password:'wrong-password'})).status,401);
+  for(const newPassword of ['kort','ü'.repeat(37),credentials.password]){
+    assert.equal((await send('/password',a,{...change,newPassword})).status,400);
+  }
+  assert.equal(await active(b),'Mara');
+  const done=await send('/password',a,{...change,username:'AndereKlant'});
+  assert.match(done.header,/Max-Age=0/);
+  assert.equal(await active(a),null);
+  assert.equal(await active(b),null);
+  assert.equal(await active(other.cookie),'AndereKlant');
+  assert.equal((await send('/login','',credentials)).status,401);
+  assert.equal((await send('/login','',{...credentials,password:change.newPassword})).status,200);
+  assert.equal((await send('/recover','',{...credentials,code:first.body.recovery})).status,200);
+});
+
 test('Online salonbeheer, gasttoegang en scheiding van accounts', async()=>{
   const DB=localDB();
   async function send(user,path,method='GET',data,origin='https://test.invalid'){

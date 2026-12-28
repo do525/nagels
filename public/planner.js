@@ -1,6 +1,6 @@
 import {$,esc,dialog,modal,toast,warn,read,save} from './ui.js';
 import {icon} from './icons.js';
-import {memberLogin} from './member.js';
+import {memberLogin,chooseLogout,changePassword} from './member.js';
 import {pages,studio,hosted,decodeSet} from './blog-account.js';
 import {hands,designs,fingers} from './catalog.js';
 import {shapeFor,lengthFor} from './shapes.js';
@@ -51,12 +51,36 @@ async function request(path,data){
   if(!res.ok)throw Object.assign(Error(result.error||'Controleer je invoer.'),{status:res.status});
   return result;
 }
-async function protect(fn){
+async function showSession(){
   session=await request('/api/blog/session');
+  $('#plan-session').hidden=!session.signedIn;
+  $('#plan-username').textContent=session.username||'';
+  $('#plan-password').hidden=!session.username;
+  $('#plan-password').onclick=()=>changePassword(session.username);
+  $('#plan-logout').onclick=()=>chooseLogout(session.username);
+}
+async function checkSession(){
+  if(document.hidden||!session?.signedIn)return;
+  try{
+    const active=await request('/api/blog/session');
+    if(!active.signedIn||active.username!==session.username){
+      dialog.close();
+      main.replaceChildren();
+      location.reload();
+    }
+  }catch{/* Retry when the connection is back. */}
+}
+document.addEventListener('visibilitychange',checkSession);
+window.addEventListener('online',checkSession);
+if(!pages)setInterval(checkSession,45000);
+async function protect(fn){
+  await showSession();
   if(session.signedIn)return fn();
   const back=encodeURIComponent(location.pathname+location.search);
   const legacy=session.hosted&&!design?`<a class="link" target="_top" href="/signin-with-chatgpt?return_to=${back}">Inloggen met ChatGPT</a>`:'';
-  memberLogin({intro:'Log in of maak een account om een afspraak te boeken en je ontwerpen privé te delen.',legacy,done:async()=>{
+  const intro=admin?'Log in met de gebruikersnaam en het wachtwoord van de saloneigenaar.':
+    agenda?'Log in om je afspraken en gedeelde ontwerpen te bekijken.':'Log in of maak een account om een afspraak te boeken en je ontwerpen privé te delen.';
+  memberLogin({intro,legacy,done:async()=>{
     dialog.close();
     try{await protect(fn)}catch(err){problem(err)}
   }});
@@ -434,7 +458,10 @@ function renderAdmin(){
 }
 async function init(){
   if((admin||agenda)&&pages){location.replace(linkTo(admin?'beheer':'afspraken'));return}
-  if(!admin&&!agenda)return publicPage();
+  if(!admin&&!agenda){
+    if(!pages&&!query.has('actie'))showSession().catch(()=>{});
+    return publicPage();
+  }
   const key=location.hash.slice(1);
   if(Object.hasOwn(sections,key))tab=key;
   main.innerHTML=heading('NailMuse',admin?'Salonbeheer':'Mijn afspraken')+blank('Log in om je gegevens te bekijken.')+btn('plan-login','Inloggen','primary');

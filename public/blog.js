@@ -102,13 +102,9 @@ export function initBlog(state,sets,apply,onOpen,refreshSession){
     $('#blog-logout').hidden=!signedIn;
   }
   if(location.origin===hosted)$('#blog-studio').hidden=false;
-  if(!pages)$('#blog-logout').onclick=async event=>{
+  if(!pages)$('#blog-logout').onclick=event=>{
     event.preventDefault();
-    const session=await request('/session');
-    if(session.username)return logout();
-    if(session.hosted)return location.assign($('#blog-logout').href);
-    const r=await fetch('/api/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
-    if(r.ok)location.replace(location.pathname+'?blog=uit');
+    return logout();
   };
   async function account(action,entry){
     const chosen=entry?design(entry):null;

@@ -82,7 +82,7 @@ export function initSalon(active,applyColor){
       return;
     }
     modal('Salon aanmaken','<form class="stack"><label>Salonnaam<input name="name" required maxlength="70" autocomplete="organization"></label><p>Iedereen met je saloncode of link kan de salonnaam en de kleurenkaart bekijken.</p><button class="pill primary" type="submit">Salon aanmaken</button><a class="link" href="/signout-with-chatgpt?return_to=%2F" target="_top">Uitloggen</a></form>');
-    if(member)$('dialog a.link').onclick=e=>{e.preventDefault();logout()};
+    $('dialog a.link').onclick=e=>{e.preventDefault();logout()};
     handle($('dialog form'),async data=>{
       setAccount(await api('register','POST',data));manager();
     });
@@ -116,11 +116,7 @@ export function initSalon(active,applyColor){
       try{await navigator.clipboard.writeText(url);$('#copy').textContent='Gekopieerd'}
       catch{const input=document.createElement('input');input.value=url;$('.palette-info').append(input);input.select()}
     };
-    if(member)$('#logout').onclick=logout;
-    else if(hosted)$('#logout').outerHTML='<a class="link" href="/signout-with-chatgpt?return_to=%2F" target="_top">Uitloggen</a>';
-    else $('#logout').onclick=async()=>{
-      try{await api('logout','POST',{});setAccount(null);dialog.close();toast('Uitgelogd')}catch(e){warn(e.message)}
-    };
+    $('#logout').onclick=logout;
     $('#use').onclick=()=>{chosen=account;save('salon',chosen.code);colors('salon')};
     $('#add-color').onclick=()=>colorForm();$('#import').onclick=bulk;
     const list=$('#inventory');
