@@ -50,6 +50,7 @@
             <div class="panel" id="hands" hidden>
               <button data-hand="0">Linkerhand</button>
               <button data-hand="1">Rechterhand</button>
+              <button id="select-hand"><i data-i="hand" data-size="16"></i>Alle vijf selecteren</button>
               <button id="mirror"><i data-i="copy" data-size="16"></i>Kopieer naar andere hand</button>
               <button id="repeat-nail"><i data-i="hand" data-size="16"></i>Deze nagel op alle tien</button>
               <button id="studio-set"><i data-i="polish" data-size="16"></i>Probeer de set Rozenhout</button>
@@ -90,25 +91,29 @@
         <h1>Ontwerp je <em>set</em></h1>
         <button id="save" class="pill primary"><i data-i="bookmark" data-size="18"></i>Set opslaan</button>
       </div>
-      <div class="fingers" id="fingers" aria-label="Kies een vinger"></div>
-      <div class="row shape-heading">
-        <h2 id="shape-title">Nagelvorm</h2>
-        <span id="current-shape" aria-live="polite"></span>
-        <button id="shape-all" class="link" title="Alleen deze vorm op alle tien nagels toepassen"><i data-i="copy" data-size="15"></i>Op alle tien</button>
+      <div class="customize" aria-label="Nagel aanpassen" role="group">
+        <button id="pick-shape" aria-controls="shape-panel" aria-expanded="false" disabled>
+          <strong>Vorm</strong><span id="current-shape"></span><i data-i="down" data-size="15"></i>
+        </button>
+        <button id="pick-length" aria-controls="length-panel" aria-expanded="false" disabled>
+          <strong>Lengte</strong><span id="current-length"></span><i data-i="down" data-size="15"></i>
+        </button>
+        <button id="pick-color" aria-controls="color-panel" aria-expanded="false" disabled>
+          <strong>Kleur</strong><span id="current-color"></span><i data-i="down" data-size="15"></i>
+        </button>
       </div>
-      <div id="shapes" role="group" aria-labelledby="shape-title"></div>
-      <div class="row shape-heading">
-        <h2 id="length-title">Nagellengte</h2>
-        <span id="current-length" aria-live="polite"></span>
-        <button id="length-all" class="link" aria-label="Deze lengte op alle tien nagels" title="Alleen de lengte op alle tien nagels toepassen"><i data-i="copy" data-size="15"></i>Op alle tien</button>
+      <div class="choices" id="shape-panel" hidden>
+        <div id="shapes" role="group" aria-label="Nagelvorm"></div>
+        <button id="shape-all" class="link"><i data-i="copy" data-size="15"></i>Vorm op alle tien</button>
       </div>
-      <div id="lengths" role="group" aria-labelledby="length-title"></div>
-      <div class="row colors-heading">
-        <h2>Kleur</h2>
-        <span id="current-color"></span>
+      <div class="choices" id="length-panel" hidden>
+        <div id="lengths" role="group" aria-label="Nagellengte"></div>
+        <button id="length-all" class="link"><i data-i="copy" data-size="15"></i>Lengte op alle tien</button>
+      </div>
+      <div class="choices" id="color-panel" hidden>
+        <div class="swatches" id="quick"></div>
         <button id="all-colors" class="link">Alle kleuren<i data-i="next" data-size="16"></i></button>
       </div>
-      <div class="swatches" id="quick"></div>
       <div class="row library">
         <div class="library-choices" role="group" aria-label="Kies je collectie">
           <button id="singles" aria-pressed="true" aria-controls="designs">Ontwerpen <span id="total"></span></button>
@@ -117,6 +122,7 @@
         <div class="grow"></div>
         <button class="circle" id="find" aria-label="Ontwerpen zoeken" title="Zoeken"><i data-i="search" data-size="20"></i></button>
         <button class="circle" id="filter" aria-label="Ontwerpen filteren" title="Filteren"><i data-i="sliders" data-size="20"></i></button>
+        <button class="circle" id="overview" aria-label="Groot overzicht" aria-haspopup="dialog" title="Bekijk 60 tegelijk"><i data-i="expand" data-size="18"></i></button>
       </div>
       <div id="set-scope" class="row" hidden>
         <span>Toepassen op</span>
@@ -134,8 +140,10 @@
           <button class="next" id="next" aria-label="Meer categorieën"><i data-i="next" data-size="18"></i></button>
         </div>
       </div>
-      <div class="grid" id="designs"></div>
-      <div class="row pager" id="pages"></div>
+      <div id="catalog">
+        <div class="grid" id="designs"></div>
+        <div class="row pager" id="pages"></div>
+      </div>
     </section>
   </main>
   <main class="wrap" id="nail-blog" hidden>
@@ -165,6 +173,11 @@
     <div id="quick-fingers"></div>
   </div>
   <dialog id="dialog" aria-labelledby="modal-title"></dialog>
+  <dialog id="gallery" aria-labelledby="gallery-title">
+    <div class="row"><h2 class="grow" id="gallery-title"></h2>
+      <button class="pill outline" id="close-gallery">Terug naar de hand</button>
+    </div>
+  </dialog>
   <div id="toast" role="status" hidden></div>
 </body>
 </html>

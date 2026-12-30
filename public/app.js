@@ -20,15 +20,49 @@ const sets=read('sets',[]);
 const history=[],future=[];
 const defaultFilter=()=>({category:'Alles',finish:-1,search:'',page:0,liked:false,colors:[]});
 const filter=defaultFilter();
-const perPage=16;
+const perPage=60;
+const optionButtons=[...document.querySelectorAll('.customize button')];
+function openOptions(button){
+  for(const item of optionButtons){
+    const show=item===button;
+    item.setAttribute('aria-expanded',show);
+    document.getElementById(item.getAttribute('aria-controls')).hidden=!show;
+  }
+}
+for(const item of optionButtons){
+  item.onclick=()=>openOptions(item.getAttribute('aria-expanded')==='true'?null:item);
+  item.disabled=false;
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!document.querySelector('dialog[open]')){
+    const open=optionButtons.find(item=>item.getAttribute('aria-expanded')==='true');
+    if(open){openOptions(null);open.focus()}
+  }
+});
+const gallery=$('#gallery'),catalog=$('#catalog');
+$('#overview').onclick=()=>{
+  $('#gallery-title').textContent=browsingSets?'Complete sets':'Ontwerpen';
+  gallery.append(catalog);
+  gallery.showModal();
+};
+function closeGallery(){
+  if(!gallery.open)return;
+  gallery.close();
+  $('.editor').append(catalog);
+}
+$('#close-gallery').onclick=closeGallery;
+gallery.oncancel=e=>{e.preventDefault();closeGallery()};
+function tryOn(){
+  if(gallery.open){
+    closeGallery();
+    window.scrollTo(0,0);
+  }
+}
 const active=()=>state.set[state.side][state.finger===-1?2:state.finger];
 const different=key=>state.finger===-1&&state.set[state.side].some(n=>n[key]!==active()[key]);
 const photoSuggestion=initPhotoSets(state,chooseSet,thumb);
 const preview=initPreview(state,select,toast,refresh,photoSuggestion);
 const salon=initSalon(active,applyColor);
-const fingerButtons=Array.from({length:6},()=>{
-  const b=document.createElement('button');$('#fingers').append(b);return b;
-});
 function select(i){
   state.finger=i;refresh();
 }
@@ -117,25 +151,24 @@ function refresh(){
   $('#one').textContent=hands[state.side];
   const mini=$('#quick-fingers');
   mini.replaceChildren();
-  fingerButtons.forEach((b,index)=>{
-    const i=index===0?-1:state.side?5-index:index-1;
-    b.innerHTML=i===-1?icon('hand',16)+'Alle':fingers[i];
-    b.classList.toggle('active',state.finger===i);b.setAttribute('aria-pressed',state.finger===i);
-    b.onclick=()=>select(i);
-    if(i>=0){
-      const btn=document.createElement('button'),tip=document.createElement('canvas');
-      tip.width=80;tip.height=152;
-      paintSample(tip,state.set[state.side][i],state.side);
-      btn.append(tip,document.createTextNode(fingers[i]));
-      btn.classList.toggle('active',state.finger===i||state.finger===-1);btn.onclick=b.onclick;
-      mini.append(btn);
-    }
+  fingers.forEach((_,index)=>{
+    const i=state.side?fingers.length-1-index:index;
+    const btn=document.createElement('button'),tip=document.createElement('canvas');
+    tip.width=80;tip.height=152;
+    paintSample(tip,state.set[state.side][i],state.side);
+    btn.append(tip,document.createTextNode(fingers[i]));
+    const selected=state.finger===i||state.finger===-1;
+    btn.classList.toggle('active',selected);
+    btn.setAttribute('aria-pressed',selected);
+    btn.onclick=()=>select(i);
+    mini.append(btn);
   });
   showShapes(n);
   showLengths(n);
   const colors=$('#quick');
   colors.replaceChildren();
   const mixed=different('hex');
+  $('#pick-color').style.setProperty('--swatch',mixed?'linear-gradient(125deg,#dfbaa4,#be3857,#994154)':n.hex);
   $('#current-color').textContent=mixed?'Meerdere kleuren':n.name||colorName(n.hex);
   studioColors.forEach(s=>colors.append(swatch(s,!mixed&&s.hex===n.hex,applyColor)));
   const rainbow=document.createElement('button');
@@ -183,18 +216,19 @@ function tile(d,inFavorites=false){
     number.textContent='#'+d.number;
     sample.lastChild.append(number);
     const nails=fitSet(d,state.set[state.side]);
-    sample.firstChild.append(thumb(nails,false,state.side));
-    sample.onclick=()=>chooseSet(d,inFavorites||bothHands);
+    sample.firstChild.append(thumb(nails,false,state.side,inFavorites?100:60));
+    sample.onclick=()=>{chooseSet(d,inFavorites||bothHands);tryOn()};
     sample.title=d.name+' · '+(inFavorites||bothHands?'Beide handen':hands[state.side]);
     if(selected)sample.firstChild.insertAdjacentHTML('beforeend','<b>'+icon('check',15)+'</b>');
   }else{
     const cv=document.createElement('canvas');
-    cv.width=200;cv.height=380;
+    cv.width=100;cv.height=190;
     const nail=selected?active():{...d,shape:active().shape,length:active().length};
     paintSample(cv,nail,state.side);
     sample.firstChild.append(cv);
-    sample.onclick=()=>{choose(d);if(inFavorites)dialog.close()};
+    sample.onclick=()=>{choose(d);if(inFavorites)dialog.close();tryOn()};
   }
+  sample.ariaLabel=sample.title;
   const likes=full?likedSets:favorites,key=full?d.name:d.id;
   function mark(){
     const on=likes.has(key);
@@ -215,6 +249,7 @@ function resetFilter(){
   $('#query').value='';$('#query-row').hidden=true;$('#categories').scrollLeft=0;renderGrid();
 }
 function collection(full){
+  openOptions(null);
   browsingSets=full;
   $('#set-scope').hidden=!full;
   $('#set-color').hidden=!full;
@@ -285,7 +320,11 @@ function renderGrid(){
   for(let i=0;i<count;i++)jump.add(new Option(i+1,i+1,false,i===filter.page));
   jump.onchange=()=>go(jump.selectedIndex-filter.page);
   pages.firstChild.disabled=filter.page===0;pages.lastChild.disabled=filter.page+1>=count;
-  function go(by){filter.page+=by;renderGrid();$('.library').scrollIntoView({block:'start'})}
+  function go(by){
+    filter.page+=by;renderGrid();
+    if(!gallery.open&&$('.library').getBoundingClientRect().top<0)
+      $('.library').scrollIntoView({block:'start'});
+  }
   pages.firstChild.onclick=()=>go(-1);pages.lastChild.onclick=()=>go(1);
 }
 $('#find').onclick=()=>{
@@ -345,11 +384,11 @@ function openFavorites(){
 }
 $('#favorites').onclick=openFavorites;
 $('#studio').onclick=()=>{collection(false);window.scrollTo({top:0,behavior:'smooth'})};
-function thumb(nails,mini=false,side=0){
+function thumb(nails,mini=false,side=0,width=160){
   const div=document.createElement('span');div.className='set-preview'+(mini?' mini':'');
   const order=side?[...nails].reverse():nails;
   order.forEach(nail=>{
-    const cv=document.createElement('canvas');cv.width=160;cv.height=304;paintSample(cv,nail,side);div.append(cv);
+    const cv=document.createElement('canvas');cv.width=width;cv.height=width*1.9;paintSample(cv,nail,side);div.append(cv);
   });
   return div;
 }

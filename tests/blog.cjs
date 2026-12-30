@@ -40,7 +40,7 @@ async function publish(count){
   await page.waitForSelector('#post-feed article:nth-child('+count+')');
   return (await response.json()).id;
 }
-await click('[data-shape=almond]');
+await click('#pick-shape');await click('[data-shape=almond]');
 await click('#save');
 await page.fill('[name=title]','Privénaam');
 await click('dialog .primary');
@@ -162,7 +162,7 @@ await guest.route('**/*',async route=>{
   return route.fulfill({response});
 });
 await guest.goto(github);
-await guest.click('[data-shape=almond]');
+await guest.click('#pick-shape');await guest.click('[data-shape=almond]');
 await guest.click('#save');
 await guest.fill('[name=title]','Privénaam');
 await guest.click('dialog .primary');

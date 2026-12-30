@@ -152,7 +152,10 @@ function contour(src,b,tip,a,w){
       }
     }
   }
-  const top=tips.length>=6?median(tips):26;
+  // A patterned background is a poor reference. Only trust an edge shared
+  // by a majority of samples across the tip.
+  const y0=median(tips);
+  const top=tips.filter(y=>Math.abs(y-y0)<7).length>=6?y0:30;
   const centers=[];
   for(let y=top+13;y<=top+39;y+=2){
     let left,right;
@@ -160,7 +163,8 @@ function contour(src,b,tip,a,w){
     for(let x=100;x>=70;x--)if(contrast(x,y,2,0)>38){right=x-1;break}
     if(right-left>=32&&right-left<=68)centers.push((left+right)/2-60);
   }
-  const mid=centers.length>=4?median(centers):0;
+  const x0=median(centers);
+  const mid=centers.filter(x=>Math.abs(x-x0)<5).length>=4?x0:0;
   return {offset:mid/scale,end:(top-48)/scale};
 }
 function fromLandmarks(points,src){
@@ -170,7 +174,8 @@ function fromLandmarks(points,src){
   const palm=dist(spot(5),spot(17));
   return [20,16,12,8,4].map((id,i)=>{
     const tip=spot(id),joint=spot(id-1);
-    const a=Math.atan2(tip.x-joint.x,joint.y-tip.y);
+    const base=spot(id-2);
+    const a=Math.atan2(tip.x-joint.x+.23*(joint.x-base.x),joint.y-tip.y+.23*(base.y-joint.y));
     const w=palm*[.134,.163,.18,.164,.18][i];
     const {offset,end}=contour(src,b,tip,a,w);
     const h=Math.min(w*2.15,Math.max(w*1.4,dist(tip,joint)*(i===4?.51:.63)-end*.78));
@@ -178,16 +183,56 @@ function fromLandmarks(points,src){
     return {x:tip.x-Math.sin(a)*along+Math.cos(a)*offset,y:tip.y+Math.cos(a)*along+Math.sin(a)*offset,w,h,a};
   });
 }
+// Blend small landmark variations much more than real hand movement.
+// Interpolate rotation along the shortest arc when the fingers point down.
+function stabilize(next,previous){
+  return next.map((p,i)=>{
+    const old=previous[i];
+    if(!old)return p;
+    const movement=Math.hypot(p.x-old.x,p.y-old.y)/Math.max(old.w,1);
+    const turn=Math.atan2(Math.sin(p.a-old.a),Math.cos(p.a-old.a));
+    if(movement>1.3||Math.abs(turn)>1.1)return p;
+    const follow=Math.min(1,.24+movement*1.65);
+    const size=Math.min(.85,.2+Math.abs(p.w-old.w)/old.w*2);
+    return {x:old.x+(p.x-old.x)*follow,y:old.y+(p.y-old.y)*follow,
+      w:old.w+(p.w-old.w)*size,h:old.h+(p.h-old.h)*size,
+      a:old.a+turn*Math.min(1,follow+Math.abs(turn))};
+  });
+}
+async function createTracker(mode){
+  const {FilesetResolver,HandLandmarker}=await import('./assets/vision_bundle.mjs');
+  const runtime=await FilesetResolver.forVisionTasks(new URL('./assets/wasm',import.meta.url).href);
+  return HandLandmarker.createFromOptions(runtime,{
+    baseOptions:{modelAssetPath:new URL('./assets/hand_landmarker.task',import.meta.url).href,delegate:'CPU'},
+    runningMode:mode,numHands:1,minHandDetectionConfidence:mode==='VIDEO'?.34:.42,
+    minHandPresenceConfidence:.4,minTrackingConfidence:.45
+  });
+}
 let loading;
 function landmarker(){
-  if(!loading)loading=import('./assets/vision_bundle.mjs').then(async({FilesetResolver,HandLandmarker})=>{
-    const runtime=await FilesetResolver.forVisionTasks(new URL('./assets/wasm',import.meta.url).href);
-    return HandLandmarker.createFromOptions(runtime,{
-      baseOptions:{modelAssetPath:new URL('./assets/hand_landmarker.task',import.meta.url).href,delegate:'CPU'},
-      runningMode:'IMAGE',numHands:1,minHandDetectionConfidence:.42,minHandPresenceConfidence:.4
-    });
-  }).catch(e=>{loading=null;throw e});
+  if(!loading)loading=createTracker('IMAGE').catch(e=>{loading=null;throw e});
   return loading;
+}
+function cameraInput(){
+  const buffer=document.createElement('canvas'),size=640;
+  buffer.width=buffer.height=size;
+  const ctx=buffer.getContext('2d',{alpha:false});
+  let padding=0,misses=0;
+  return (tracker,frame,time)=>{
+    // Keep a consistent field of view while tracking. When detection fails,
+    // retry with a margin so closely cropped hands can still be located.
+    const scale=(size-padding*2)/Math.max(frame.width,frame.height);
+    const w=frame.width*scale,h=frame.height*scale,x=(size-w)/2,y=(size-h)/2;
+    ctx.fillStyle='#ccc';ctx.fillRect(0,0,size,size);
+    ctx.drawImage(frame,x,y,w,h);
+    const points=tracker.detectForVideo(buffer,time).landmarks[0];
+    if(!points){
+      if(++misses%4===0)padding=padding?0:54;
+      return null;
+    }
+    misses=0;
+    return points.map(p=>({x:(p.x*size-x)/w,y:(p.y*size-y)/h}));
+  };
 }
 export async function readPhoto(file){
   const bitmap=await createImageBitmap(file);
@@ -224,10 +269,11 @@ export async function locateNails(img){
 }
 export function initPreview(state,select,notify,refresh,onPhoto){
   let mode='model',places=[],photo=null,media=null,serial=0,frameId,facing='environment',drag=null;
+  let liveTracker=null,liveFrame=null;
   const targets=$('#targets'), tools=$('#image-tools'),controls=$('#adjust');
-  const mini=$('#small-preview');
+  const mini=$('#small-preview'),heading=$('#workspace .heading');
   function showMini(){
-    return window.innerWidth<=820&&$('#fingers').getBoundingClientRect().bottom<0&&!$('#stage').classList.contains('big');
+    return window.innerWidth<=820&&heading.getBoundingClientRect().bottom<0&&!$('#stage').classList.contains('big');
   }
   function updateMini(){
     const show=showMini();
@@ -278,7 +324,7 @@ export function initPreview(state,select,notify,refresh,onPhoto){
         info(handStatus==='error'?'De hand kon niet laden. Tik op Model om het opnieuw te proberen.':'Voorbeeldhand laden…');
       }
     }else{
-      const src=mode==='camera'?video:photo;
+      const src=mode==='camera'?liveFrame:photo;
       c.fillStyle='#f8dce2';c.fillRect(0,0,W,H);
       if(src&&(src.width||src.videoWidth)){
         const rect=fit(src);
@@ -301,7 +347,7 @@ export function initPreview(state,select,notify,refresh,onPhoto){
       if(b.ariaLabel!==label)b.ariaLabel=label;
       b.classList.toggle('long-tip',onModel&&lengthFor(nail).id==='xl');
       b.classList.toggle('mirrored',!!state.side);
-      const marked=state.finger===i;
+      const marked=state.finger===i||state.finger===-1;
       b.classList.toggle('movable',mode==='photo');
       b.classList.toggle('selected',marked);
       b.setAttribute('aria-pressed',marked);
@@ -331,6 +377,7 @@ export function initPreview(state,select,notify,refresh,onPhoto){
     $('#choose-hand span').textContent=hands[state.side];
     $('#choose-hand .short-hand').textContent=state.side?'Rechts':'Links';
     $('#choose-hand').ariaLabel=hands[state.side];
+    $('#select-hand').classList.toggle('active',state.finger===-1);
     document.querySelectorAll('[data-hand]').forEach(b=>b.classList.toggle('active',Number(b.dataset.hand)===state.side));
     document.querySelectorAll('.tone').forEach((b,i)=>{b.classList.toggle('selected',state.skin===i);b.setAttribute('aria-pressed',state.skin===i)});
     document.querySelectorAll('[data-mode]').forEach(b=>{b.classList.toggle('active',b.dataset.mode===mode);b.setAttribute('aria-pressed',b.dataset.mode===mode)});
@@ -352,6 +399,7 @@ export function initPreview(state,select,notify,refresh,onPhoto){
   }
   function stop(){
     ++serial;cancelAnimationFrame(frameId);
+    liveTracker?.close();liveTracker=null;liveFrame=null;
     media?.getTracks().forEach(t=>t.stop());media=null;video.srcObject=null;info('');
     onPhoto(null);
     places=[];drag=null;
@@ -363,35 +411,53 @@ export function initPreview(state,select,notify,refresh,onPhoto){
     stop();mode='camera';photo=null;update();info('Geef toestemming voor de camera…');
     const ticket=serial;
     try{
-      const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:960}},audio:false});
+      const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:1280},aspectRatio:{ideal:1}},audio:false});
       if(ticket!==serial){stream.getTracks().forEach(t=>t.stop());return}
       media=stream;video.srcObject=media;await video.play();
       if(ticket!==serial)return;
-      info('Handherkenning laden…');draw();
-      const tracker=await landmarker();
-      let last=0;
+      const snapshot=document.createElement('canvas');
+      const ctx=snapshot.getContext('2d',{alpha:false});
+      const mirror=stream.getVideoTracks()[0]?.getSettings?.().facingMode==='user';
+      function capture(){
+        const w=video.videoWidth,h=video.videoHeight;
+        if(!w||!h||video.readyState<2)return false;
+        if(snapshot.width!==w||snapshot.height!==h){
+          snapshot.width=w;snapshot.height=h;places=[];
+        }
+        ctx.setTransform(mirror?-1:1,0,0,1,mirror?w:0,0);
+        ctx.drawImage(video,0,0,w,h);
+        liveFrame=snapshot;
+        return true;
+      }
+      info('Handherkenning laden…');capture();draw();
+      const tracker=await createTracker('VIDEO');
+      if(ticket!==serial){tracker.close();return}
+      liveTracker=tracker;
+      const detect=cameraInput();
+      let last=-Infinity,lastSeen=-Infinity,previousFrame=-1;
       function frame(t){
         if(ticket!==serial)return;
-        if(t-last>65&&video.readyState>=2){
-          last=t;
-          let pts;
-          try{pts=tracker.detect(video).landmarks[0]}catch{back();notify('Herkenning niet beschikbaar. Probeer een foto.');return}
-          if(pts){
-            const next=fromLandmarks(pts,video);
-            places=next.map((p,i)=>{
-              const prev=places[i];
-              if(prev&&Math.hypot(p.x-prev.x,p.y-prev.y)<55){
-                for(const k of ['x','y','w','h','a'])if(k!=='a'||Math.abs(p.a-prev.a)<1)p[k]=p[k]*.65+prev[k]*.35;
-              }
-              return p;
-            });
-            info('');
-          }else{places=[];info('Laat de rug van je hand zien en spreid je vingers.')}
-          draw();
-        }
+        try{
+          if(t-last>=40&&previousFrame!==video.currentTime&&capture()){
+            previousFrame=video.currentTime;last=t;
+            const pts=detect(tracker,snapshot,t);
+            const tips=pts&&[4,8,12,16,20].map(i=>pts[i]);
+            const cropped=tips?.some(p=>p.x<0||p.x>1||p.y<0||p.y>1);
+            const small=pts&&Math.hypot((pts[5].x-pts[17].x)*snapshot.width,(pts[5].y-pts[17].y)*snapshot.height)<.115*Math.min(snapshot.width,snapshot.height);
+            const next=pts&&!small&&!cropped?fromLandmarks(pts,snapshot):null;
+            if(next?.every(p=>p.w>2&&Number.isFinite(p.x+p.y+p.a+p.h))){
+              places=stabilize(next,t-lastSeen<200?places:[]);
+              lastSeen=t;info('');
+            }else if(t-lastSeen>160){
+              places=[];
+              info(cropped?'Houd alle vijf de vingertoppen in beeld.':small?'Breng je hand iets dichterbij.':'Laat de rug van je hand zien en spreid je vingers.');
+            }
+            draw();
+          }
+        }catch{back();notify('Herkenning niet beschikbaar. Probeer een foto.');return}
         frameId=requestAnimationFrame(frame);
       }
-      frame(100);
+      frameId=requestAnimationFrame(frame);
     }catch(error){
       if(ticket!==serial)return;
       back();
@@ -399,16 +465,14 @@ export function initPreview(state,select,notify,refresh,onPhoto){
     }
   }
   function freeze(){
-    if(!video.videoWidth)return;
-    const img=document.createElement('canvas');
-    img.width=video.videoWidth;img.height=video.videoHeight;
-    img.getContext('2d').drawImage(video,0,0);
-    loadPhoto(img);
+    if(!liveFrame)return;
+    // Use the same image and nail positions the customer saw on screen.
+    loadPhoto(liveFrame,places.length===5?places:null);
   }
-  async function loadPhoto(img){
+  async function loadPhoto(img,frozen=null){
     stop();mode='photo';photo=img;update();info('Hand zoeken…');
     const ticket=serial;
-    const detected=await locateNails(img);
+    const detected=frozen||await locateNails(img);
     if(ticket!==serial)return;
     info('');
     places=detected||samplePositions(state.side);
@@ -449,6 +513,7 @@ export function initPreview(state,select,notify,refresh,onPhoto){
   const menu=$('#hands');
   function openMenu(open){menu.hidden=!open;$('#choose-hand').setAttribute('aria-expanded',open)}
   $('#choose-hand').onclick=()=>openMenu(menu.hidden);
+  $('#select-hand').onclick=()=>select(-1);
   document.addEventListener('click',e=>{if(!e.target.closest('#choose-hand'))openMenu(false)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')openMenu(false)});
   document.querySelectorAll('[data-hand]').forEach(b=>b.onclick=()=>{

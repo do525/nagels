@@ -31,6 +31,7 @@ async function checkHandLoading(url){
     await testPage.goto('http://127.0.0.1:'+slow.address().port,{waitUntil:'domcontentloaded'});
     await testPage.evaluate(()=>{window.probe=new Image();window.probe.src='/assets/hand.png'});
     await testPage.waitForFunction(()=>window.probe.naturalWidth&&!window.probe.complete);
+    await testPage.click('#pick-color');
     await testPage.click('#quick .swatch:nth-child(6)');
     assert.equal(await testPage.locator('.target:visible').count(),0);
     await testPage.click('#save');
@@ -61,7 +62,17 @@ async function checkHandLoading(url){
   page.setDefaultTimeout(7500);
   const errors=[];
   page.on('pageerror',err=>{errors.push(err.message);console.error(err)});
-  const click=s=>page.locator(s).first().click();
+  const click=async s=>{
+    const type=s.startsWith('[data-shape')||s==='#shape-all'?'shape':
+      s.startsWith('[data-length')||s==='#length-all'?'length':
+      s.startsWith('#quick ')||s==='#all-colors'?'color':null;
+    if(type&&!await page.locator('#'+type+'-panel').isVisible())await page.click('#pick-'+type);
+    await page.locator(s).first().click();
+  };
+  const selectHand=async()=>{
+    await click('#choose-hand');await click('#select-hand');
+    assert.equal(await page.locator('.target.selected').count(),5);
+  };
   const text=s=>page.locator(s).textContent();
   const draft=async()=>await page.evaluate(()=>JSON.parse(localStorage.getItem('nm:draft')));
   const snap=async name=>page.screenshot({path:out+name+'.png'});
@@ -71,12 +82,34 @@ async function checkHandLoading(url){
   assert.match(await page.title(),/^ManiMiro · /);
   assert.equal(await text('.brand span'),'ManiMiro');
   assert.equal(await text('.brand small'),'by Studio Thuddo');
+  assert.equal(await page.locator('#fingers').count(),0);
+  assert.equal(await page.locator('.choices:visible').count(),0);
+  assert.equal(await page.locator('#designs .card').count(),60);
+  assert.equal(await page.locator('#pages option').count(),20);
+  async function checkGallery(){
+    await click('#overview');
+    for(const [width,height] of [[320,568],[390,844],[844,390],[1366,768]]){
+      await page.setViewportSize({width,height});
+      const visible=await page.locator('#gallery .sample').evaluateAll(nodes=>nodes.filter(n=>{
+        const r=n.getBoundingClientRect();
+        return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&r.width>0&&r.height>0;
+      }).length);
+      assert.equal(visible,60,'60 items in overview at '+width);
+    }
+    await click('#close-gallery');
+  }
+  await checkGallery();
+  await click('#overview');
+  await click('#gallery .sample[title="Rosé Glitter"]');
+  assert.ok(!await page.locator('#gallery').isVisible());
+  assert.equal((await draft()).set[0][2].id,2);
+  await click('#undo');
   const mark=page.locator('.brand img');
   assert.ok(await mark.evaluate(image=>image.naturalWidth>=180));
   assert.equal(await mark.getAttribute('src'),await page.getAttribute('link[rel="icon"]','href'));
   for(const w of [320,343,360,375,390,412,540,768,821,950,1024,1280,1440,1900]){
     await page.setViewportSize({width:w,height:w<800?845:920});
-    const overflow=await page.evaluate(()=>['#quick','#fingers','#shapes','#lengths','body'].filter(s=>{
+    const overflow=await page.evaluate(()=>['#quick','#shapes','#lengths','body'].filter(s=>{
       const el=document.querySelector(s);
       return el.scrollWidth-el.clientWidth>1;
     }));
@@ -129,7 +162,7 @@ async function checkHandLoading(url){
   }
   assert(heights.every((v,i)=>!i||v>heights[i-1]));
   assert.equal((await draft()).set.flat().filter(n=>n.length==='xl').length,1);
-  await click('#fingers button:first-child');
+  await selectHand();
   assert.equal(await text('#current-length'),'Gemengd');
   assert(await page.isDisabled('#length-all'));
   await click('[data-length=short]');
@@ -137,7 +170,8 @@ async function checkHandLoading(url){
   assert.deepEqual((await draft()).set[1],first[1]);
   await click('#length-all');
   assert((await draft()).set.flat().every(n=>n.length==='short'));
-  await click('#fingers button:nth-child(4)');
+  await click('.target[aria-label^="Middelvinger"]');
+  assert.equal(await page.locator('.target.selected').count(),1);
   await click('#designs .sample[title="Bladgoud"]');
   await click('#quick .swatch[aria-label="Salie"]');
   assert.equal((await draft()).set[0][2].length,'short');
@@ -195,7 +229,7 @@ async function checkHandLoading(url){
   await click('#shape-all');
   assert((await draft()).set.flat().every(n=>n.shape==='almond'));
   assert.deepEqual((await draft()).set.flat().map(n=>n.id),first.flat().map(n=>n.id));
-  await click('#fingers button:first-child');await click('[data-shape=square]');
+  await selectHand();await click('[data-shape=square]');
   assert((await draft()).set[0].every(n=>n.shape==='square'));
   assert((await draft()).set[1].every(n=>n.shape==='almond'));
   // The old oval tip must not poke through above the shorter square pinky.
@@ -214,7 +248,7 @@ async function checkHandLoading(url){
     assert.ok(above.every((value,i)=>Math.abs(value-backdrop[i])<12));
     assert.ok(nail[0]>nail[1]+60);
   }
-  await click('#fingers button:nth-child(4)');await click('[data-shape=stiletto]');
+  await click('.target[aria-label^="Middelvinger"]');await click('[data-shape=stiletto]');
   await click('[data-length=xl]');
   await click('#designs .card:nth-child(3) .sample');
   await click('#full-sets');await click('#designs .card:nth-child(4) .sample');
@@ -232,9 +266,10 @@ async function checkHandLoading(url){
   console.log('eight shapes, finger, hand, both hands, presets, saved shapes and undo OK');
   await click('#full-sets');
   assert.equal(await text('#set-total'),'1.000');
-  assert.equal(await page.locator('#pages option').count(),63);
-  await page.selectOption('#pages select','63');
-  assert.equal(await page.locator('#designs .card').count(),8);
+  await checkGallery();
+  assert.equal(await page.locator('#pages option').count(),17);
+  await page.selectOption('#pages select','17');
+  assert.equal(await page.locator('#designs .card').count(),40);
   assert.equal(await text('#designs .card:last-child small'),'#1000');
   await click('#set-color');
   assert.equal(await page.locator('.filter-shade').count(),15);
@@ -243,7 +278,8 @@ async function checkHandLoading(url){
   await snap('color-filter');
   await click('dialog .primary');
   assert.equal(await text('#set-total'),'23');
-  assert.equal(await page.inputValue('#pages select'),'1');
+  assert.equal(await page.locator('#designs .card').count(),23);
+  assert.ok(await page.locator('#pages').isHidden());
   await click('#filter');
   assert.equal(await page.locator('.filter-shade[aria-pressed=true]').count(),2);
   await page.selectOption('#finish','2');
@@ -307,7 +343,7 @@ async function checkHandLoading(url){
   await click('#redo');assert.equal((await draft()).set[0][3].hex,'#471735');
   await click('#choose-hand');await click('#mirror');
   assert.deepEqual((await draft()).set[1],curr.set[0]);
-  await click('#choose-hand');await click('[data-hand="1"]');await click('#fingers button:first-child');
+  await click('#choose-hand');await click('[data-hand="1"]');await selectHand();
   await click('[data-shape=coffin]');
   await click('#quick .rainbow');
   await page.fill('input[name=hex]','#A83DFF');
@@ -346,6 +382,8 @@ async function checkHandLoading(url){
   await page.evaluate(()=>{localStorage.clear()});
   await page.goto(url);await page.reload();await page.waitForSelector('.target.selected');
   await page.setViewportSize({width:390,height:844});await snap('mobile');
+  await selectHand();
+  await click('.target[aria-label^="Middelvinger"]');
   await page.evaluate(()=>window.scrollTo(0,594));
   await page.waitForSelector('#compact:visible');
   await click('#quick-fingers button:nth-child(4)');
@@ -376,21 +414,41 @@ async function checkHandLoading(url){
   await click('[data-mode=model]');
   await page.evaluate(async()=>{
     const img=new Image();img.src='/assets/hand.png';await img.decode();
-    const cv=document.createElement('canvas');cv.width=cv.height=840;
+    const cv=document.createElement('canvas');cv.width=1280;cv.height=720;
     const c=cv.getContext('2d');
+    window.scene={x:0,show:true};
     navigator.mediaDevices.getUserMedia=async()=>{
       const stream=cv.captureStream(15);
-      setInterval(()=>c.drawImage(img,0,0,840,840),66);
+      const timer=setInterval(()=>{
+        if(!stream.active){clearInterval(timer);return}
+        c.fillStyle='#eee';c.fillRect(0,0,1280,720);
+        if(scene.show)c.drawImage(img,320+scene.x,40,640,640);
+      },66);
       return stream;
     };
   });
   await click('[data-mode=camera]');await page.waitForSelector('.target:visible');
+  const nailX=()=>page.locator('.target').nth(2).evaluate(n=>parseFloat(n.style.left));
+  const startX=await nailX();
+  await page.evaluate(()=>window.scene.x=135);
+  await page.waitForFunction(x=>parseFloat(document.querySelectorAll('.target')[2].style.left)>x+7,startX);
+  await page.evaluate(()=>window.scene.show=false);
+  await page.waitForSelector('.target:visible',{state:'hidden'});
+  await page.evaluate(()=>{window.scene.x=0;window.scene.show=true});
+  await page.waitForSelector('.target:visible');
+  assert.equal(await page.locator('.target:visible').count(),5);
+  assert.ok(Math.abs((await nailX())-startX)<2);
   assert.match(await page.locator('.target:nth-child(4)').getAttribute('aria-label'),/Wijsvinger bewerken · Stiletto · Lang/);
   await click('[data-shape=coffin]');
   assert.match(await page.locator('.target.selected').getAttribute('aria-label'),/Pink bewerken · Ballerina/);
   await snap('camera');
-  await click('#image-tools button');
+  const beforeFreeze=await page.evaluate(()=>{
+    const current=[...document.querySelectorAll('.target')].map(n=>n.style.cssText);
+    document.querySelector('#image-tools button').click();
+    return current;
+  });
   await page.waitForSelector('#adjust input');
+  assert.deepEqual(await page.locator('.target').evaluateAll(nodes=>nodes.map(n=>n.style.cssText)),beforeFreeze);
   assert(await page.locator('[data-mode=photo].active').count());
   await click('[data-mode=model]');
   console.log('image, drag + simulated live camera OK');

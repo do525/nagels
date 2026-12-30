@@ -1,21 +1,45 @@
 import {spawn} from 'node:child_process';
 import {setTimeout as delay} from 'node:timers/promises';
-const url='http://127.0.0.1:4173/';
-async function isRunning(){
-  try{
-    const response=await fetch(url,{signal:AbortSignal.timeout(1400)});
-    return response.ok&&(await response.text()).includes('<title>ManiMiro');
-  }catch{return false}
+
+async function status(url) {
+  try {
+    const response=await fetch(url,{method:'HEAD',redirect:'error',signal:AbortSignal.timeout(1300)});
+    if(response.ok && response.headers.get('x-studio-app')==='ManiMiro')return 'ready';
+    // Ook een al geopende, oudere versie van de lokale server herkennen.
+    if(response.ok && response.headers.get('content-type')?.includes('text/html')){
+      const page=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(1300)});
+      const reader=page.body.getReader();
+      try {
+        const {value}=await reader.read();
+        if(new TextDecoder().decode(value).includes('<title>ManiMiro'))return 'ready';
+      } finally {await reader.cancel()}
+    }
+    return 'busy';
+  }catch(e){return e.cause?.code==='ECONNREFUSED'?'free':'busy'}
 }
-if(!await isRunning()){
-  const child=spawn(process.execPath,['server.mjs'],{windowsHide:true,detached:true,stdio:'ignore',cwd:import.meta.dirname,env:{...process.env,PORT:'4173',HOST:'127.0.0.1'}});
-  child.unref();
-  for(let i=0;i<35&&!await isRunning();i++)await delay(200);
+async function launch(){
+  for(const port of [4173,4175]){
+    const url='http://127.0.0.1:'+port+'/';
+    const current=await status(url);
+    if(current==='ready')return url;
+    if(current==='busy')continue;
+    const child=spawn(process.execPath,['server.mjs'],{windowsHide:true,detached:true,stdio:'ignore',cwd:import.meta.dirname,env:{...process.env,PORT:String(port),HOST:'127.0.0.1'}});
+    child.unref();
+    for(let i=0;i<35;i++){
+      await delay(200);
+      const state=await status(url);
+      if(state==='ready')return url;
+      if(state==='busy'||child.exitCode!==null)break;
+    }
+  }
 }
-if(!await isRunning()){
-  console.error('ManiMiro kon niet starten. Controleer of poort 4173 vrij is en Node.js 24 is geïnstalleerd.');
+const url=await launch();
+if(!url){
+  console.error('ManiMiro kon niet starten. Controleer poorten 4173 en 4175 en de installatie van Node.js 24.');
   process.exitCode=1;
-}else if(!process.argv.includes('--no-browser')){
-  const browser=spawn('explorer.exe',[url],{windowsHide:true,detached:true,stdio:'ignore'});
-  browser.unref();
+}else {
+  console.log('ManiMiro draait op '+url);
+  if(!process.argv.includes('--no-browser')){
+    spawn('explorer.exe',[url],{windowsHide:true,detached:true,stdio:'ignore'}).unref();
+  }
 }

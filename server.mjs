@@ -188,6 +188,7 @@ async function api(req,res,path) {
 }
 const types = {'.png':'image/png','.svg':'image/svg+xml','.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.woff2':'font/woff2','.wasm':'application/wasm','.task':'application/octet-stream','.txt':'text/plain; charset=utf-8'};
 const server = createServer(async (req,res)=>{
+  res.setHeader('X-Studio-App','ManiMiro');
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Referrer-Policy','no-referrer');
   res.setHeader('Permissions-Policy','camera=(self), microphone=(), geolocation=()');

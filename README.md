@@ -39,6 +39,10 @@ Voor handmatig starten in een terminal met Node.js 24 gebruik je `node server.mj
 
 ## Een set ontwerpen
 
+Tik op een nagel op de hand. **Vorm**, **Lengte** en **Kleur** staan naast elkaar. Tik op een optie om de keuzes te openen en nogmaals om ze te sluiten.
+
+Bij **Ontwerpen** en **Complete sets** zie je maximaal 60 voorbeelden per pagina. Tik op het vergrootpictogram met de vier hoeken naast het filter voor **Groot overzicht**. Hier passen alle 60 voorbeelden tegelijk op het scherm. Tik op een voorbeeld om het toe te passen en terug te gaan naar de hand.
+
 Kies **Complete sets** voor 1.000 kant-en-klare combinaties. De eerste 40 sets zijn individueel samengesteld. De overige 960 combineren 30 thema's met 32 kleurenpaletten en variëren ook in patroon, afwerking en vingerindeling. Zoek op naam, kleur, stijl of nummer, bijvoorbeeld `roze glitter` of `#850`. Via de paginakeuze onderaan kun je direct naar een andere pagina springen.
 
 Open **Complete sets → Kleur** en kies uit 15 kleurgroepen. Met **Roze** én **Goud** vind je sets die beide lakkleuren bevatten. Je kunt ook een afwerking kiezen of binnen je favorieten zoeken. Tik op **Toon … sets** om de resultaten te bekijken. **Alle kleuren** wist alleen de kleurkeuze. **Wis filters** zet de hele collectie terug.
@@ -49,13 +53,13 @@ Wil je juist één stijl op alle tien de nagels? Kies de nagel, open het menu bo
 
 ### Nagelvorm kiezen
 
-Kies een vinger en tik onder **Nagelvorm** op een voorbeeld. Je kunt kiezen uit rond, ovaal, amandel, vierkant, squoval, ballerina (coffin), stiletto en lipstick. **Alle** selecteert de vijf nagels van de huidige hand. Met **Op alle tien** kopieer je alleen de gekozen vorm naar beide handen. De kleuren en ontwerpen van elke nagel blijven behouden.
+Tik op een nagel op de hand en kies onder **Nagelvorm** een voorbeeld. Je kunt kiezen uit rond, ovaal, amandel, vierkant, squoval, ballerina (coffin), stiletto en lipstick. Kies in het handmenu **Alle vijf selecteren** om de hele hand aan te passen. Met **Op alle tien** kopieer je alleen de gekozen vorm naar beide handen. De kleuren en ontwerpen van elke nagel blijven behouden.
 
 De vorm blijft ook staan als je een andere kleur, een ontwerp of een complete set kiest. Je ziet de vormen op het model, in de camera en op een eigen foto. Een langere vorm steekt verder uit vanaf de vingertop. Bij een eigen foto kun je de plaatsing bijstellen. **Set opslaan** bewaart de vormen per vinger en de download vermeldt elke vorm bij de juiste nagel. Eerder bewaarde sets gebruiken de oorspronkelijke ovale vorm.
 
 ### Nagellengte kiezen
 
-Onder **Nagelvorm** kies je **Kort**, **Medium**, **Lang** of **Extra lang**. Tik eerst op een vinger of kies **Alle** voor de zichtbare hand. Met **Op alle tien** naast **Nagellengte** geef je beide handen dezelfde lengte. De vorm, kleur en versiering van elke nagel blijven staan.
+Onder **Nagellengte** kies je **Kort**, **Medium**, **Lang** of **Extra lang**. Tik eerst op een nagel of kies **Alle vijf selecteren** in het handmenu. Met **Op alle tien** naast **Nagellengte** geef je beide handen dezelfde lengte. De vorm, kleur en versiering van elke nagel blijven staan.
 
 De lengtes zijn verhoudingen tot het nagelbed. Een precieze maat in millimeters spreek je af met je stylist. Eerdere sets openen op **Medium**, de oorspronkelijke lengte voor elke vorm. De lengte blijft behouden bij een ander ontwerp of een set uit een foto. De download vermeldt de lengte per nagel. Bij een eigen foto kun je de pasvorm vooraf bijstellen met de schuif **Nagelbed**. Een lange eigen nagel kan bij een korter ontwerp nog zichtbaar zijn.
 
@@ -65,7 +69,7 @@ De studio opent met **Rozenhout**, een zachte lak met een takje duinbloemen op d
 
 Bij **Ontwerpen** geeft **Verras me** de huidige hand een nieuwe tint met één accentnagel. De twaalf nieuwe tinten en de oorspronkelijke zestig vind je onder **Alle kleuren**. Bij **Complete sets** kiest **Verras me** uit de sets die bij je filters passen.
 
-1. Kies linksboven de linker- of rechterhand. Tik op een nagel op de hand of op de naam van een vinger. Met **Alle** pas je de vijf nagels van de huidige hand tegelijk aan.
+1. Kies linksboven de linker- of rechterhand. Tik direct op de nagel die je wilt aanpassen. Voor de hele hand open je hetzelfde menu en kies je **Alle vijf selecteren**. Tik weer op één nagel om die apart te bewerken.
 2. Kies een ontwerp. Er zijn 1.180 varianten op basis van patronen, plaatsingen en afwerkingen. Gebruik de categorieën, de zoekknop, het filter en de paginaknoppen onderaan. Met het hartje bewaar je een ontwerp.
 3. Kies een kleur. Een zelfgekozen kleur blijft op die nagel actief als je een ander patroon kiest. Gebruik **Alle kleuren → Originele ontwerpkleur gebruiken** om de standaardkleur van elk ontwerp terug te zetten. Bij sommige patronen verandert alleen de tip of het detail.
 4. Via het menu boven de hand kun je de vijf ontwerpen naar de andere hand kopiëren. Met de twee pijlen maak je wijzigingen ongedaan of voer je ze opnieuw uit.
@@ -82,7 +86,7 @@ Bij **Foto** of **Camera → Vastleggen** staat het automatische voorstel onder 
 ## Je eigen hand passen
 
 - Kies **Camera** en geef je browser toestemming. Toon de bovenkant van één hand tegelijk. Kies in de app zelf de linker- of rechterset. Houd de vingers iets uit elkaar, met alle vingertoppen in beeld en bij rustig, gelijkmatig licht. Gebruik een achtergrond die afsteekt tegen je huid.
-- **Vastleggen** zet het beeld stil. Je kunt ook **Foto** kiezen om een bestaande foto te openen. Sleep een nagel op zijn plek en stel de breedte, lengte en hoek bij. Via **Model** keer je terug naar het voorbeeld.
+- De camera volgt je hand tijdens het bewegen. **Vastleggen** zet het beeld en de gevonden nagelposities tegelijk stil. Je kunt ook **Foto** kiezen om een bestaande foto te openen. Sleep een nagel op zijn plek en stel de breedte, lengte en hoek bij. Via **Model** keer je terug naar het voorbeeld.
 - Herkenning schat de positie en grootte van de nagels. Bij schuin gehouden vingers, weinig licht, lange kunstnagels of een gedraaide duim kan correctie nodig zijn. Schermkleuren en glanseffecten benaderen de echte lak.
 - De beelden worden op dit apparaat verwerkt. De app stuurt ze niet naar de server. Het opslaan en downloaden van een set gebruikt het voorbeeldmodel.
 
@@ -151,3 +155,7 @@ De migratie `drizzle/0003_salon_studio.sql` bewaart de salonadministratie in D1.
 - De contouren zijn in de app getekend met de vormgidsen van [OPI](https://www.opi.com/blog/nail-care/how-to-find-the-best-nail-shape-for-your-hands) en [essie](https://www.essie.com/inspiration/nail-shapes) als referentie.
 - DM Sans en Bodoni Moda zijn lokale WOFF2-lettertypen van Fontsource. De licentiebestanden staan in `public/assets`.
 - De app gebruikt MediaPipe Tasks Vision 0.10.22-rc.20250304 en het Hand Landmarker-model float16 v1. De JavaScript-bundel, WebAssembly-bestanden, het model en de MediaPipe-licentie staan in `public/assets`.
+
+## Samen met andere Studio Thuddo-apps openen
+
+De Windows-starter probeert eerst het bestaande adres op poort 4173. Is dat bezet door een ander programma, dan opent ManiMiro op http://127.0.0.1:4175/. De browser bewaart lokale gegevens per adres. Gebruik voor eerder bewaarde gegevens dezelfde poort en hetzelfde browserprofiel.

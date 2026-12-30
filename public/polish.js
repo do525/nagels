@@ -4,6 +4,7 @@ import {designs} from './catalog.js';
 import {shapeFor,lengthScale} from './shapes.js';
 const tau=2*Math.PI;
 const cache=new Map();
+const previews=new Map();
 function mix(a,b,t){
   const rgb=[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t));
   return '#'+rgb.map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -267,20 +268,22 @@ export function nailPath(nail,outline=-1){
   if(!beds[outline])return shape.path;
   return shape.id==='oval'?contours[outline]:shape.tip+beds[outline];
 }
-export function paint(nail,outline=-1){
+export function paint(nail,outline=-1,small=false){
   const path=nailPath(nail,outline);
   // Keep individual flowers and small painted details in proportion as
   // the nail extends. Long strokes and the polish still cover the full nail.
   const stretch=Math.max(.87,lengthScale(nail,outline>=0));
   const key=nail.id+':'+nail.hex+':'+path+':'+stretch;
-  if(cache.has(key))return cache.get(key);
+  const store=small?previews:cache;
+  if(store.has(key))return store.get(key);
   const canvas=document.createElement('canvas');
-  canvas.width=200;canvas.height=380;
+  const scale=small?1:2;
+  canvas.width=100*scale;canvas.height=190*scale;
   const c=canvas.getContext('2d');
-  c.scale(2,2);
+  c.scale(scale,scale);
   render(c,designs[nail.id],nail.hex,new Path2D(path),shapeFor(nail).id,outline,stretch);
-  if(cache.size>=100)cache.delete(cache.keys().next().value);
-  cache.set(key,canvas);
+  if(store.size>=(small?360:100))store.delete(store.keys().next().value);
+  store.set(key,canvas);
   return canvas;
 }
 export function paintSample(canvas,nail,mirror=false){
@@ -291,6 +294,6 @@ export function paintSample(canvas,nail,mirror=false){
   ctx.save();
   ctx.translate(width/2,0);
   if(mirror)ctx.scale(-1,1);
-  ctx.drawImage(paint(nail),-w/2,(height-h)/2,w,h);
+  ctx.drawImage(paint(nail,-1,width<=100),-w/2,(height-h)/2,w,h);
   ctx.restore();
 }
