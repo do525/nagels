@@ -1,0 +1,105 @@
+#open-designer{margin-left:auto;min-height:44px;padding:0 15px}
+@container(max-width:615px){
+  .heading h1{font-size:clamp(23px,6cqw,35px)}
+  .heading #open-designer,.heading #save{padding:0 11px;gap:6px;min-height:39px;height:39px;font-size:13px}
+}
+@container(max-width:497px){
+  .heading #save span{display:none}
+  .heading #save{width:39px;padding:0}
+  .heading #open-designer{padding:0 9px}
+}
+@container(max-width:346px){
+  .heading{gap:5px}
+  .heading h1{font-size:6.25cqw}
+  .heading #open-designer{font-size:12px}
+  .heading #open-designer svg{display:none}
+}
+#dialog:has(#designer){
+  width:min(940px,95vw);max-width:96vw;max-height:96dvh;padding:24px;
+  overflow:hidden
+}
+#dialog[open]:has(#designer){display:flex;flex-direction:column}
+#dialog:has(#designer) .modal-top{margin:0 0 16px}
+#designer,.art-tools{display:flex;flex-direction:column;min-height:0}
+.art-work{display:grid;grid-template-columns:37% minmax(0,1fr);gap:24px;min-height:0;height:min(542px,100dvh - 232px)}
+.art-stage{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;border-radius:20px;
+  background:radial-gradient(ellipse at 34% 17%,#fff5ed,transparent 58%),linear-gradient(137deg,#f9dfdc,#f4cdd1 72%,#eed0c3)}
+.art-paper{container-type:size;display:grid;place-items:center;min-height:0}
+#art-nail{
+  width:min(49cqw,143px,calc(46cqh / var(--scale)));height:auto;aspect-ratio:100 / calc(190 * var(--scale));
+  filter:drop-shadow(3px 4px 3px #64342a33) drop-shadow(8px 14px 14px #83362d32)
+}
+#art-nail.movable{cursor:grab;touch-action:none}
+#art-nail.movable:active{cursor:grabbing}
+#art-caption{padding:0 6px 16px;text-align:center;color:#64303d;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.art-tabs,.art-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.art-tabs{border-bottom:1px solid var(--line);gap:0}
+.art-tabs button{font-size:15px;min-height:44px;font-weight:650;color:var(--muted);border-bottom:2px solid transparent}
+.art-tabs [aria-pressed=true]{color:var(--wine);border-color:currentColor}
+#art-options{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:12px 5px 6px;min-height:0;font-size:14px}
+#art-options p{font-size:13px;line-height:1.45;margin:10px 0}
+#art-options strong{display:block;font-weight:650;font-size:15px}
+.art-label,.art-size,.art-label label,.art-footer,#art-layers,#art-pieces{display:flex;align-items:center;gap:9px}
+.art-label{justify-content:space-between}
+.art-label label,.art-size{flex-direction:row}
+#art-base:not(:empty){display:flex;gap:8px;margin-bottom:10px}
+#art-base button{font-size:13px;border-radius:10px;border:1px solid var(--line);padding:7px 12px;white-space:normal}
+.art-label label,.art-label span{font-size:13px;color:var(--muted)}
+#art-custom{height:31px;width:43px;border-radius:9px;padding:2px;cursor:pointer}
+#art-custom::-webkit-color-swatch-wrapper{padding:0}
+#art-custom::-webkit-color-swatch{border:none;border-radius:6px}
+#art-colors{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:9px;margin:9px 3px 20px}
+#art-colors button{width:100%;max-width:40px}
+#art-colors [aria-pressed=true]{outline:1.7px solid var(--wine);outline-offset:3px}
+.art-grid{margin:9px 0 14px}
+.art-grid button:not(.link),#art-layers button,#art-pieces button{
+  font-size:13px;min-height:39px;min-width:0;gap:4px;padding:7px 3px;border-radius:12px;border:1px solid var(--line);background:#fffefe;flex-direction:column
+}
+#art-options button:not(.swatch)[aria-pressed=true]{color:var(--wine);border-color:currentColor;background:var(--soft);box-shadow:inset 0 0 0 .4px var(--wine);font-weight:650}
+.art-grid button:not(.link):hover{border-color:var(--gold);background:var(--soft)}
+.art-grid canvas{width:27px;height:auto;filter:drop-shadow(1px 2px 2px #4e0f2030)}
+#art-charms canvas{width:41px}
+#art-layers,#art-pieces{flex-wrap:wrap;gap:6px;margin:9px 0 12px}
+#art-layers button,#art-pieces button{flex-direction:row;padding:5px 10px;min-height:34px}
+#art-layers button:before{content:'';height:13px;width:13px;border-radius:50%;background:var(--dot);border:1px solid #37091724}
+.art-size{color:var(--muted);margin:7px 0}
+#art-size{accent-color:var(--wine);padding:0;min-height:27px;cursor:pointer}
+#art-message:not(:empty){font-size:13px;color:var(--wine);padding:6px 3px 0}
+#art-collection>div{display:grid;gap:3px}
+#art-collection .link{font-size:12px;min-height:30px}
+#art-collection canvas{width:45%}
+.art-footer{margin-top:19px}
+#art-scope{width:auto;margin-left:auto;font-size:14px;height:42px;padding:6px 10px}
+@media(max-width:775px){
+  #dialog:has(#designer){padding:15px}
+  .art-work{gap:14px;grid-template-columns:33% minmax(0,1fr)}
+  #art-colors{grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;margin:11px 3px 17px}
+  #art-colors button{max-width:32px;justify-self:center}
+}
+@media(max-width:640px) and (orientation:portrait),(max-width:535px){
+  #dialog:has(#designer){padding:12px 13px 15px;border-radius:20px;max-height:96dvh}
+  #dialog:has(#designer) .modal-top{margin:0 0 9px}
+  #dialog:has(#designer) h2{font-size:25px}
+  .art-work{height:min(790px,96dvh - 131px);gap:4px;grid-template-columns:100%;grid-template-rows:clamp(110px,29dvh,265px) 1fr}
+  .art-stage{border-radius:14px}
+  #art-caption{font-size:12px;padding-bottom:6px}
+  .art-tabs button{font-size:13px;min-height:41px}
+  .art-grid{gap:6px}
+  #art-options{padding:8px 4px}
+  .art-grid button:not(.link){font-size:clamp(11px,3.2vw,14px);padding:6px 1px}
+  #art-shapes canvas,#art-patterns canvas{width:22px}
+  .art-footer{margin-top:8px;gap:6px}
+  .art-footer .pill,#art-scope{font-size:13px;padding:0 10px}
+  #art-scope{flex:1;padding-inline:5px}
+  #art-keep span{display:none}
+  #art-keep{width:42px}
+}
+@media(max-height:560px) and (min-width:536px){
+  #dialog:has(#designer){padding:9px 16px}
+  #dialog:has(#designer) .modal-top{margin:0 0 5px}
+  #dialog:has(#designer) h2{font-size:23px}
+  .art-work{height:calc(96dvh - 119px)}
+  .art-footer{margin-top:6px}
+  .art-tabs button{font-size:13px;min-height:35px}
+  .art-footer .pill,#art-scope{padding-inline:8px;font-size:13px}
+}

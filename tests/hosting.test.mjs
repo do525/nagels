@@ -176,6 +176,12 @@ test('Nagelblog vereist een account voor plaatsing, beheer en melding. Lezen is 
   assert.equal((await send('',{...payload,manicure:null})).status,400);
   assert.equal((await send('',{...payload,photo:'not-a-jpeg'})).status,400);
   assert.equal((await send('',{...payload,manicure:{...manicure,set:[[]]}})).status,400);
+  for(const invalid of [{patterns:[[1,'invalid']],charms:[]},{patterns:[],charms:[[5,110,40,4]]},
+    {patterns:Array(4).fill([1,'#FFFFFF']),charms:[]},{patterns:[],charms:Array(7).fill([0,44,55,10])}]){
+    nail.art=invalid;
+    assert.equal((await send('',payload)).status,400);
+  }
+  nail.art={patterns:[[0,'#fff6e7'],[3,'#812f39']],charms:[[6,32,55,12],[0,71,134,6]],extra:'privé'};
   assert.deepEqual((await (await send()).json()).posts,[]);
   // Tiny JPEG with an extra comment, which the server must discard.
   const data=Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAB//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8Afw//2Q==','base64');
@@ -192,6 +198,7 @@ test('Nagelblog vereist een account voor plaatsing, beheer en melding. Lezen is 
   assert.deepEqual(posts[0],await (await send(path)).json());
   assert.deepEqual(Object.keys(posts[0]).sort(),['caption','created','id','manicure','nickname','photo','visible']);
   assert.equal(posts[0].manicure.set[0][0].hex,'#A3323B');
+  assert.deepEqual(posts[0].manicure.set[0][0].art,{patterns:[[0,'#FFF6E7'],[3,'#812F39']],charms:nail.art.charms});
   assert.doesNotMatch(JSON.stringify(posts),/privé|saloncode/);
   const picture=await send(path+'/photo');
   assert.equal(picture.headers.get('content-type'),'image/jpeg');

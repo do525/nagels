@@ -131,11 +131,11 @@ export function fit(source){
 const patch=document.createElement('canvas');
 patch.width=120;patch.height=120;
 const g=patch.getContext('2d',{willReadFrequently:true});
-function contour(src,b,tip,a,w){
-  const scale=36/w;
+function contour(src,b,tip,a,w,outer=false,thumbSide=0){
+  const scale=(outer?26:36)/w;
   g.resetTransform();
   g.clearRect(0,0,120,120);
-  g.translate(60,48);g.scale(scale,scale);g.rotate(-a);
+  g.translate(60,outer?61:48);g.scale(scale,scale);g.rotate(-a);
   g.drawImage(src,b.x-tip.x,b.y-tip.y,b.w,b.h);
   const data=g.getImageData(0,0,120,120).data;
   const contrast=(x,y,dx,dy)=>{
@@ -143,6 +143,30 @@ function contour(src,b,tip,a,w){
     if(!data[i+3]||!data[j+3])return 0;
     return Math.hypot(data[i]-data[j],data[i+1]-data[j+1],data[i+2]-data[j+2]);
   };
+  if(outer){
+    // The thumb and little finger are seen from the side. Search for a curved
+    // edge to either side of the landmark instead of assuming it is centred.
+    let best=0,offset=0,end=-14;
+    const edge=new Float32Array(120*120);
+    for(let y=5;y<73;y++)for(let x=3;x<117;x++){
+      const i=4*((y-2)*120+x),j=i+1920;
+      if(data[i+3]&&data[j+3])edge[120*y+x]=Math.min(1,
+        (Math.abs(data[i]-data[j])+Math.abs(data[i+1]-data[j+1])+Math.abs(data[i+2]-data[j+2]))/67);
+    }
+    for(let y=8;y<=60;y++)for(let x=18;x<=102;x++){
+      const k=y*120+x;
+      let score=edge[k]+edge[k-3]+edge[k+3]+edge[k+114]+edge[k+126]+edge[k+351]+edge[k+369]+edge[k+708]+edge[k+732];
+      if(score<5)continue;
+      // Prefer a distinct crown with smooth colour on both sides of the edge.
+      score-=(edge[k-600]+edge[k+600]+edge[k-595]+edge[k-605])*.62;
+      // The thumb pad casts a second curved edge on its outer side.
+      // Prefer the nail on the inward side of the projected thumb.
+      if(thumbSide&&(x-60)*thumbSide>5)continue;
+      score-=Math.abs(x-60+thumbSide*5)*.035+Math.abs(y-41)*.012;
+      if(score>best){best=score;offset=x-60;end=y-61}
+    }
+    return {offset:offset/scale,end:end/scale};
+  }
   const median=arr=>arr.sort((a,b)=>a-b)[Math.floor(arr.length/2)];
   const tips=[];
   for(let x=49;x<=71;x+=2){
@@ -172,13 +196,26 @@ function fromLandmarks(points,src){
   const spot=i=>({x:b.x+points[i].x*b.w,y:b.y+points[i].y*b.h});
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const palm=dist(spot(5),spot(17));
+  const handAxis={x:spot(0).x-spot(9).x,y:spot(0).y-spot(9).y};
+  const thumbSide=Math.sign((spot(5).x-spot(17).x)*handAxis.y-(spot(5).y-spot(17).y)*handAxis.x);
   return [20,16,12,8,4].map((id,i)=>{
     const tip=spot(id),joint=spot(id-1);
     const base=spot(id-2);
-    const a=Math.atan2(tip.x-joint.x+.23*(joint.x-base.x),joint.y-tip.y+.23*(base.y-joint.y));
-    const w=palm*[.134,.163,.18,.164,.18][i];
-    const {offset,end}=contour(src,b,tip,a,w);
-    const h=Math.min(w*2.15,Math.max(w*1.4,dist(tip,joint)*(i===4?.51:.63)-end*.78));
+    const axis=Math.atan2(tip.x-joint.x+.23*(joint.x-base.x),joint.y-tip.y+.23*(base.y-joint.y));
+    const w=palm*[.131,.163,.18,.164,.166][i];
+    const outer=i===0||i===4;
+    const {offset,end}=contour(src,b,tip,axis,w,outer,i===4?thumbSide:0);
+    if(outer){
+      const thumb=i===4;
+      const turn=Math.atan2(offset,dist(tip,joint)-end);
+      const a=axis+Math.max(-.22,Math.min(.22,turn*.49))+(thumb?thumbSide*.085:0);
+      const h=Math.max(w*1.35,Math.min(w*(thumb?2.36:2.13),dist(tip,joint)*(thumb?.54:.58)-end*.9));
+      const x=tip.x-Math.sin(axis)*end+Math.cos(axis)*offset;
+      const y=tip.y+Math.cos(axis)*end+Math.sin(axis)*offset;
+      return {x:x-Math.sin(a)*h*.5,y:y+Math.cos(a)*h*.5,w,h,a};
+    }
+    const a=axis;
+    const h=Math.min(w*2.15,Math.max(w*1.4,dist(tip,joint)*.63-end*.78));
     const along=end+h*.47;
     return {x:tip.x-Math.sin(a)*along+Math.cos(a)*offset,y:tip.y+Math.cos(a)*along+Math.sin(a)*offset,w,h,a};
   });

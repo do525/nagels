@@ -18,6 +18,7 @@
   <link rel="preload" href="./assets/hand.png" as="image">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./blog.css">
+  <link rel="stylesheet" href="./designer.css">
   <script type="module" src="./app.js"></script>
 </head>
 <body>
@@ -89,7 +90,8 @@
     <section class="editor" aria-label="Nagelstudio">
       <div class="row heading">
         <h1>Ontwerp je <em>set</em></h1>
-        <button id="save" class="pill primary"><i data-i="bookmark" data-size="18"></i>Set opslaan</button>
+        <button id="open-designer" class="pill outline" aria-label="Zelf ontwerpen" aria-haspopup="dialog"><i data-i="edit" data-size="17"></i>Zelf ontwerpen</button>
+        <button id="save" class="pill primary" aria-label="Set opslaan" title="Set opslaan"><i data-i="bookmark" data-size="18"></i><span>Set opslaan</span></button>
       </div>
       <div class="customize" aria-label="Nagel aanpassen" role="group">
         <button id="pick-shape" aria-controls="shape-panel" aria-expanded="false" disabled>

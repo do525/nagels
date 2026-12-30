@@ -49,6 +49,9 @@ await page.goto(url+'/salon.html?code='+code);
 await wait('#make-booking');await snap('salon-page');
 await click('.public-tools a');await wait('.target.selected');
 await click('#pick-shape');await click('[data-shape=almond]');
+await click('#open-designer');await click('.art-tabs button:nth-child(2)');
+await click('#art-patterns button:nth-child(4)');await click('.art-tabs button:nth-child(3)');
+await click('#art-charms button');await click('#art-apply');
 await click('#send-salon');assert.equal(await page.inputValue('[name=code]'),code);
 await click('#choose-salon .primary');await click('#member-register');
 await fill('username','klant');await fill('password','only-for-this-test');await fill('repeat','only-for-this-test');
@@ -61,6 +64,7 @@ await click('[data-time]');await snap('salon-book');await fill('contact','test')
 await page.check('[name=agree]');await click('#plan-save');
 await wait('.tag.booked');await click('[data-visit]');await wait('.spec');
 assert.ok((await page.textContent('#visit-set')).includes('Amandel'));
+assert.match(await page.textContent('#visit-set'),/Bloemen #FFF6E7 · Parel/);
 const dl=page.waitForEvent('download');await click('#calendar');
 const file=await dl;const calendar=require('node:fs').readFileSync(await file.path(),'utf8');
 assert.equal(file.suggestedFilename(),'ManiMiro-afspraak.ics');
@@ -71,6 +75,7 @@ page=staff;await page.goto(url+'/salon.html?afspraken');await wait('[data-type=s
 assert.equal(await page.locator('[data-type=staff]').count(),2);
 page=owner;await section('agenda');await click('#refresh');await wait('[data-visit]');await snap('salon-agenda');
 await click('[data-visit]');await wait('#visit-set');await snap('salon-visit');
+assert.match(await page.textContent('#visit-set'),/Bloemen #FFF6E7 · Parel/);
 await click('#visit-card');await wait('[name=points]');assert.equal(await page.locator('dialog [data-visit]').count(),2);
 await click('#dismiss');
 for(const w of [320,375,500,700,1100]){

@@ -1,9 +1,10 @@
 import {designs,displayOrder,studioColors,studioSet,studioVariation,fingers,categories,hands,inCategory,initialSet,asNail,colorName} from './catalog.js';
-import {paintSample} from './polish.js';
+import {paintSample,fitCharms} from './polish.js';
 import {shapes,shapeFor,lengths,lengthFor} from './shapes.js';
 import {icon,hydrate} from './icons.js';
 import {initPreview} from './preview.js';
 import {initPhotoSets} from './photo-set.js';
+import {initDesigner} from './designer.js';
 import {initBlog,design} from './blog.js';
 import {initMember} from './member.js';
 import {initSalon} from './salon.js';
@@ -63,6 +64,7 @@ const different=key=>state.finger===-1&&state.set[state.side].some(n=>n[key]!==a
 const photoSuggestion=initPhotoSets(state,chooseSet,thumb);
 const preview=initPreview(state,select,toast,refresh,photoSuggestion);
 const salon=initSalon(active,applyColor);
+initDesigner(state,active,edit);
 function select(i){
   state.finger=i;refresh();
 }
@@ -83,7 +85,7 @@ const shapeButtons=shapes.map(shape=>{
   b.title=shape.name+' · '+shape.description;
   b.innerHTML='<canvas aria-hidden="true" width="100" height="190"></canvas><span>'+shape.name+'</span>';
   b.onclick=()=>{
-    if(b.getAttribute('aria-pressed')!=='true')changeNails(n=>({...n,shape:shape.id}));
+    if(b.getAttribute('aria-pressed')!=='true')changeNails(n=>fitCharms({...n,shape:shape.id}));
   };
   $('#shapes').append(b);
   return b;
@@ -101,7 +103,7 @@ function showShapes(nail){
 }
 $('#shape-all').onclick=()=>{
   const shape=shapeFor(active());
-  edit(()=>state.set=state.set.map(hand=>hand.map(n=>({...n,shape:shape.id}))));
+  edit(()=>state.set=state.set.map(hand=>hand.map(n=>fitCharms({...n,shape:shape.id}))));
   toast(shape.name+' op alle tien nagels');
 };
 const lengthButtons=lengths.map(size=>{
@@ -109,7 +111,7 @@ const lengthButtons=lengths.map(size=>{
   b.dataset.length=size.id;
   b.textContent=size.name;
   b.onclick=()=>{
-    if(b.getAttribute('aria-pressed')!=='true')changeNails(n=>({...n,length:size.id}));
+    if(b.getAttribute('aria-pressed')!=='true')changeNails(n=>fitCharms({...n,length:size.id}));
   };
   $('#lengths').append(b);
   return b;
@@ -123,11 +125,11 @@ function showLengths(nail){
 }
 $('#length-all').onclick=()=>{
   const size=lengthFor(active());
-  edit(()=>state.set=state.set.map(hand=>hand.map(n=>({...n,length:size.id}))));
+  edit(()=>state.set=state.set.map(hand=>hand.map(n=>fitCharms({...n,length:size.id}))));
   toast('Alle tien nagels op lengte ‘'+size.name+'’ gezet');
 };
 function choose(d){
-  changeNails(n=>n.custom?{...n,id:d.id}:asNail(d.id,d.hex,n.shape,n.length));
+  changeNails(({art,...n})=>n.custom?{...n,id:d.id}:asNail(d.id,d.hex,n.shape,n.length));
 }
 function chooseSet(preset,all=bothHands){
   edit(()=>{
@@ -141,7 +143,7 @@ function applied(preset,all=true){
   return all?state.set.every(hand=>matchesHand(hand,preset)):matchesHand(state.set[state.side],preset);
 }
 function applyColor(s){
-  changeNails(n=>s.original?asNail(n.id,undefined,n.shape,n.length):({...n,hex:s.hex,name:s.name,ref:s.ref||'',custom:true}));
+  changeNails(n=>s.original?{...asNail(n.id,undefined,n.shape,n.length),art:n.art}:({...n,hex:s.hex,name:s.name,ref:s.ref||'',custom:true}));
   dialog.close();
 }
 function refresh(){
@@ -187,7 +189,7 @@ $('#mirror').onclick=()=>{
 };
 $('#repeat-nail').onclick=()=>{
   const nail=active();
-  edit(()=>state.set=state.set.map(hand=>hand.map(()=>({...nail}))));
+  edit(()=>state.set=state.set.map(hand=>hand.map(()=>structuredClone(nail))));
   toast('Ontwerp, kleur, vorm en lengte op alle tien nagels');
 };
 $('#shuffle').onclick=()=>{
@@ -207,7 +209,7 @@ document.addEventListener('keydown',e=>{
 function tile(d,inFavorites=false){
   const card=document.createElement('div');card.className='card';
   const full=!!d.nails;
-  const selected=full?applied(d,inFavorites||bothHands):d.id===active().id&&!different('id');
+  const selected=full?applied(d,inFavorites||bothHands):d.id===active().id&&!active().art&&!different('id')&&!different('art');
   const label=esc(d.name);
   card.innerHTML='<button class="sample'+(selected?' selected':'')+'" aria-pressed="'+selected+'" title="'+label+'"><span class="tile"></span><span>'+label+'</span></button><button class="favorite">'+icon('heart',18)+'</button>';
   const sample=card.firstChild,fav=card.lastChild;

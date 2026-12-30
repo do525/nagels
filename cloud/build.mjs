@@ -17,7 +17,9 @@ const accounts=(await source('accounts')).replace("import bcrypt from './bcryptj
   .replaceAll('export async function ','async function ');
 const business=(await source('reminders')+'\n'+await source('business'))
   .replace("import {reminders} from './reminders.mjs';",'').replaceAll('export async function ','async function ');
+const art=(await readFile(resolve(root,'public/art-data.js'),'utf8')).replaceAll('export ','');
 const worker=(await source('worker')).replace("import {memberFor,accountApi} from './accounts.mjs';",'')
+  .replace("import {cleanArt} from '../public/art-data.js';",'const cleanArt=(()=>{\n'+art+'\nreturn cleanArt;})();')
   .replace("import {business} from './business.mjs';",'');
 await writeFile(resolve(output,'server/index.js'),'const bcrypt=(()=>{\n'+bcrypt+'\n})();\n'+accounts+'\n'+business+'\n'+worker);
 const config=JSON.parse(await readFile(resolve(output,'.openai/hosting.json'),'utf8'));

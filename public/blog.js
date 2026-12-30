@@ -1,9 +1,9 @@
 import {$,esc,dialog,modal,toast,read,save,warn} from './ui.js';
 import {icon} from './icons.js';
 import {drawModel,handReady,readPhoto} from './preview.js';
-import {shapeFor,lengthFor} from './shapes.js';
 import {hands} from './catalog.js';
-import {studio,hosted,pages,openAccount,incoming,signIn} from './blog-account.js';
+import {studio,hosted,pages,openAccount,incoming,signIn,design} from './blog-account.js';
+export {design};
 import {logout} from './member.js';
 
 const service=(pages?hosted:'')+'/api/blog';
@@ -21,13 +21,6 @@ async function request(path='',data){
   }catch{throw Error('Kan de nagelblog niet bereiken. Controleer je verbinding en probeer het opnieuw.')}
   if(!response.ok)throw Object.assign(Error(result.error||'Dit is niet gelukt. Probeer het nog een keer.'),{status:response.status});
   return result;
-}
-// Only these design choices may leave the studio. Never use the active
-// preview canvas, which could contain a personal photo or a camera frame.
-export function design(entry){
-  return {skin:entry.skin,side:entry.side,set:entry.set.map(hand=>hand.map(n=>({
-    id:n.id,hex:n.hex,shape:shapeFor(n).id,length:lengthFor(n).id,custom:!!n.custom
-  })))};
 }
 async function photoData(file){
   if(!file||file.size>25*1024*1024||!/^image\/(jpeg|png|webp|avif|heic|heif)$/i.test(file.type))

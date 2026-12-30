@@ -1,5 +1,6 @@
 import {memberFor,accountApi} from './accounts.mjs';
 import {business} from './business.mjs';
+import {cleanArt} from '../public/art-data.js';
 // For existing ChatGPT accounts only the Sites dispatch may supply identity
 // headers. A verified ManiMiro session takes precedence for app accounts.
 function fail(status, message) {
@@ -43,7 +44,9 @@ function manicure(input){
         ||!['oval','round','almond','square','squoval','coffin','stiletto','lipstick'].includes(n.shape)
         ||!['short','medium','long','xl'].includes(n.length))fail(400,'Ongeldig nagelontwerp.');
       // No saved titles, salon references, original images or other private fields.
-      return {id:n.id,hex:n.hex.toUpperCase(),shape:n.shape,length:n.length,custom:!!n.custom};
+      const art=cleanArt(n.art);
+      if(n.art!==undefined&&!art)fail(400,'Ongeldige nagelversiering.');
+      return {id:n.id,hex:n.hex.toUpperCase(),shape:n.shape,length:n.length,custom:!!n.custom,...(art?{art}:{})};
     });
   });
   return JSON.stringify({set:nails,skin,side});

@@ -2,6 +2,7 @@
 // sample nails have separate silhouettes, with the same paint inside.
 import {designs} from './catalog.js';
 import {shapeFor,lengthScale} from './shapes.js';
+import {drawPattern,drawCharm} from './artwork.js';
 const tau=2*Math.PI;
 const cache=new Map();
 const previews=new Map();
@@ -14,7 +15,7 @@ const jelly='#efb7ad',white='#fffcf8';
 const fade=(c,...colors)=>{colors.forEach((v,i)=>c.addColorStop(i/(colors.length-1),v));return c};
 // Centre, length and angle of the reflected window on each model nail.
 const reflections=[[37,58,37,.04],[36,54,46,.065],[33,56,48,.09],[29,65,41,.12],[20,91,54,.07]];
-function render(c,d,tint,path,profile,finger,stretch){
+function render(c,d,tint,path,profile,finger,stretch,art){
   let seed=127;
   const rand=()=>((seed=seed*16807%2147483647)/2147483647);
   const {motif:m,layout:k,finish:f}=d;
@@ -223,6 +224,7 @@ function render(c,d,tint,path,profile,finger,stretch){
     c.restore();
   }
   if(f===4)for(let i=-3;i<=3;i++)gem(50+i*11,166-i*i*1.65,5-Math.abs(i)*.45);
+  for(const layer of art?.patterns||[])drawPattern(c,layer,stretch);
   // Curvature, rim and softbox reflections
   const shade=c.createLinearGradient(0,0,100,0);
   for(const [stop,col] of [[0,'#2f050d70'],[.07,'#28050826'],[.19,'#ffffff0d'],[.35,'#ffffff14'],[.6,'#ffffff00'],[.81,'#27020f1c'],[.95,'#25030d55'],[1,'#2f040e77']])shade.addColorStop(stop,col);
@@ -245,35 +247,57 @@ function render(c,d,tint,path,profile,finger,stretch){
   shape('M-2 26 C-6 10 -4 -28 0 -36 C5 -29 4 22 -2 26',fade(c.createLinearGradient(0,-37,0,27),'#ffffff00','#ffffffdc','#ffffff00'));
   c.restore();
   shape('M14 157 Q21 178 47 181 Q18 183 14 157Z','#ffffff28');
+  for(const charm of art?.charms||[])drawCharm(c,charm,stretch);
   c.restore();
 }
 const contours=[
- 'M50 1 C12 1 0 47 1 98 L3 151 Q5 188 38 188 Q96 192 97 164 C106 91 98 0 50 1 Z',
+ 'M48 1 C13 1 0 42 1 93 L3 141 C3 170 17 185 44 185 C76 185 96 165 98 134 C102 71 98 1 48 1 Z',
  'M48 1 C14 1 0 37 1 95 L3 151 C6 197 93 204 96 155 Q106 45 76 13 Q64 1 48 1Z',
  'M49 1 C17 1 0 34 1 89 Q1 152 6 162 C17 198 88 199 95 161 C101 123 112 0 49 1Z',
  'M50 1 C14 1 0 51 1 107 C1 168 5 186 45 188 Q94 191 96 158 C101 100 110 0 50 1Z',
- 'M52 1 C17 0 2 41 0 107 C-2 158 3 176 25 182 Q55 193 82 182 Q104 176 99 104 C97 43 90 0 52 1Z'
+ 'M51 2 C24 2 2 38 1 103 C0 142 6 160 25 170 C42 179 69 181 85 178 C97 175 100 153 99 103 C98 43 83 2 51 2Z'
 ];
 // The photographed cuticles differ, especially at the pinky and thumb.
 // Reuse the same base for every filed tip and its selection outline.
 const beds=[
- ' C99 178 88 186 45 188 C12 189 1 178 0 143 Z',
+ ' C97 168 75 185 44 185 C17 185 2 170 0 143 Z',
  ' C100 176 85 190 49 190 C15 190 0 174 0 143 Z',
  ' C100 176 85 190 52 190 C16 190 0 177 0 143 Z',
  ' C100 176 85 189 55 189 C14 189 1 176 0 143 Z',
- ' C99 179 94 185 80 185 C31 185 1 181 0 143 Z'
+ ' C99 165 95 177 84 179 C66 181 40 178 24 170 Q6 161 0 143 Z'
 ];
 export function nailPath(nail,outline=-1){
   const shape=shapeFor(nail);
   if(!beds[outline])return shape.path;
   return shape.id==='oval'?contours[outline]:shape.tip+beds[outline];
 }
+// Fit a circular charm inside the silhouette, including the angled tip.
+// The stored position is in nail coordinates, independent of screen size.
+const hitTest=document.createElement('canvas').getContext('2d');
+export function placeCharm(nail,charm,x,y){
+  const path=new Path2D(nailPath(nail)),r=charm[3],stretch=Math.max(.87,lengthScale(nail));
+  const fits=(u,v)=>{
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6;
+      if(!hitTest.isPointInPath(path,u+r*Math.cos(a),v+r*Math.sin(a)/stretch))return false;
+    }
+    return true;
+  };
+  for(let i=0;i<=40;i++){
+    const u=Math.round(x+(50-x)*i/40),v=Math.round(y+(108-y)*i/40);
+    if(fits(u,v)){charm[1]=u;charm[2]=v;return}
+  }
+}
+export function fitCharms(nail){
+  for(const item of nail.art?.charms||[])placeCharm(nail,item,item[1],item[2]);
+  return nail;
+}
 export function paint(nail,outline=-1,small=false){
   const path=nailPath(nail,outline);
   // Keep individual flowers and small painted details in proportion as
   // the nail extends. Long strokes and the polish still cover the full nail.
   const stretch=Math.max(.87,lengthScale(nail,outline>=0));
-  const key=nail.id+':'+nail.hex+':'+path+':'+stretch;
+  const key=nail.id+':'+nail.hex+':'+path+':'+stretch+(nail.art?JSON.stringify(nail.art):'');
   const store=small?previews:cache;
   if(store.has(key))return store.get(key);
   const canvas=document.createElement('canvas');
@@ -281,7 +305,7 @@ export function paint(nail,outline=-1,small=false){
   canvas.width=100*scale;canvas.height=190*scale;
   const c=canvas.getContext('2d');
   c.scale(scale,scale);
-  render(c,designs[nail.id],nail.hex,new Path2D(path),shapeFor(nail).id,outline,stretch);
+  render(c,designs[nail.id],nail.hex,new Path2D(path),shapeFor(nail).id,outline,stretch,nail.art);
   if(store.size>=(small?360:100))store.delete(store.keys().next().value);
   store.set(key,canvas);
   return canvas;

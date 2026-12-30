@@ -1,7 +1,8 @@
 import {$,esc,dialog,modal,toast,warn,read,save} from './ui.js';
 import {icon} from './icons.js';
 import {memberLogin,chooseLogout,changePassword} from './member.js';
-import {pages,studio,hosted,decodeSet} from './blog-account.js';
+import {pages,studio,hosted,decodeSet,design as exportDesign} from './blog-account.js';
+import {artSummary} from './art-data.js';
 import {hands,designs,fingers} from './catalog.js';
 import {shapeFor,lengthFor} from './shapes.js';
 import {paintSample} from './polish.js';
@@ -115,7 +116,8 @@ function nailPreview(node,detailed=false){
       c.width=130;c.height=247;paintSample(c,n,i);sheet.querySelector('.five').append(c);
     });
     if(detailed)nails.forEach((n,j)=>{
-      sheet.insertAdjacentHTML('beforeend',`<div class="spec"><strong>${esc(fingers[j])}</strong> · ${esc(designs[n.id].name)}<br>${shapeFor(n).name} · ${lengthFor(n).name} · <i style="background:${n.hex}"></i> ${esc(n.hex)}</div>`);
+      const label=n.art?(n.id?designs[n.id].name+' · ':'')+artSummary(n.art,true):designs[n.id].name;
+      sheet.insertAdjacentHTML('beforeend',`<div class="spec"><strong>${esc(fingers[j])}</strong> · ${esc(label)}<br>${shapeFor(n).name} · ${lengthFor(n).name} · <i style="background:${n.hex}"></i> ${esc(n.hex)}</div>`);
     });
     node.append(sheet);
   });
@@ -151,7 +153,7 @@ async function publicPage(){
   [shop,palette]=await Promise.all([request('/page/'+code),request('/api/palette/'+code)]);
   save('salon',code);
   const draft=read('draft',null);
-  if(!design&&draft)try{design=decodeSet(btoa(JSON.stringify({side:draft.side,skin:draft.skin,set:draft.set.map(h=>h.map(n=>({id:n.id,hex:n.hex,custom:!!n.custom,shape:shapeFor(n).id,length:lengthFor(n).id})))})))}catch{}
+  if(!design&&draft)try{design=decodeSet(btoa(JSON.stringify(exportDesign(draft))))}catch{}
   document.title=shop.name+' · ManiMiro';
   applyTheme(shop.accent);
   const canBook=shop.services.length&&shop.team.length;

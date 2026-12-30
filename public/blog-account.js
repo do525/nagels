@@ -1,7 +1,8 @@
 import {dialog,warn} from './ui.js';
 import {memberLogin} from './member.js';
 import {designs} from './catalog.js';
-import {shapes,lengths} from './shapes.js';
+import {shapes,lengths,shapeFor,lengthFor} from './shapes.js';
+import {cleanArt} from './art-data.js';
 
 export const studio='https://do525.github.io/nagels/';
 export const hosted='https://nailmuse-nagels.cleanbeech16384.chatgpt.site';
@@ -18,14 +19,23 @@ export function openAccount(action,manicure){
   if(manicure)url.hash=btoa(JSON.stringify(manicure));
   location.assign(url.href);
 }
+// Only send the design itself to the salon or blog. Salon references,
+// names and photos from the personal preview stay on the device.
+export function design(entry){
+  return {skin:entry.skin,side:entry.side,set:entry.set.map(hand=>hand.map(n=>({
+    id:n.id,hex:n.hex,shape:shapeFor(n).id,length:lengthFor(n).id,custom:!!n.custom,
+    ...(n.art?{art:cleanArt(n.art)}:{})
+  })))};
+}
 export function decodeSet(encoded){
-  if(!encoded||encoded.length>3200)return null;
+  if(!encoded||encoded.length>8192)return null;
   const value=JSON.parse(atob(encoded));
   const valid=n=>Number.isInteger(n?.id)&&!!designs[n.id]&&typeof n.hex==='string'&&/^#[a-f0-9]{6}$/i.test(n.hex)
-    &&shapes.some(s=>s.id===n.shape)&&lengths.some(s=>s.id===n.length)&&typeof n.custom==='boolean';
+    &&shapes.some(s=>s.id===n.shape)&&lengths.some(s=>s.id===n.length)&&typeof n.custom==='boolean'
+    &&(n.art===undefined||!!cleanArt(n.art));
   if(![0,1].includes(value.side)||![0,1,2,3,4].includes(value.skin)||!Array.isArray(value.set)||
      value.set.length!==2||!value.set.every(h=>Array.isArray(h)&&h.length===5&&h.every(valid)))return null;
-  return value;
+  return design(value);
 }
 export function incoming(){
   const action=new URL(location.href).searchParams.get('blog');

@@ -51,6 +51,14 @@ Tik op een voorbeeld om alle tien nagels in één keer aan te passen. Met **Link
 
 Wil je juist één stijl op alle tien de nagels? Kies de nagel, open het menu boven de hand en kies **Deze nagel op alle tien**.
 
+### Zelf ontwerpen in de Nagelstudio
+
+1. Tik op een nagel en kies **Zelf ontwerpen**. In **Basis** kun je het huidige ontwerp houden of met een effen lak beginnen. Kies een kleur, lengte en vorm.
+2. Combineer bij **Patronen** maximaal drie van de twaalf patronen. Tik op de naam boven de voorbeelden om die laag een eigen kleur te geven. Tik opnieuw op het voorbeeld om het patroon te verwijderen.
+3. Kies bij **Charms** uit acht soorten. Sleep de versiering naar de gewenste plek en pas de grootte aan. Je kunt tot zes charms plaatsen. Met de pijltjestoetsen kun je de geselecteerde charm verschuiven als de voorbeeldnagel de focus heeft.
+4. Met het bladwijzertje **Nagel bewaren** sla je de losse nagel op in **Bewaard** in deze browser. Kies onderin een vinger, één hand of beide handen en tik op **Toepassen**. Sluiten zonder toepassen laat de set ongewijzigd.
+5. Gebruik **Set opslaan** voor beide handen. De patronen en charms gaan mee als je de set deelt op de blog of naar een stylist stuurt. Een nieuw voorbeeld uit de catalogus vervangt het ontwerp met de versieringen. Met de terugpijl maak je die wijziging ongedaan.
+
 ### Nagelvorm kiezen
 
 Tik op een nagel op de hand en kies onder **Nagelvorm** een voorbeeld. Je kunt kiezen uit rond, ovaal, amandel, vierkant, squoval, ballerina (coffin), stiletto en lipstick. Kies in het handmenu **Alle vijf selecteren** om de hele hand aan te passen. Met **Op alle tien** kopieer je alleen de gekozen vorm naar beide handen. De kleuren en ontwerpen van elke nagel blijven behouden.
@@ -149,6 +157,7 @@ De migratie `drizzle/0003_salon_studio.sql` bewaart de salonadministratie in D1.
 
 - Met `node --test tests/*.test.mjs` test je de catalogus, lokale registratie en login, accountisolatie, import van 5.000 kleuren en de publieke kleurenkaart in een tijdelijke database.
 - `node tests/browser.cjs` gebruikt Playwright en Chrome, apart nodig voor deze test. De test controleert de weergave, bediening, PNG-download, salonworkflow, fotoherkenning en een gesimuleerde camerastream. De test maakt schermafbeeldingen onder `tests/output`.
+- `node tests/designer.cjs` controleert de Nagelstudio, het opslaan en opnieuw bewerken van nagels, de weergave op kleine schermen en de plaatsing op duim en pink van de voorbeeldfoto.
 - `node tests/members.cjs` test registratie, profiel, salon, uitloggen op meerdere apparaten en tabbladen, wachtwoordwijziging, herstel en verwijderen met Playwright en Chrome. De distributie van [bcryptjs](https://www.npmjs.com/package/bcryptjs/v/3.0.3) en de licentie staan in `cloud/bcryptjs.mjs`.
 - `node tests/blog.cjs` controleert de blog met aparte browsersessies in Playwright en Chrome, inclusief inloggen, accountisolatie en de overdracht van een gekozen set. De test simuleert het online inlogproces en publiceert geen berichten op de echte blog.
 - De [voorbeeldhand](public/assets/hand.png) is gemaakt met de ingebouwde imagegen-tool. De [beeldprompt](docs/beeld.md) is bijgevoegd.
