@@ -187,11 +187,24 @@ async function checkHandLoading(url){
   await inspire(await fixture('nails'));
   await page.waitForSelector('#apply-photo',{timeout:20000});
   assert.equal(await text('#photo-styles button:first-child'),'Fotomatch');
+  assert.equal(await page.locator('#scan-map .scan-point:visible').count(),5);
+  assert.ok(await page.isChecked('#use-scan'));
+  await click('#scan-tune');
+  const angle=page.locator('#scan-sliders input[data-axis="a"]');
+  const old=Number(await angle.inputValue());
+  await angle.press('ArrowRight');assert.ok(Number(await angle.inputValue())>old);
+  await angle.press('ArrowLeft');await click('#scan-tune');
   assert.equal(await page.locator('#photo-preview canvas').count(),10);
   assert.deepEqual((await draft()).set,first);
   await click('#apply-photo');
   const match=(await draft()).set;
   assert.deepEqual(match[0],match[1]);
+  assert.equal(new Set(match[0].map(n=>n.scan)).size,5);
+  assert.ok(await page.evaluate(async()=>{
+    const {design}=await import('./blog-account.js'),{texture}=await import('./scan.js');
+    const saved=JSON.parse(localStorage['nm:draft']);
+    return saved.set.flat().every(n=>texture(n.scan)?.width===64)&&design(saved).set.flat().every(n=>!('scan' in n));
+  }));
   match[0].forEach(({hex,custom},i)=>{
     assert(custom);
     const wanted=['#BE1944','#2E8F64','#2721B3','#F5BC02','#AF299F'][i];
@@ -201,6 +214,12 @@ async function checkHandLoading(url){
   await inspire(await fixture('palette'));
   await page.waitForSelector('#apply-photo');
   assert.equal(await text('#photo-styles button:first-child'),'Kleurenmix');
+  await click('#scan-tune');
+  await page.locator('#source-thumb canvas').click();
+  assert.equal(await page.locator('#scan-fingers .scanned').count(),1);
+  await click('#use-scan');assert.ok(!await page.locator('#scan-warning').isVisible());
+  await click('#scan-clear');assert.equal(await page.locator('#scan-map .scan-point:visible').count(),0);
+  await click('#scan-tune');
   await click('#photo-both');await click('#photo-styles button:nth-child(3)');
   assert.equal(await page.locator('#photo-preview canvas').count(),5);
   await click('#apply-photo');

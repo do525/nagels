@@ -24,11 +24,12 @@ export function openAccount(action,manicure){
 export function design(entry){
   return {skin:entry.skin,side:entry.side,set:entry.set.map(hand=>hand.map(n=>({
     id:n.id,hex:n.hex,shape:shapeFor(n).id,length:lengthFor(n).id,custom:!!n.custom,
+    ...(n.edition===2?{edition:2}:{}),
     ...(n.art?{art:cleanArt(n.art)}:{})
   })))};
 }
 export function decodeSet(encoded){
-  if(!encoded||encoded.length>8192)return null;
+  if(!encoded||encoded.length>16384)return null;
   const value=JSON.parse(atob(encoded));
   const valid=n=>Number.isInteger(n?.id)&&!!designs[n.id]&&typeof n.hex==='string'&&/^#[a-f0-9]{6}$/i.test(n.hex)
     &&shapes.some(s=>s.id===n.shape)&&lengths.some(s=>s.id===n.length)&&typeof n.custom==='boolean'

@@ -20,8 +20,24 @@
 }
 #dialog[open]:has(#designer){display:flex;flex-direction:column}
 #dialog:has(#designer) .modal-top{margin:0 0 16px}
+.art-set,#art-fingers,#art-fingers button,.art-groups,.art-adjust,.art-repeat{display:flex;align-items:center;gap:8px;min-width:0}
+.art-set{margin-bottom:10px;flex-shrink:0}
+#art-hand{height:42px;width:auto;padding:6px 9px;font-size:14px}
+#art-fingers{flex:1}
+#art-fingers button{border:1px solid var(--line);border-radius:13px;font-size:13px;flex:1;padding:5px 2px;color:var(--muted)}
+#art-fingers canvas{width:20px;filter:drop-shadow(0 1px 2px #4e0f2030)}
+#art-fingers [aria-pressed=true]{border-color:var(--wine);color:var(--wine);background:var(--soft);font-weight:650}
+.art-groups{flex-wrap:wrap;gap:5px}
+.art-groups button{font-size:13px;flex:auto;border-radius:20px;color:var(--muted);border:1px solid var(--line);padding:6px;min-height:34px}
+.art-adjust select{flex:1;min-width:0;font-size:14px;height:36px;padding:4px 7px}
+.art-adjust .link{font-size:13px}
+#stamp-ink{width:39px;height:34px;padding:3px;cursor:pointer}
+#art-options .art-size input{flex:1;min-width:0;padding:0;accent-color:var(--wine);height:27px}
+.art-repeat{flex-direction:row;font-size:13px}
+#art-stamp{width:18px;height:18px;accent-color:var(--wine)}
+#art-base{align-items:center;font-size:13px;color:var(--muted)}
 #designer,.art-tools{display:flex;flex-direction:column;min-height:0}
-.art-work{display:grid;grid-template-columns:37% minmax(0,1fr);gap:24px;min-height:0;height:min(542px,100dvh - 232px)}
+.art-work{display:grid;grid-template-columns:37% minmax(0,1fr);gap:24px;min-height:0;height:min(542px,100dvh - 285px)}
 .art-stage{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;border-radius:20px;
   background:radial-gradient(ellipse at 34% 17%,#fff5ed,transparent 58%),linear-gradient(137deg,#f9dfdc,#f4cdd1 72%,#eed0c3)}
 .art-paper{container-type:size;display:grid;place-items:center;min-height:0}
@@ -70,6 +86,14 @@
 #art-collection canvas{width:45%}
 .art-footer{margin-top:19px}
 #art-scope{width:auto;margin-left:auto;font-size:14px;height:42px;padding:6px 10px}
+@media(max-width:775px),(max-height:560px){
+  #art-fingers span{display:none}
+  #art-fingers button{border-radius:10px;padding:3px 0}
+  #art-fingers canvas{width:17px}
+  .art-set,#art-fingers{gap:4px}
+  .art-set{margin-bottom:6px}
+  #art-hand{width:102px;height:38px;padding-inline:3px;font-size:13px}
+}
 @media(max-width:775px){
   #dialog:has(#designer){padding:15px}
   .art-work{gap:14px;grid-template-columns:33% minmax(0,1fr)}
@@ -80,8 +104,14 @@
   #dialog:has(#designer){padding:12px 13px 15px;border-radius:20px;max-height:96dvh}
   #dialog:has(#designer) .modal-top{margin:0 0 9px}
   #dialog:has(#designer) h2{font-size:25px}
-  .art-work{height:min(790px,96dvh - 131px);gap:4px;grid-template-columns:100%;grid-template-rows:clamp(110px,29dvh,265px) 1fr}
+  .art-work{height:min(790px,96dvh - 181px);gap:4px;grid-template-columns:100%;grid-template-rows:clamp(110px,29dvh,265px) 1fr}
   .art-stage{border-radius:14px}
+  .art-groups button{font-size:12px;padding:4px}
+  #charm-group{display:grid;grid-template-columns:repeat(3,1fr)}
+  #art-charms canvas{width:31px}
+  #art-scope{min-width:0}
+  .art-adjust{gap:6px}
+  .art-adjust select{font-size:12px}
   #art-caption{font-size:12px;padding-bottom:6px}
   .art-tabs button{font-size:13px;min-height:41px}
   .art-grid{gap:6px}
@@ -98,7 +128,7 @@
   #dialog:has(#designer){padding:9px 16px}
   #dialog:has(#designer) .modal-top{margin:0 0 5px}
   #dialog:has(#designer) h2{font-size:23px}
-  .art-work{height:calc(96dvh - 119px)}
+  .art-work{height:calc(96dvh - 163px)}
   .art-footer{margin-top:6px}
   .art-tabs button{font-size:13px;min-height:35px}
   .art-footer .pill,#art-scope{padding-inline:8px;font-size:13px}

@@ -76,14 +76,17 @@ const studioDesigns=[
 ].map(([motif,name,category,color])=>({motif,name,category,hex:studioColors[color].hex,layout:0,finish:0}));
 export const displayOrder=[...studioDesigns,...designs];
 designs.push(...studioDesigns);
-designs.forEach((d,i)=>d.id=i);
+designs.forEach((d,i)=>{
+  d.id=i;
+  if(i>=featured.length&&i<designs.length-studioDesigns.length&&d.motif!=='solid')d.edition=2;
+});
 export const categories=['Alles','French','Glitter','Chrome','Nail art','Bloemen','Abstract','Ombré','Animal','Grafisch','Effen'];
 export function inCategory(d,c){
   return c==='Alles'||d.category===c||(c==='Glitter'&&d.finish===2)||(c==='Chrome'&&d.finish===3);
 }
 export const fingers=['Pink','Ringvinger','Middelvinger','Wijsvinger','Duim'];
 export const hands=['Linkerhand','Rechterhand'];
-export const asNail=(id,hex=designs[id].hex,shape='oval',length='medium')=>({id,hex,custom:false,shape,length});
+export const asNail=(id,hex=designs[id].hex,shape='oval',length='medium')=>({id,hex,custom:false,shape,length,...(designs[id].edition?{edition:2}:{})});
 export const studioSet={name:'Rozenhout',nails:[0,2,0,0,0].map(i=>asNail(studioDesigns[i].id))};
 // Pair warm base colours with one small accent. Keep a custom tint from the
 // studio when the user switches the motif on an individual nail.

@@ -3,6 +3,7 @@
 import {designs} from './catalog.js';
 import {shapeFor,lengthScale} from './shapes.js';
 import {drawPattern,drawCharm} from './artwork.js';
+import {texture} from './scan.js';
 const tau=2*Math.PI;
 const cache=new Map();
 const previews=new Map();
@@ -15,11 +16,13 @@ const jelly='#efb7ad',white='#fffcf8';
 const fade=(c,...colors)=>{colors.forEach((v,i)=>c.addColorStop(i/(colors.length-1),v));return c};
 // Centre, length and angle of the reflected window on each model nail.
 const reflections=[[37,58,37,.04],[36,54,46,.065],[33,56,48,.09],[29,65,41,.12],[20,91,54,.07]];
-function render(c,d,tint,path,profile,finger,stretch,art){
+function render(c,d,tint,path,profile,finger,stretch,art,scan,edition){
+  const modern=edition===2&&d.edition===2;
   let seed=127;
   const rand=()=>((seed=seed*16807%2147483647)/2147483647);
   const {motif:m,layout:k,finish:f}=d;
   const angle=k*.63;
+  if(modern)seed+=k*379+f*677+d.id*53;
   const gold=fade(c.createLinearGradient(0,0,85,110),'#995c17','#ffe9ac','#c68732','#ffeba6','#af7129',white,'#c38130');
   const box=fill=>{c.fillStyle=fill;c.fillRect(-120,-120,380,460)};
   const line=(p,stroke,w)=>{c.strokeStyle=stroke;c.lineWidth=w;c.stroke(new Path2D(p))};
@@ -93,11 +96,19 @@ function render(c,d,tint,path,profile,finger,stretch,art){
     let edge='M-10 '+(y+bend)+' Q50 '+(y-bend)+' 110 '+(y+bend);
     if(m==='side')edge='M-10 '+(y+70)+' C23 '+y+' 55 '+(y+40)+' 115 '+(y-49);
     if(m==='v')edge='M-4 '+(y+bend)+' L50 '+y+' L104 '+(y+bend);
+    if(modern&&m==='french'&&k===5)edge='M-10 66Q20 4 50 46Q80 4 110 66';
+    if(modern&&m==='v'&&k===5)edge='M-10 26L26 58L50 24L74 58L110 26';
+    if(modern&&m==='side'&&k===5)edge='M-10 112Q9 39 62 37Q83 35 110 -8';
+    if(modern&&m==='v'&&k===6)edge='M-10 141L36 66L50 83L64 66L110 141';
+    if(modern&&m==='side'&&k===6)edge='M-10 155C69 144 54 46 110 21';
+    if(modern&&m==='french'&&k===6)edge='M-10 101Q16 113 27 68T76 41Q86 46 110 16';
+    if(modern)c.save();
     if(k===4||k===7){c.translate(100,0);c.scale(-1,1)}
     shape(edge+' L120 -8 H-12 Z',color);
     if(f===1 || k===3 || k===7){
       c.save();c.translate(0,7);line(edge,f===1?gold:tint,3.8);c.restore();
     }
+    if(modern)c.restore();
   } else if(m==='swirl'||m==='wave'){
     for(let i=-1;i<=(m==='wave'?4:1);i++){
       c.save();c.translate(0,i*(m==='wave'?49:93)+k*5-17);
@@ -108,7 +119,9 @@ function render(c,d,tint,path,profile,finger,stretch,art){
     }
   } else if(m==='leopard'||m==='cow'){
     box(m==='leopard'?vertical('#f7dec5','#e7b592','#d59d75'):white);
-    for(let j=-1;j<7;j++)for(let i=-1;i<4;i++){
+    const density=modern?[1,.61,1.42,.88,1.18,.72,1.55,.56,1.29][k]:1;
+    c.save();c.scale(density,density);
+    for(let j=-1;j<Math.ceil(6/density)+1;j++)for(let i=-1;i<Math.ceil(3/density)+1;i++){
       let x=i*37+(j%2)*18+rand()*12,y=j*32+rand()*15;
       c.save();c.translate(x,y);c.rotate(rand()*tau+angle);
       const sz=(.68+rand()*.43)*(1+(k%4)*.08);
@@ -122,22 +135,28 @@ function render(c,d,tint,path,profile,finger,stretch,art){
       }else shape('M-11 11 Q-19 0 -8 -9 C-3 -18 13 -11 9 -3 Q7 3 14 9 Q15 19 -1 13 Q-6 10 -11 11',tint);
       c.restore();
     }
+    c.restore();
   }else if(m==='zebra'){
     box(white);
     for(let i=0;i<16;i++){
       c.save();c.translate(i%2?108:-8,-30+i*16);c.scale(i%2?-1:1,1);
       c.rotate(.28*Math.cos(angle+i));
+      if(modern)c.scale(.65+.44*rand(),.55+.87*rand());
       shape('M0 -8 C22 -12 54 14 88 -6 C48 24 31 4 0 12Z',tint);
       c.restore();
     }
   } else if(m==='aura'||m==='fade'){
     if(m==='fade'){
       const y=25+k*17;
-      box(fade(c.createLinearGradient(0,y-76,22,y+72),tint,light(tint,.27),light(jelly,.33)));
+      const from=modern?[[0,24,0,162],[0,30,97,96],[100,99,0,32],[50,142,50,45],[100,20,0,173],
+        [0,170,100,39],[0,80,100,80],[90,155,30,91],[55,88,55,184]][k]:[0,y-76,22,y+72];
+      box(fade(c.createLinearGradient(...from),tint,light(tint,.27),light(jelly,.33)));
     }else{
       const x=50+Math.sin(angle)*19,y=95+Math.sin(2*angle)*43;
       box(light(tint,.78));
-      c.save();c.translate(x,y);c.scale(1,1.58);
+      c.save();c.translate(x,y);
+      if(modern){c.rotate((k-4)*.26);c.scale([1,.66,1.28,.72,1.34,.59,1.16,.83,.94][k],[1.58,.85,1.65,1.42,.73,1.78,1.15,.88,2][k])}
+      else c.scale(1,1.58);
       box(fade(c.createRadialGradient(0,0,1,0,0,63),tint,light(tint,.31),light(tint,.78)));c.restore();
     }
   } else if(['check','plaid','burst'].includes(m)){
@@ -216,14 +235,71 @@ function render(c,d,tint,path,profile,finger,stretch,art){
       c.restore();
     }
   }
-  if(f===1){c.strokeStyle=gold;c.lineWidth=5;c.stroke(path);spark(69,130,7,gold);spark(60,139,3,white)}
-  if(f===2)flecks(m==='solid'?3900:1400,m==='solid'?3:1.75,m==='solid'?0:142);
-  if(f===3){
-    c.save();c.globalAlpha=.82;
-    box(fade(c.createLinearGradient(8,21,96,142),dark(tint,.32),light(tint,.5),tint,'#f9dff5','#fffced',light(tint,.17),dark(tint,.24),light(tint,.36)));
-    c.restore();
+  // Pair each placement with its own framing, instead of hiding the
+  // drawing beneath a full layer of chrome. Older saved work retains its finish.
+  if(modern&&f){
+    const accents=[
+      'M-2 142Q50 206 102 142','M-5 78Q50 -17 105 78','M-8 131Q52 114 105 34',
+      'M22 -5C-21 94 99 68 70 200','M-5 106L50 158L105 106',
+      'M13 -5Q57 102 12 193','M100 48Q28 65 34 197',
+      'M-10 106Q49 164 116 87','M-5 103C34 200 93 183 106 88'
+    ];
+    const accent=accents[k];
+    if(f===1){
+      c.save();
+      line(accent,gold,3.8);
+      c.translate(k===5?7:0,k===5?0:-7);
+      line(accent,gold,1.3);
+      c.restore();
+      const [x,y]=[[49,174],[49,31],[57,97],[39,78],[50,157],[34,104],[50,109],[48,130],[69,157]][k];
+      spark(x,y,7,gold);spark(x+8,y-8,3,white);
+    }
+    if(f===2||f===3){
+      // These regions fill the opposite side of the main motif where possible.
+      const fields=[
+        'M-5 151Q44 106 105 151V201H-5Z','M-5 76Q50 3 105 76V-5H-5Z',
+        'M-5 90Q70 126 107 -3H-5Z','M-5 191C79 148 2 80 105 28V67C27 96 107 164 23 200Z',
+        'M-5 99L50 144L105 99V126L50 171L-5 126Z','M12 -5Q66 96 8 197H-5V-5Z',
+        'M-5 44Q31 111 108 140V172Q39 151 -5 82Z',
+        'M-5 102Q64 167 107 79V130Q56 213 -5 144Z','M-5 92Q49 224 105 92V197H-5Z'
+      ];
+      c.save();c.clip(new Path2D(fields[k]));
+      if(f===2)flecks(2800,2.1);
+      else {
+        c.globalAlpha=.91;
+        box(fade(c.createLinearGradient(9,161,103,127),dark(tint,.34),light(tint,.45),tint,'#f9dff5','#fffced',light(tint,.17),dark(tint,.26),light(tint,.36)));
+      }
+      c.restore();
+      if(f===3)line(fields[k],'#fff4e8cc',1.4);
+    }
+    if(f===4){
+      const clusters=[
+        [[24,149,3],[35,157,4],[50,161,7],[65,157,4],[76,149,3]],
+        [[50,41,7],[50,55,4],[50,65,2.4],[50,147,4]],
+        [[51,85,4],[64,72,6],[76,58,4],[43,94,2.3]],
+        [[38,166,4],[50,168,5],[62,166,4],[38,27,3],[50,23,5],[62,27,3]],
+        [[24,58,6],[36,49,3],[25,71,3],[76,131,6],[64,140,3],[75,118,3]],
+        [[21,88,3],[27,73,4],[36,62,5],[49,58,3],[58,124,3],[70,117,4],[78,101,5]],
+        [[33,38,3],[43,46,6],[31,55,4],[40,64,3],[74,155,4]],
+        [[37,100,3],[50,110,5],[63,100,3],[50,126,3],[50,77,2]],
+        [[20,125,4],[23,140,5],[32,152,6],[46,160,4],[61,160,3],[72,154,2]]
+      ];
+      for(const [x,y,r] of clusters[k]){
+        c.save();c.translate(x,y);c.scale(1,1/stretch);gem(0,0,1.18*r);c.restore();
+      }
+    }
+  }else{
+    if(f===1){c.strokeStyle=gold;c.lineWidth=5;c.stroke(path);spark(69,130,7,gold);spark(60,139,3,white)}
+    if(f===2)flecks(m==='solid'?3900:1400,m==='solid'?3:1.75,m==='solid'?0:142);
+    if(f===3){
+      c.save();c.globalAlpha=.82;
+      box(fade(c.createLinearGradient(8,21,96,142),dark(tint,.32),light(tint,.5),tint,'#f9dff5','#fffced',light(tint,.17),dark(tint,.24),light(tint,.36)));
+      c.restore();
+    }
+    if(f===4)for(let i=-3;i<=3;i++)gem(50+i*11,166-i*i*1.65,5-Math.abs(i)*.45);
   }
-  if(f===4)for(let i=-3;i<=3;i++)gem(50+i*11,166-i*i*1.65,5-Math.abs(i)*.45);
+  const sample=scan&&texture(scan);
+  if(sample)c.drawImage(sample,0,0,100,190);
   for(const layer of art?.patterns||[])drawPattern(c,layer,stretch);
   // Curvature, rim and softbox reflections
   const shade=c.createLinearGradient(0,0,100,0);
@@ -297,7 +373,7 @@ export function paint(nail,outline=-1,small=false){
   // Keep individual flowers and small painted details in proportion as
   // the nail extends. Long strokes and the polish still cover the full nail.
   const stretch=Math.max(.87,lengthScale(nail,outline>=0));
-  const key=nail.id+':'+nail.hex+':'+path+':'+stretch+(nail.art?JSON.stringify(nail.art):'');
+  const key=(nail.edition||1)+':'+nail.id+':'+nail.hex+':'+path+':'+stretch+(nail.art?JSON.stringify(nail.art):'')+(nail.scan||'');
   const store=small?previews:cache;
   if(store.has(key))return store.get(key);
   const canvas=document.createElement('canvas');
@@ -305,7 +381,7 @@ export function paint(nail,outline=-1,small=false){
   canvas.width=100*scale;canvas.height=190*scale;
   const c=canvas.getContext('2d');
   c.scale(scale,scale);
-  render(c,designs[nail.id],nail.hex,new Path2D(path),shapeFor(nail).id,outline,stretch,nail.art);
+  render(c,designs[nail.id],nail.hex,new Path2D(path),shapeFor(nail).id,outline,stretch,nail.art,nail.scan,nail.edition);
   if(store.size>=(small?360:100))store.delete(store.keys().next().value);
   store.set(key,canvas);
   return canvas;

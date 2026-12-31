@@ -67,10 +67,10 @@ Wil je juist één stijl op alle tien de nagels? Kies de nagel, open het menu bo
 
 ### Zelf ontwerpen in de Nagelstudio
 
-1. Tik op een nagel en kies **Zelf ontwerpen**. In **Basis** kun je het huidige ontwerp houden of met een effen lak beginnen. Kies een kleur, lengte en vorm.
-2. Combineer bij **Patronen** maximaal drie van de twaalf patronen. Tik op de naam boven de voorbeelden om die laag een eigen kleur te geven. Tik opnieuw op het voorbeeld om het patroon te verwijderen.
-3. Kies bij **Charms** uit acht soorten. Sleep de versiering naar de gewenste plek en pas de grootte aan. Je kunt tot zes charms plaatsen. Met de pijltjestoetsen kun je de geselecteerde charm verschuiven als de voorbeeldnagel de focus heeft.
-4. Met het bladwijzertje **Nagel bewaren** sla je de losse nagel op in **Bewaard** in deze browser. Kies onderin een vinger, één hand of beide handen en tik op **Toepassen**. Sluiten zonder toepassen laat de set ongewijzigd.
+1. Tik op **Zelf ontwerpen**. Wissel bovenin tussen de handen en tik op een van de vijf nagels. Kies onder **Basis** de kleur, lengte en vorm.
+2. Combineer maximaal drie van de 36 **Patronen**. Kies een laag boven de voorbeelden om de kleur te veranderen. Tik opnieuw op het voorbeeld om de laag te verwijderen.
+3. Bij **Charms** vind je 48 versieringen. Je kunt er 20 op een nagel zetten. Tik of sleep op de nagel, pas grootte en draaihoek aan en verander bij vormen en lijntjes ook de kleur. Kies **Bij elke tik dezelfde versiering plaatsen** voor een rij parels. Met de pijltjestoetsen kun je de geselecteerde charm verschuiven als de voorbeeldnagel de focus heeft.
+4. Met **Nagel bewaren** sla je de losse nagel op in **Bewaard** in deze browser. Met **Mijn wijzigingen** en **Toepassen** voer je alle aanpassingen aan je set tegelijk door. Kies **Deze nagel op 5** of **Deze nagel op 10** om het geselecteerde ontwerp te herhalen. Sluiten zonder toepassen laat de set ongewijzigd.
 5. Gebruik **Set opslaan** voor beide handen. De patronen en charms gaan mee als je de set deelt op de blog of naar een stylist stuurt. Een nieuw voorbeeld uit de catalogus vervangt het ontwerp met de versieringen. Met de terugpijl maak je die wijziging ongedaan.
 
 ### Nagelvorm kiezen
@@ -99,11 +99,12 @@ Bij **Ontwerpen** geeft **Verras me** de huidige hand een nieuwe tint met één 
 
 ## Een set uit een foto maken
 
-1. Kies **Set uit foto** onder het voorbeeld en open een foto van een manicure of een andere afbeelding. Gebruik voor nagelherkenning bij voorkeur één hand met de vijf nagels zichtbaar en de vingers iets uit elkaar.
-2. De app maakt automatisch drie voorbeelden. **Fotomatch** schat de kleuren per vinger en eenvoudige details zoals French tips of glitter. Bij een afbeelding zonder herkenbare hand maakt **Kleurenmix** een set op basis van het kleurenpalet. Met **French** en **Nail art** vergelijk je andere stijlen in dezelfde kleuren.
-3. Kies **Set gebruiken** om de set op beide handen te zetten. Vink **Beide handen** uit om alleen de huidige hand te veranderen. De nagelvorm per vinger blijft behouden. Je kunt je keuze ongedaan maken en daarna elke nagel aanpassen of de set opslaan.
+1. Kies **Foto scannen** onder de hand. Gebruik bij voorkeur een scherpe foto van één hand met de nagels naar de camera en de vingers iets uit elkaar.
+2. In **Fotomatch** geeft de app aan welke nagels gevonden zijn. Kies **Scan bijstellen** om per vinger het kader te verschuiven, te draaien of groter te maken. Het witte stipje hoort aan de nageltop. Bij een foto zonder herkende hand kun je zelf **Nagels aanwijzen** of de **Kleurenmix** gebruiken.
+3. **Fotodetails overnemen** legt per nagel een kleine uitsnede over de lak. Vink dit uit om alleen de geschatte lak en stijl te gebruiken. Met **French** en **Nail art** vergelijk je twee varianten op basis van de oorspronkelijke kleuren.
+4. Kies **Set gebruiken** voor beide handen of vink **Beide handen** uit om alleen de huidige hand te veranderen. Je kunt daarna in **Zelf ontwerpen** patronen en versieringen toevoegen. Een nieuwe basiskleur of een catalogusontwerp vervangt de uitsnede.
 
-Bij **Foto** of **Camera → Vastleggen** staat het automatische voorstel onder de foto bij **Bekijk set**. De analyse gebruikt de oorspronkelijke foto. Belichting, huid, achtergrond en kleine patronen kunnen de herkenning beïnvloeden. Het resultaat is een bewerkbare benadering. De afbeelding blijft op je apparaat en wordt niet in de set opgeslagen.
+Bij **Foto** of **Camera → Vastleggen** staat het automatische voorstel onder de foto bij **Bekijk set**. De herkenning kan afwijken door belichting, pose en achtergrond. De bronfoto blijft op het apparaat. Uitsneden van nagels worden lokaal bij je ontwerp bewaard en zijn zichtbaar op de PNG die je downloadt. Bij delen als ontwerp op de blog of met je stylist gaan geschatte kleuren, stijlen en je eigen toegevoegde details mee. De uitsneden gaan niet mee.
 
 ## Je eigen hand passen
 

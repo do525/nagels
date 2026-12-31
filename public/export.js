@@ -41,7 +41,7 @@ export async function exportSet(state,title){
       c.beginPath();c.arc(x+19,y,19,0,Math.PI*2);c.fillStyle=n.hex;c.fill();c.strokeStyle='#49123144';c.stroke();
       c.fillStyle='#341d26';c.font='600 25px DM';c.fillText(fingers[i],x+54,y+8);
       c.font='400 19px DM';c.fillStyle='#755761';c.fillText(shapeFor(n).name+' · '+lengthFor(n).name,x+54,y+33,174);
-      c.fillStyle='#341d26';c.font='500 26px DM';c.fillText(n.art?artSummary(n.art):designs[n.id].name,x+238,y-4,486);
+      c.fillStyle='#341d26';c.font='500 26px DM';c.fillText([n.scan?'Fotoscan':'',n.art?artSummary(n.art):n.scan?'':designs[n.id].name].filter(Boolean).join(' · '),x+238,y-4,486);
       c.fillStyle='#755761';c.font='400 21px DM';
       c.fillText([n.name||colorName(n.hex),n.ref,n.hex].filter((v,j,arr)=>v&&arr.indexOf(v)===j).join(' · '),x+238,y+24,480);
     });

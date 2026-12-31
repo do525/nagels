@@ -162,5 +162,5 @@ export function handsForSet(preset,current){
   return [fitSet(preset,current?.[0]),fitSet(preset,current?.[1])];
 }
 export function matchesHand(nails,preset){
-  return preset.nails.every(({id,hex},i)=>!nails[i].art && nails[i].id===id && nails[i].hex===hex);
+  return preset.nails.every(({id,hex},i)=>!nails[i].scan && !nails[i].art && nails[i].id===id && nails[i].edition===preset.nails[i].edition && nails[i].hex===hex);
 }

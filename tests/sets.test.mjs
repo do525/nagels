@@ -55,6 +55,7 @@ test('Acht nagelvormen blijven bij de nagelriem en behouden elke vinger bij een 
 
 test('1.000 unieke combinaties met tien apart bewerkbare nagels',()=>{
   assert.equal(completeSets.length,1000);
+  assert.equal(new Set(completeSets.map(s=>s.nails.map(n=>n.id).sort((a,b)=>a-b).join('/'))).size,1000);
   assert.equal(new Set(completeSets.map(s=>s.name)).size,1000);
   assert.equal(new Set(completeSets.map(s=>s.nails.map(n=>n.id).join('/'))).size,1000);
   assert.equal(completeSets[0].name,'Cherry Amour');

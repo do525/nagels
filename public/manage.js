@@ -143,6 +143,7 @@ export async function openManager({active,chooseSet,chooseNail,reload}){
     form.onsubmit=e=>{
       e.preventDefault();
       const publish=e.submitter?.value==='live';
+      if(current().scan){note('Kies voor publicatie een basiskleur zonder fotodetails.');dialog.scrollTop=0;return}
       change({kind:'add',name:name.value,occasion:occasion.value,nail:current(),publish},()=>{
         kind='extra';page=0;query='';filter='all';show(1);note(publish?'Nagel toegevoegd.':'Concept bewaard. Test het en kies Terugzetten om het te publiceren.');
       });

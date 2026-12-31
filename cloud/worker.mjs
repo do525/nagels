@@ -47,7 +47,7 @@ function manicure(input){
       // No saved titles, salon references, original images or other private fields.
       const art=cleanArt(n.art);
       if(n.art!==undefined&&!art)fail(400,'Ongeldige nagelversiering.');
-      return {id:n.id,hex:n.hex.toUpperCase(),shape:n.shape,length:n.length,custom:!!n.custom,...(art?{art}:{})};
+      return {id:n.id,hex:n.hex.toUpperCase(),shape:n.shape,length:n.length,custom:!!n.custom,...(n.edition===2?{edition:2}:{}),...(art?{art}:{})};
     });
   });
   return JSON.stringify({set:nails,skin,side});

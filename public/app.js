@@ -131,7 +131,7 @@ $('#length-all').onclick=()=>{
 };
 function choose(d){
   if(d.recipe)return useRecipe(d.recipe);
-  changeNails(({art,...n})=>n.custom?{...n,id:d.id}:asNail(d.id,d.hex,n.shape,n.length));
+  changeNails(({art,scan,edition,...n})=>n.custom?{...n,id:d.id,...(d.edition?{edition:2}:{})}:asNail(d.id,d.hex,n.shape,n.length));
 }
 function useRecipe(nail){
   changeNails(()=>structuredClone(nail));
@@ -148,7 +148,7 @@ function applied(preset,all=true){
   return all?state.set.every(hand=>matchesHand(hand,preset)):matchesHand(state.set[state.side],preset);
 }
 function applyColor(s){
-  changeNails(n=>s.original?{...asNail(n.id,undefined,n.shape,n.length),art:n.art}:({...n,hex:s.hex,name:s.name,ref:s.ref||'',custom:true}));
+  changeNails(({scan,...n})=>s.original?{...asNail(n.id,undefined,n.shape,n.length),art:n.art}:({...n,hex:s.hex,name:s.name,ref:s.ref||'',custom:true}));
   dialog.close();
 }
 function refresh(){
@@ -216,7 +216,7 @@ function tile(d,inFavorites=false){
   const full=!!d.nails;
   const selected=full?applied(d,inFavorites||bothHands):d.recipe?
     [active()].every(n=>['id','hex','shape','length','art'].every(k=>JSON.stringify(n[k])===JSON.stringify(d.recipe[k]))):
-    d.id===active().id&&!active().art&&!different('id')&&!different('art');
+    d.id===active().id&&d.edition===active().edition&&!active().art&&!active().scan&&!different('scan')&&!different('id')&&!different('art');
   const label=esc(d.name);
   card.innerHTML='<button class="sample'+(selected?' selected':'')+'" aria-pressed="'+selected+'" title="'+label+'"><span class="tile"></span><span>'+label+'</span></button><button class="favorite">'+icon('heart',18)+'</button>';
   const sample=card.firstChild,fav=card.lastChild;
@@ -409,7 +409,7 @@ function thumb(nails,mini=false,side=0,width=160){
   return div;
 }
 $('#save').onclick=()=>{
-  modal('Set opslaan','<form class="stack"><label>Naam van je set<input required name="title" maxlength="60" placeholder="Bijv. Mijn verjaardag"></label><p>Beide handen worden bewaard in deze browser. Je eigen foto of camerabeeld wordt niet opgeslagen.</p><div class="actions"><button type="button" class="pill outline" id="download">'+icon('download',17)+'Download</button><button class="pill primary">Opslaan</button></div></form>');
+  modal('Set opslaan','<form class="stack"><label>Naam van je set<input required name="title" maxlength="60" placeholder="Bijv. Mijn verjaardag"></label><p>Beide handen worden bewaard in deze browser. Fotodetails op je nagels worden lokaal bewaard. Je volledige foto en camerabeeld blijven buiten de set.</p><div class="actions"><button type="button" class="pill outline" id="download">'+icon('download',17)+'Download</button><button class="pill primary">Opslaan</button></div></form>');
   const form=$('dialog form');
   const pair=document.createElement('div');pair.className='save-hands';
   state.set.forEach((hand,i)=>{
@@ -423,6 +423,10 @@ $('#save').onclick=()=>{
     e.preventDefault();const title=form.elements.title.value.trim();if(!title)return;
     const entry={...structuredClone(state),title,date:new Date().toLocaleDateString('nl-NL')};
     if(save('sets',[entry,...sets])){sets.unshift(entry);dialog.close();toast('Bewaard in Mijn sets')}
+    else {let alert=form.querySelector('[role=alert]');
+      if(!alert){alert=document.createElement('p');alert.role='alert';form.append(alert)}
+      alert.textContent='Er is te weinig ruimte in deze browser. Download je set of verwijder eerst een oude set.';
+    }
   };
 };
 function savedSets(){
