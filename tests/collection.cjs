@@ -1,0 +1,83 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const {spawn}=require('node:child_process'),{once}=require('node:events');
+const {DatabaseSync}=require('node:sqlite'),fs=require('node:fs'),path=require('node:path');
+const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'manimiro-collection-'));
+const dbFile=path.join(dir,'studio.sqlite');
+let browser,server,url,page;
+async function start(id=''){
+  server=spawn(process.execPath,['server.mjs'],{windowsHide:true,env:{...process.env,PORT:'0',HOST:'127.0.0.1',NAIL_DB:dbFile,MANIMIRO_OWNER_ID:id}});
+  url=(await once(server.stdout,'data'))[0].toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0];
+}
+(async()=>{
+  await start();
+  browser=await chromium.launch({channel:'chrome',headless:true});
+  page=await browser.newPage({viewport:{width:390,height:844}});
+  page.setDefaultTimeout(13000);
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const click=s=>page.locator(s).first().click();
+  const press=(s,name)=>page.locator(s).getByRole('button',{name,exact:true}).click();
+  const snap=name=>page.screenshot({path:'tests/output/'+name+'.png'});
+  const post=(p,data,origin=url)=>page.request.post(url+'/api/'+p,{headers:{origin},data});
+  const get=async p=>(await page.request.get(url+'/api/'+p)).json();
+  const credentials={username:'test owner',password:'only-for-playwright'};
+  assert.equal((await post('account/register',credentials)).status(),200);
+  assert.equal((await post('collection/manage',{kind:'nail',id:1,hidden:true})).status(),403);
+  const db=new DatabaseSync(dbFile);
+  const {id}=db.prepare('SELECT id FROM app_users WHERE username=?').get('test.owner');db.close();
+  server.kill();await once(server,'exit');await start(id);
+  const admin='collection/manage';
+  assert.equal((await post('account/login',credentials)).status(),200);
+  assert.equal((await get('account')).manager,true);
+  assert.equal((await post(admin,{kind:'nail',id:1,hidden:true},'https://other.invalid')).status(),403);
+  for(const payload of [{kind:'nail',id:1181,hidden:true},{kind:'set',id:0,hidden:true},{kind:'add',name:'Wrong',nail:{id:45}},
+    {kind:'theme',id:'kerst',mode:'plan',from:'2028-04-31',to:'2028-04-28'}]){
+    assert.equal((await post(admin,payload)).status(),400);
+  }
+  await page.goto(url);await page.waitForSelector('.target.selected');
+  await click('#find');await page.fill('#query','N0006');assert.equal(await page.textContent('#total'),'1');
+  await click('#designs .sample');await click('#clear-query');
+  const open=async()=>{await click('#account-link');await click('#manage-collection');await page.waitForSelector('#admin-body')};
+  await open();await snap('manager-phone');
+  assert.equal(await page.locator('#theme-list button').count(),20);
+  await page.locator('#theme-list button').filter({hasText:'Kerst'}).click();
+  await page.selectOption('#schedule [name=mode]','auto');
+  await click('#schedule .primary');await page.waitForSelector('#test-day');
+  await page.fill('#test-day','2028-12-24');await page.dispatchEvent('#test-day','change');
+  assert.equal(await page.locator('#theme-list button:has-text("Kerst") .is-on').count(),1);
+  await snap('manager-season');
+  await page.fill('#test-day','2028-03-24');await page.dispatchEvent('#test-day','change');
+  assert.equal(await page.locator('#theme-list button:has-text("Kerst") .is-on').count(),0);
+  await page.locator('#theme-list button:has-text("Kerst")').click();
+  await page.selectOption('#schedule [name=mode]','on');await click('#schedule .primary');await page.waitForSelector('#test-day');
+  assert.ok((await get('collection')).active.includes('kerst'));
+  await press('#manager-tabs','Toevoegen');
+  await page.fill('#publish-nail [name=name]','Gouden test');
+  await page.selectOption('#publish-nail [name=occasion]','kerst');
+  await snap('manager-add');await click('#publish-nail .outline');
+  await page.waitForSelector('#admin-grid .toggle');assert.equal((await get('collection')).extras.length,0);
+  await click('#admin-grid .toggle');await page.waitForSelector('#admin-grid .toggle:has-text("Verwijder")');
+  assert.equal((await get('collection')).extras.length,1);
+  await page.selectOption('#admin-type','nail');
+  await page.fill('#admin-query','N0006');page.on('dialog',d=>d.accept());
+  await click('#admin-grid .toggle');await page.waitForSelector('#admin-grid .toggle:has-text("Terugzetten")');
+  assert.deepEqual((await get('collection')).hidden,[6]);
+  await page.setViewportSize({width:1150,height:840});await page.fill('#admin-query','');await snap('manager-nails');
+  await click('#dismiss');await click('#find');await page.fill('#query','N0006');
+  assert.equal(await page.textContent('#total'),'0');
+  await page.fill('#query','X1');assert.equal(await page.textContent('#total'),'1');
+  await click('#featured-themes');await page.waitForSelector('.theme-looks button');await snap('manager-public');
+  await click('.theme-looks button');
+  await open();await press('#manager-tabs','Collectie');await page.fill('#admin-query','6');await click('#admin-grid .toggle');
+  await page.waitForSelector('#admin-grid .toggle:has-text("Verwijder")');
+  assert.deepEqual((await get('collection')).hidden,[]);
+  assert.equal((await post(admin,{kind:'theme',id:'kerst',mode:'off'})).status(),200);
+  assert.equal((await get('collection')).extras.length,0);
+  assert.equal((await post('account/logout',{})).status(),200);
+  assert.equal((await post(admin,{kind:'set',id:1,hidden:true})).status(),403);
+  assert.equal((await post('account/register',{...credentials,username:'other'})).status(),200);
+  assert.equal((await post(admin,{kind:'nail',id:1,hidden:true})).status(),403);
+  assert.equal((await page.request.get(url+'/api/'+admin)).status(),403);
+  assert.deepEqual(errors,[]);
+  console.log('Manager: session, permissions, dates, drafts, publishing, hiding, restoring, theme preview and search OK');
+})().catch(async err=>{console.error(err);await page?.screenshot({path:'tests/output/manager-error.png'});process.exitCode=1})
+.finally(async()=>{await browser?.close();if(server?.exitCode===null){server.kill();await once(server,'exit')}fs.rmSync(dir,{recursive:true,force:true})});

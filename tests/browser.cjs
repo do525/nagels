@@ -442,6 +442,18 @@ async function checkHandLoading(url){
   await click('[data-shape=coffin]');
   assert.match(await page.locator('.target.selected').getAttribute('aria-label'),/Pink bewerken · Ballerina/);
   await snap('camera');
+  await click('#image-tools button:last-child');
+  await page.waitForSelector('[data-fit=x]');
+  await page.fill('[data-fit=x]','17');
+  await page.dispatchEvent('[data-fit=x]','change');
+  await page.locator('.target').nth(4).evaluate(el=>el.click());
+  assert.equal(await page.inputValue('[data-fit=x]'),'0');
+  await page.fill('[data-fit=w]','95');
+  await page.dispatchEvent('[data-fit=w]','change');
+  await page.locator('.target').first().evaluate(el=>el.click());
+  assert.equal(await page.inputValue('[data-fit=x]'),'17');
+  await click('#adjust .link');assert.equal(await page.inputValue('[data-fit=x]'),'0');
+  await click('#image-tools button:last-child');
   const beforeFreeze=await page.evaluate(()=>{
     const current=[...document.querySelectorAll('.target')].map(n=>n.style.cssText);
     document.querySelector('#image-tools button').click();

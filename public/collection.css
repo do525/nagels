@@ -1,0 +1,54 @@
+#featured-themes{border-radius:24px;padding:8px 14px;max-width:38%;overflow:hidden;white-space:nowrap;display:block;text-overflow:ellipsis;font-size:13px;font-weight:650;background:var(--wine);color:white;flex-shrink:0}
+#featured-themes:hover{background:var(--dark)}
+#designs .sample[data-code]:is(:focus-visible,:hover)::after{content:attr(data-code);position:absolute;bottom:2px;left:50%;transform:translateX(-50%);background:#fffaf8ee;color:var(--wine);font-size:10px;font-weight:650;padding:0 3px;border-radius:4px}
+#manager-tabs,#admin-pages,.manage-day,#planning,#admin-grid>div>div{display:flex;align-items:center;gap:12px}
+#manager-tabs{border-bottom:1px solid var(--line);margin-bottom:15px}
+#manager-tabs button{flex:1;padding:9px 0;font-weight:650;font-size:14px;color:var(--muted);border-bottom:2px solid transparent}
+#manager-tabs [aria-pressed=true]{color:var(--wine);border-color:currentColor}
+#admin-note:not(:empty){font-size:14px;font-weight:650;margin-bottom:12px;color:var(--wine)}
+#manage p{font-size:13px}
+#manage select,#manage input{font-size:14px;padding:9px;min-height:42px}
+.manage-day{justify-content:space-between;margin-bottom:9px}
+.manage-day label{flex-direction:row;align-items:center;gap:10px}
+.manage-day input{width:auto}
+#theme-list,.theme-looks,#admin-grid,.manage-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+#theme-list button,.theme-looks button,#admin-grid>div{background:white;border:1px solid var(--line);border-radius:16px;min-width:0;padding:13px;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+#theme-list button{display:grid;grid-template-columns:1fr auto;text-align:left;gap:10px;font-size:14px}
+#theme-list button>.season-nails{grid-column:1/-1}
+#theme-list small,#admin-grid small{display:block;color:var(--muted);font-size:12px}
+#theme-list small.is-on{color:#366549;font-weight:700}
+.season-nails{width:100%;display:flex;justify-content:center;align-items:center;gap:4%;min-width:0}
+.season-nails canvas{width:15%;max-width:29px;height:auto;filter:drop-shadow(1px 3px 2px #4e0f2030)}
+.season-nails canvas:only-child{width:34%}
+#look{padding:18px;border-radius:16px;background:linear-gradient(145deg,#fff1ed,#f8dee1)}
+#look canvas{max-width:51px}
+#look canvas:only-child{max-width:85px}
+#planning label{min-width:0;flex:1}
+#schedule h3{font-size:23px}
+.back-themes{align-self:start}
+.theme-looks button,#admin-grid>div{display:flex;flex-direction:column;align-items:center;gap:9px;font-size:14px;text-align:center}
+.theme-looks button:hover,#theme-list button:hover{border-color:var(--wine)}
+#admin-grid,.manage-filters{grid-template-columns:repeat(3,minmax(0,1fr))}
+#admin-grid>div{padding:12px 6px;font-size:12px}
+#admin-grid>div>div{margin-top:auto}
+#admin-grid .link{font-size:12px;min-height:31px}
+#admin-pages{justify-content:space-between}
+#manage button.link{min-height:34px;font-size:14px}
+@media(max-width:600px){
+ #admin-grid,.manage-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #admin-query{grid-column:1/-1}
+ #dialog:has(#manage){padding:17px 14px;width:95vw}
+ #dialog:has(#manage) h2{font-size:25px}
+ #manager-tabs{gap:4px}
+ #manager-tabs button{font-size:13px}
+ #theme-list{grid-template-columns:1fr}
+ #theme-list button{grid-template-columns:30% 1fr auto;gap:8px;padding:10px;font-size:13px}
+ #theme-list button>.season-nails{grid-column:auto}
+ #theme-list small{font-size:11px}
+ #manage .actions{gap:6px;justify-content:center}
+ #manage .actions .pill{padding:0 10px;font-size:12px}
+ #manage #admin-grid .link{font-size:12px}
+ #planning,.manage-day{gap:6px}
+ #manage input[type=date]{padding:6px;font-size:13px}
+ #featured-themes{max-width:32%;padding:7px 10px;font-size:12px}
+}

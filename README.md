@@ -41,6 +41,20 @@ Voor handmatig starten in een terminal met Node.js 24 gebruik je `node server.mj
 
 Tik op een nagel op de hand. **Vorm**, **Lengte** en **Kleur** staan naast elkaar. Tik op een optie om de keuzes te openen en nogmaals om ze te sluiten.
 
+Zoek met het vergrootglas op de naam of de code uit de catalogus, bijvoorbeeld **N0006** bij Ontwerpen of **#850** bij Complete sets. De 1.180 oorspronkelijke N-nummers blijven vast. Nieuwe ontwerpen van de beheerder krijgen een X-nummer.
+
+### Camera afstellen
+
+Houd de rug van je hand in beeld en kies **Camera → Pasvorm**. Tik op je duim of pink en verschuif de lak met je vinger. Stel zo nodig de breedte, de lengte van het nagelbed en de hoek bij. **Klaar** sluit de instellingen. De aanpassing volgt de vinger en blijft per hand, camera en vinger in deze browser bewaard. **Herstel deze nagel** wist die aanpassing.
+
+### Collectie en thema’s beheren
+
+De beheerder kiest **Account → Collectie beheren**. Alleen de account-ID die op de server is ingesteld met `MANIMIRO_OWNER_ID` heeft toegang. Zonder die instelling heeft niemand beheertoegang. Bij het verwijderen van het account erft een nieuw account met dezelfde naam geen rechten.
+
+- **Thema’s** bevat twintig combinaties. Ze staan eerst uit. Kies **Nu tonen**, **Datums kiezen** of voor terugkerende thema’s **Elk jaar automatisch**. Begin- en einddatum tellen mee, in de tijdzone Europe/Amsterdam. De testdatum en het passen van een voorbeeld zijn alleen voor jezelf. Bezoekers zien actieve thema’s bij de categorieën. Een geopende studio haalt wijzigingen binnen drie minuten opnieuw op.
+- **Toevoegen** gebruikt de geselecteerde nagel of een nagel uit **Bewaard** in dezelfde browser op de accountsite. Kies een naam en eventueel een thema. Een concept is alleen te zien in het beheer. Ga naar **Collectie → Eigen nagels** om het te testen of terug te zetten.
+- **Collectie** laat je zoeken op naam of nummer, testen, verwijderen en terugzetten. Verwijderen haalt het item uit de openbare lijst. Een bestaand ontwerp in een opgeslagen set blijft werken. Complete sets beheer je apart.
+
 Bij **Ontwerpen** en **Complete sets** zie je maximaal 60 voorbeelden per pagina. Tik op het vergrootpictogram met de vier hoeken naast het filter voor **Groot overzicht**. Hier passen alle 60 voorbeelden tegelijk op het scherm. Tik op een voorbeeld om het toe te passen en terug te gaan naar de hand.
 
 Kies **Complete sets** voor 1.000 kant-en-klare combinaties. De eerste 40 sets zijn individueel samengesteld. De overige 960 combineren 30 thema's met 32 kleurenpaletten en variëren ook in patroon, afwerking en vingerindeling. Zoek op naam, kleur, stijl of nummer, bijvoorbeeld `roze glitter` of `#850`. Via de paginakeuze onderaan kun je direct naar een andere pagina springen.
@@ -158,6 +172,7 @@ De migratie `drizzle/0003_salon_studio.sql` bewaart de salonadministratie in D1.
 - Met `node --test tests/*.test.mjs` test je de catalogus, lokale registratie en login, accountisolatie, import van 5.000 kleuren en de publieke kleurenkaart in een tijdelijke database.
 - `node tests/browser.cjs` gebruikt Playwright en Chrome, apart nodig voor deze test. De test controleert de weergave, bediening, PNG-download, salonworkflow, fotoherkenning en een gesimuleerde camerastream. De test maakt schermafbeeldingen onder `tests/output`.
 - `node tests/designer.cjs` controleert de Nagelstudio, het opslaan en opnieuw bewerken van nagels, de weergave op kleine schermen en de plaatsing op duim en pink van de voorbeeldfoto.
+- `node tests/collection.cjs` test met een tijdelijke database het beheerdersaccount, de themaplanning en het toevoegen en terugzetten van ontwerpen.
 - `node tests/members.cjs` test registratie, profiel, salon, uitloggen op meerdere apparaten en tabbladen, wachtwoordwijziging, herstel en verwijderen met Playwright en Chrome. De distributie van [bcryptjs](https://www.npmjs.com/package/bcryptjs/v/3.0.3) en de licentie staan in `cloud/bcryptjs.mjs`.
 - `node tests/blog.cjs` controleert de blog met aparte browsersessies in Playwright en Chrome, inclusief inloggen, accountisolatie en de overdracht van een gekozen set. De test simuleert het online inlogproces en publiceert geen berichten op de echte blog.
 - De [voorbeeldhand](public/assets/hand.png) is gemaakt met de ingebouwde imagegen-tool. De [beeldprompt](docs/beeld.md) is bijgevoegd.

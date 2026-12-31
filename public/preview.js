@@ -2,6 +2,7 @@ import {paint,nailPath} from './polish.js';
 import {nailBounds,shapeFor,lengthFor} from './shapes.js';
 import {fingers,hands} from './catalog.js';
 import {icon} from './icons.js';
+import {read,save} from './ui.js';
 const $=s=>document.querySelector(s);
 const preview=$('#preview'),video=$('#webcam'),c=preview.getContext('2d',{alpha:false});
 const W=preview.width,H=preview.height;
@@ -191,7 +192,7 @@ function contour(src,b,tip,a,w,outer=false,thumbSide=0){
   const mid=centers.filter(x=>Math.abs(x-x0)<5).length>=4?x0:0;
   return {offset:mid/scale,end:(top-48)/scale};
 }
-function fromLandmarks(points,src){
+function fromLandmarks(points,src,video=false){
   const b=fit(src);
   const spot=i=>({x:b.x+points[i].x*b.w,y:b.y+points[i].y*b.h});
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -208,11 +209,16 @@ function fromLandmarks(points,src){
     if(outer){
       const thumb=i===4;
       const turn=Math.atan2(offset,dist(tip,joint)-end);
-      const a=axis+Math.max(-.22,Math.min(.22,turn*.49))+(thumb?thumbSide*.085:0);
+      // The video tracker follows the outside of the little finger. Tilt
+      // towards the hand and recover the tip lost in the downscaled frame.
+      const a=axis+Math.max(-.22,Math.min(.22,turn*.49))+(thumb?thumbSide*.085:video?thumbSide*.04:0);
       const h=Math.max(w*1.35,Math.min(w*(thumb?2.36:2.13),dist(tip,joint)*(thumb?.54:.58)-end*.9));
       const x=tip.x-Math.sin(axis)*end+Math.cos(axis)*offset;
       const y=tip.y+Math.cos(axis)*end+Math.sin(axis)*offset;
-      return {x:x-Math.sin(a)*h*.5,y:y+Math.cos(a)*h*.5,w,h,a};
+      const up=video?w*(thumb?.025:.02):0;
+      const inward=video&&thumb?thumbSide*w*.045:0;
+      return {x:x-Math.sin(a)*(h*.5-up)-inward*Math.cos(a),
+        y:y+Math.cos(a)*(h*.5-up)-inward*Math.sin(a),w,h:h+up,a};
     }
     const a=axis;
     const h=Math.min(w*2.15,Math.max(w*1.4,dist(tip,joint)*.63-end*.78));
@@ -223,13 +229,20 @@ function fromLandmarks(points,src){
 // Blend small landmark variations much more than real hand movement.
 // Interpolate rotation along the shortest arc when the fingers point down.
 function stabilize(next,previous){
+  if(!previous.length)return next;
+  // Follow motion shared by the hand immediately. Smooth only the residual
+  // motion per finger, so the outside nails don't trail a slow translation.
+  const shift=key=>next.map((p,i)=>p[key]-previous[i][key]).sort((a,b)=>a-b)[2];
+  const dx=shift('x'),dy=shift('y');
+  const aligned=next.filter((p,i)=>Math.hypot(p.x-previous[i].x-dx,p.y-previous[i].y-dy)<p.w*.24);
+  const moving=aligned.length>=3&&Math.hypot(dx,dy)>next[2].w*.05;
   return next.map((p,i)=>{
-    const old=previous[i];
-    if(!old)return p;
+    const old={...previous[i]};
+    if(moving){old.x+=dx;old.y+=dy}
     const movement=Math.hypot(p.x-old.x,p.y-old.y)/Math.max(old.w,1);
     const turn=Math.atan2(Math.sin(p.a-old.a),Math.cos(p.a-old.a));
     if(movement>1.3||Math.abs(turn)>1.1)return p;
-    const follow=Math.min(1,.24+movement*1.65);
+    const follow=Math.min(1,.23+movement*1.9);
     const size=Math.min(.85,.2+Math.abs(p.w-old.w)/old.w*2);
     return {x:old.x+(p.x-old.x)*follow,y:old.y+(p.y-old.y)*follow,
       w:old.w+(p.w-old.w)*size,h:old.h+(p.h-old.h)*size,
@@ -307,6 +320,21 @@ export async function locateNails(img){
 export function initPreview(state,select,notify,refresh,onPhoto){
   let mode='model',places=[],photo=null,media=null,serial=0,frameId,facing='environment',drag=null;
   let liveTracker=null,liveFrame=null;
+  let calibrating=false,tracked=[];
+  const calibration=read('camera-fit',{})||{};
+  const profile=i=>facing+'-'+state.side+'-'+i;
+  const limits=[['x','Opzij',-80,80],['y','Omhoog',-90,90],['w','Breedte',60,145],['h','Nagelbed',60,145],['a','Hoek',-40,40]];
+  const defaultFit={x:0,y:0,w:100,h:100,a:0};
+  function settings(i){
+    const data=calibration[profile(i)],fit={...defaultFit};
+    for(const [k,,lo,hi] of limits)if(Number.isFinite(data?.[k]))fit[k]=Math.max(lo,Math.min(hi,data[k]));
+    return fit;
+  }
+  function corrected(p,i){
+    const item=settings(i),u=item.x*p.w/100,v=item.y*p.w/100;
+    return {x:p.x+u*Math.cos(p.a)+v*Math.sin(p.a),y:p.y+u*Math.sin(p.a)-v*Math.cos(p.a),
+      a:p.a+item.a*Math.PI/180,w:p.w*item.w/100,h:p.h*item.h/100};
+  }
   const targets=$('#targets'), tools=$('#image-tools'),controls=$('#adjust');
   const mini=$('#small-preview'),heading=$('#workspace .heading');
   function showMini(){
@@ -334,23 +362,35 @@ export function initPreview(state,select,notify,refresh,onPhoto){
     b.className='target';b.ariaLabel=name+' bewerken';
     b.onclick=()=>select(i);
     b.onpointerdown=e=>{
+      if(mode==='camera'&&calibrating&&tracked[i]){
+        e.preventDefault();select(i);b.setPointerCapture(e.pointerId);
+        drag={i,x:e.clientX,y:e.clientY,start:settings(i),tracked:tracked[i]};return;
+      }
       if(mode!=='photo')return;
       e.preventDefault();select(i);b.setPointerCapture(e.pointerId);
       drag={i,x:e.clientX,y:e.clientY,start:{...places[i]}};
     };
     b.onpointermove=e=>{
+      if(mode==='camera'&&calibrating&&drag?.i===i&&drag.tracked){
+        const rect=preview.getBoundingClientRect(),{a,w}=drag.tracked;
+        const dx=(e.clientX-drag.x)*W/rect.width*100/w,dy=(e.clientY-drag.y)*H/rect.height*100/w;
+        calibration[profile(i)]={...drag.start,x:Math.round(drag.start.x+dx*Math.cos(a)+dy*Math.sin(a)),
+          y:Math.round(drag.start.y+dx*Math.sin(a)-dy*Math.cos(a))};
+        calibration[profile(i)]=settings(i);draw();adjust();return;
+      }
       if(!drag||drag.i!==i||mode!=='photo')return;
       const rect=preview.getBoundingClientRect(),p=places[i];
       p.x=Math.min(W,Math.max(0,drag.start.x+(e.clientX-drag.x)*W/rect.width));
       p.y=Math.min(H,Math.max(0,drag.start.y+(e.clientY-drag.y)*H/rect.height));
       draw();
     };
-    b.onlostpointercapture=()=>drag=null;
+    b.onlostpointercapture=()=>{if(drag?.tracked)save('camera-fit',calibration);drag=null};
     targets.append(b);
     return b;
   });
   function draw(){
     const onModel=mode==='model';
+    if(mode==='camera')places=tracked.map(corrected);
     if(onModel){
       if(drawModel(c,state.set[state.side],state.side,state.skin)){
         places=samplePositions(state.side);
@@ -385,13 +425,31 @@ export function initPreview(state,select,notify,refresh,onPhoto){
       b.classList.toggle('long-tip',onModel&&lengthFor(nail).id==='xl');
       b.classList.toggle('mirrored',!!state.side);
       const marked=state.finger===i||state.finger===-1;
-      b.classList.toggle('movable',mode==='photo');
+      b.classList.toggle('movable',mode==='photo'||calibrating);
       b.classList.toggle('selected',marked);
       b.setAttribute('aria-pressed',marked);
     });
     updateMini();
   }
   function adjust(){
+    if(mode==='camera'&&calibrating){
+      controls.hidden=false;
+      const i=state.finger;
+      if(i<0){controls.innerHTML='<p>Kies eerst één nagel op de hand.</p>';return}
+      const prefs=settings(i);
+      controls.innerHTML='<div class="row"><strong>'+fingers[i]+' · Pasvorm</strong><button class="link">Herstel deze nagel</button></div><p>Sleep de lak of stel hem hieronder af. Je keuze blijft op dit apparaat bewaard.</p>';
+      controls.querySelector('button').onclick=()=>{delete calibration[profile(i)];save('camera-fit',calibration);draw();adjust()};
+      for(const [k,name,min,max] of limits){
+        const label=document.createElement('label');
+        label.innerHTML=name+'<input type="range"><output></output>';
+        const slider=label.querySelector('input'),out=label.querySelector('output');
+        Object.assign(slider,{min,max,value:prefs[k]});slider.dataset.fit=k;
+        const show=()=>out.textContent=slider.value+(k==='a'?'°':'%');
+        slider.oninput=()=>{prefs[k]=Number(slider.value);calibration[profile(i)]=prefs;show();draw()};
+        slider.onchange=()=>save('camera-fit',calibration);show();controls.append(label);
+      }
+      return;
+    }
     controls.hidden=mode!=='photo'||!places.length;
     if(controls.hidden)return;
     const i=state.finger;
@@ -428,6 +486,12 @@ export function initPreview(state,select,notify,refresh,onPhoto){
     if(mode==='camera'){
       tool('Vastleggen','camera',freeze);
       tool('Draai','flip',()=>{facing=facing==='user'?'environment':'user';camera()});
+      tool(calibrating?'Klaar':'Pasvorm','sliders',()=>{
+        calibrating=!calibrating;
+        if(calibrating&&state.finger<0)select(4);
+        update();
+      });
+      tools.lastChild.setAttribute('aria-expanded',calibrating);
     }
     if(mode==='photo'){
       tool('Andere foto','image',()=>$('#upload').click());
@@ -439,7 +503,7 @@ export function initPreview(state,select,notify,refresh,onPhoto){
     liveTracker?.close();liveTracker=null;liveFrame=null;
     media?.getTracks().forEach(t=>t.stop());media=null;video.srcObject=null;info('');
     onPhoto(null);
-    places=[];drag=null;
+    places=[];tracked=[];calibrating=false;drag=null;
   }
   function back(){
     stop();mode='model';photo=null;update();
@@ -459,7 +523,7 @@ export function initPreview(state,select,notify,refresh,onPhoto){
         const w=video.videoWidth,h=video.videoHeight;
         if(!w||!h||video.readyState<2)return false;
         if(snapshot.width!==w||snapshot.height!==h){
-          snapshot.width=w;snapshot.height=h;places=[];
+          snapshot.width=w;snapshot.height=h;places=[];tracked=[];
         }
         ctx.setTransform(mirror?-1:1,0,0,1,mirror?w:0,0);
         ctx.drawImage(video,0,0,w,h);
@@ -481,12 +545,12 @@ export function initPreview(state,select,notify,refresh,onPhoto){
             const tips=pts&&[4,8,12,16,20].map(i=>pts[i]);
             const cropped=tips?.some(p=>p.x<0||p.x>1||p.y<0||p.y>1);
             const small=pts&&Math.hypot((pts[5].x-pts[17].x)*snapshot.width,(pts[5].y-pts[17].y)*snapshot.height)<.115*Math.min(snapshot.width,snapshot.height);
-            const next=pts&&!small&&!cropped?fromLandmarks(pts,snapshot):null;
+            const next=pts&&!small&&!cropped?fromLandmarks(pts,snapshot,true):null;
             if(next?.every(p=>p.w>2&&Number.isFinite(p.x+p.y+p.a+p.h))){
-              places=stabilize(next,t-lastSeen<200?places:[]);
+              tracked=stabilize(next,t-lastSeen<200?tracked:[]);
               lastSeen=t;info('');
             }else if(t-lastSeen>160){
-              places=[];
+              tracked=[];
               info(cropped?'Houd alle vijf de vingertoppen in beeld.':small?'Breng je hand iets dichterbij.':'Laat de rug van je hand zien en spreid je vingers.');
             }
             draw();

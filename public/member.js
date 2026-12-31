@@ -187,6 +187,14 @@ function profile(){
     '<button class="pill outline" id="member-password">Wachtwoord wijzigen</button>'+
     '<div class="post-actions"><button class="link" id="member-logout">Uitloggen</button><button class="link" id="logout-all">Overal uitloggen</button></div>'+
     '<button class="link" id="member-delete">Account verwijderen</button></div>');
+  const anchor=$('#open-my-posts');
+  api().then(data=>{
+    if(!data.manager||!anchor.isConnected||!dialog.open)return;
+    const manage=document.createElement('button');
+    manage.className='pill outline';manage.id='manage-collection';manage.textContent='Collectie beheren';
+    manage.onclick=()=>document.dispatchEvent(new Event('manage-collection'));
+    anchor.before(manage);
+  }).catch(()=>{});
   $('#open-my-posts').onclick=()=>{dialog.close();$('#my-posts').click()};
   $('#open-my-salon').onclick=()=>{dialog.close();$('#salons').click()};
   $('#member-logout').onclick=logout;

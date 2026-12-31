@@ -1,10 +1,11 @@
-import {designs,displayOrder,studioColors,studioSet,studioVariation,fingers,categories,hands,inCategory,initialSet,asNail,colorName} from './catalog.js';
+import {studioColors,studioSet,studioVariation,fingers,categories,hands,inCategory,initialSet,asNail,colorName} from './catalog.js';
 import {paintSample,fitCharms} from './polish.js';
 import {shapes,shapeFor,lengths,lengthFor} from './shapes.js';
 import {icon,hydrate} from './icons.js';
 import {initPreview} from './preview.js';
 import {initPhotoSets} from './photo-set.js';
 import {initDesigner} from './designer.js';
+import {initCollection,library,numberOf} from './collection.js';
 import {initBlog,design} from './blog.js';
 import {initMember} from './member.js';
 import {initSalon} from './salon.js';
@@ -129,7 +130,11 @@ $('#length-all').onclick=()=>{
   toast('Alle tien nagels op lengte ‘'+size.name+'’ gezet');
 };
 function choose(d){
+  if(d.recipe)return useRecipe(d.recipe);
   changeNails(({art,...n})=>n.custom?{...n,id:d.id}:asNail(d.id,d.hex,n.shape,n.length));
+}
+function useRecipe(nail){
+  changeNails(()=>structuredClone(nail));
 }
 function chooseSet(preset,all=bothHands){
   edit(()=>{
@@ -194,7 +199,7 @@ $('#repeat-nail').onclick=()=>{
 };
 $('#shuffle').onclick=()=>{
   if(browsingSets){
-    const options=filterSets(filter,likedSets).filter(s=>!applied(s,bothHands));
+    const options=filterSets(filter,likedSets).filter(s=>!library.blocked.has(s.number)&&!applied(s,bothHands));
     if(!options.length)return toast('Geen andere set gevonden. Pas je filters aan.');
     return chooseSet(options[Math.floor(Math.random()*options.length)]);
   }
@@ -209,7 +214,9 @@ document.addEventListener('keydown',e=>{
 function tile(d,inFavorites=false){
   const card=document.createElement('div');card.className='card';
   const full=!!d.nails;
-  const selected=full?applied(d,inFavorites||bothHands):d.id===active().id&&!active().art&&!different('id')&&!different('art');
+  const selected=full?applied(d,inFavorites||bothHands):d.recipe?
+    [active()].every(n=>['id','hex','shape','length','art'].every(k=>JSON.stringify(n[k])===JSON.stringify(d.recipe[k]))):
+    d.id===active().id&&!active().art&&!different('id')&&!different('art');
   const label=esc(d.name);
   card.innerHTML='<button class="sample'+(selected?' selected':'')+'" aria-pressed="'+selected+'" title="'+label+'"><span class="tile"></span><span>'+label+'</span></button><button class="favorite">'+icon('heart',18)+'</button>';
   const sample=card.firstChild,fav=card.lastChild;
@@ -225,13 +232,14 @@ function tile(d,inFavorites=false){
   }else{
     const cv=document.createElement('canvas');
     cv.width=100;cv.height=190;
-    const nail=selected?active():{...d,shape:active().shape,length:active().length};
+    const nail=d.recipe||(selected?active():{...d,shape:active().shape,length:active().length});
+    sample.dataset.code=numberOf(d);
     paintSample(cv,nail,state.side);
     sample.firstChild.append(cv);
     sample.onclick=()=>{choose(d);if(inFavorites)dialog.close();tryOn()};
   }
-  sample.ariaLabel=sample.title;
-  const likes=full?likedSets:favorites,key=full?d.name:d.id;
+  sample.ariaLabel=full?sample.title:numberOf(d)+' · '+sample.title;
+  const likes=full?likedSets:favorites,key=full?d.name:(d.key||d.id);
   function mark(){
     const on=likes.has(key);
     fav.classList.toggle('on',on);fav.setAttribute('aria-pressed',on);
@@ -259,7 +267,7 @@ function collection(full){
   $('#singles').setAttribute('aria-pressed',!full);
   $('#find').ariaLabel=full?'Sets zoeken':'Ontwerpen zoeken';
   $('#filter').ariaLabel=full?'Sets filteren':'Ontwerpen filteren';
-  $('#query').placeholder=full?'Zoek op nummer, naam, kleur of stijl…':'Zoek een ontwerp of stijl…';
+  $('#query').placeholder=full?'Zoek op nummer, naam, kleur of stijl…':'Zoek op nummer, ontwerp of stijl…';
   $('#query').ariaLabel=$('#query').placeholder;
   resetFilter();
 }
@@ -301,7 +309,10 @@ function showColorFilter(){
 function renderGrid(){
   const q=plain(filter.search.trim());
   const match=d=>inCategory(d,filter.category)&&(filter.finish===-1||d.finish===filter.finish);
-  const list=browsingSets?filterSets(filter,likedSets):displayOrder.filter(d=>match(d)&&(!filter.liked||favorites.has(d.id))&&plain(d.name+' '+d.category).includes(q));
+  const code=q.match(/^([nx]?)0*(\d+)$/);
+  const list=browsingSets?filterSets(filter,likedSets).filter(s=>!library.blocked.has(s.number)):
+    library.items.filter(d=>match(d)&&(!filter.liked||favorites.has(d.key||d.id))&&
+      (code?numberOf(d)===(code[1]==='x'?'X'+Number(code[2]):'N'+code[2].padStart(4,'0')):plain(d.name+' '+d.category).includes(q)));
   const grid=$('#designs'),pages=$('#pages');
   grid.classList.toggle('collection-grid',browsingSets);
   const count=Math.ceil(list.length/perPage);
@@ -311,8 +322,8 @@ function renderGrid(){
     grid.innerHTML='<div class="empty">Geen '+(browsingSets?'sets':'ontwerpen')+' gevonden.<br><button class="link">Wis filters</button></div>';
     grid.querySelector('button').onclick=resetFilter;
   }
-  $('#total').textContent=(browsingSets?designs:list).length.toLocaleString('nl-NL');
-  $('#set-total').textContent=(browsingSets?list:completeSets).length.toLocaleString('nl-NL');
+  $('#total').textContent=(browsingSets?library.items:list).length.toLocaleString('nl-NL');
+  $('#set-total').textContent=(browsingSets?list:library.sets).length.toLocaleString('nl-NL');
   [...cats.children].forEach(b=>{b.classList.toggle('active',filter.category===b.textContent);b.setAttribute('aria-pressed',filter.category===b.textContent)});
   $('#filter').classList.toggle('active',filter.finish!==-1||filter.liked||filter.colors.length>0);
   if(browsingSets)showColorFilter();
@@ -377,12 +388,15 @@ $('#set-color').onclick=$('#filter').onclick=()=>{
   };
 };
 function openFavorites(){
-  const presets=completeSets.filter(s=>likedSets.has(s.name));
+  const presets=library.sets.filter(s=>likedSets.has(s.name));
   modal('Favorieten',(presets.length?'<h3>Complete sets</h3><p>Een set kiezen past beide handen aan.</p><div class="grid collection-grid" id="liked-sets"></div>':'')+(presets.length&&favorites.size?'<h3>Ontwerpen</h3>':'')+'<div class="grid" id="saved-grid"></div>',true);
   for(const s of presets)$('#liked-sets').append(tile(s,true));
   const el=$('#saved-grid');
-  for(const id of favorites)el.append(tile(designs[id],true));
-  if(!favorites.size&&!presets.length)el.innerHTML='<div class="empty">Tik op het hartje bij een ontwerp of set om deze hier te bewaren.</div>';
+  for(const id of favorites){
+    const d=library.items.find(d=>(d.key||d.id)===id);
+    if(d)el.append(tile(d,true));
+  }
+  if(!el.children.length&&!presets.length)el.innerHTML='<div class="empty">Tik op het hartje bij een ontwerp of set om deze hier te bewaren.</div>';
 }
 $('#favorites').onclick=openFavorites;
 $('#studio').onclick=()=>{collection(false);window.scrollTo({top:0,behavior:'smooth'})};
@@ -444,4 +458,5 @@ const blog=initBlog(state,sets,manicure=>{
   toast('Set geopend. Je kunt nu iedere nagel aanpassen.');
 },()=>{if($('[data-mode=camera].active'))preview.back()},salon.session);
 initMember(salon.session);
+initCollection(active,chooseSet,useRecipe,renderGrid);
 salon.visits(()=>design(state));

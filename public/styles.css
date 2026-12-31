@@ -235,6 +235,16 @@ h2{font-size:21px;line-height:1.3;letter-spacing:-.042em;font-weight:670}
 #adjust label{display:grid;grid-template-columns:86px 1fr;align-items:center;margin-top:8px}
 #adjust input{padding:0;accent-color:var(--wine)}
 #adjust p{font-size:14px}
+#adjust:has([data-fit]) label{grid-template-columns:78px 1fr 48px;gap:6px}
+#adjust output{text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+#adjust .row{justify-content:space-between;margin-bottom:6px}
+#adjust [data-fit]{min-height:26px}
+@container(max-width:430px){
+  #image-tools{gap:9px;font-size:12px}
+  #image-tools button{gap:4px}
+  .stage.own~.under #shuffle span{display:none}
+}
+@container(max-width:350px){#image-tools button svg{display:none}}
 .stage.big{position:fixed;z-index:10;left:50%;top:50%;width:min(94vw,87vh);transform:translate(-50%,-50%);box-shadow:0 0 0 100vmax #21121bd6}
 .view:has(.big){z-index:3}
 body:has(dialog[open]),body:has(.big){overflow:hidden}

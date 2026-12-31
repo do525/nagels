@@ -57,7 +57,7 @@ export async function accountApi(req,env,url,member){
   if(!['/register','/login','/recover','/delete','/password'].includes(action))invalid(404,'Onbekende actie.');
   const data=await input(req),removing=action==='/delete',changing=action==='/password';
   if((removing||changing)&&!member)invalid(401,'Log opnieuw in.');
-  const username=removing||changing?member.username:typeof data.username==='string'?data.username.trim():'';
+  const username=removing||changing?member.username:typeof data.username==='string'?data.username.trim().replace(/ +/g,'.'):'';
   if(!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{2,23}$/.test(username))
     invalid(400,'Kies 3 tot 24 letters, cijfers, punten, streepjes of underscores. Begin met een letter of cijfer.');
   const password=data.password;
