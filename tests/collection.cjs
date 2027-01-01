@@ -29,14 +29,14 @@ async function start(id=''){
   assert.equal((await post('account/login',credentials)).status(),200);
   assert.equal((await get('account')).manager,true);
   assert.equal((await post(admin,{kind:'nail',id:1,hidden:true},'https://other.invalid')).status(),403);
-  for(const payload of [{kind:'nail',id:1181,hidden:true},{kind:'set',id:0,hidden:true},{kind:'add',name:'Wrong',nail:{id:45}},
+  for(const payload of [{kind:'nail',id:1191,hidden:true},{kind:'set',id:1004,hidden:true},{kind:'set',id:0,hidden:true},{kind:'add',name:'Wrong',nail:{id:45}},
     {kind:'theme',id:'kerst',mode:'plan',from:'2028-04-31',to:'2028-04-28'}]){
     assert.equal((await post(admin,payload)).status(),400);
   }
   await page.goto(url);await page.waitForSelector('.target.selected');
   await click('#find');await page.fill('#query','N0006');assert.equal(await page.textContent('#total'),'1');
   await click('#designs .sample');await click('#clear-query');
-  const open=async()=>{await click('#account-link');await click('#manage-collection');await page.waitForSelector('#admin-body')};
+  const open=async()=>{await click('#open-menu');await click('#account-link');await click('#manage-collection');await page.waitForSelector('#admin-body')};
   await open();await snap('manager-phone');
   assert.equal(await page.locator('#theme-list button').count(),20);
   await page.locator('#theme-list button').filter({hasText:'Kerst'}).click();

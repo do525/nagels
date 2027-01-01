@@ -1,3 +1,4 @@
+import {marineSets} from './marine.js';
 import {asNail,designs,swatches,inCategory} from './catalog.js';
 import {lengthFor} from './shapes.js';
 
@@ -136,31 +137,38 @@ export const completeSets=combinations.map(([name,...nails],index)=>({
   name,number:index+1,nails:nails.map(n=>({...n})),
   colors:[...new Set(nails.map(n=>shades.get(n.hex).name))]
 }));
+completeSets.push(...marineSets);
 const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-const setTerms=completeSets.map(s=>plain([s.name,...s.nails.map(n=>{
+const setTerms=completeSets.map(s=>plain([s.name,s.collection,s.keywords,...s.colors,...s.nails.map(n=>{
   const d=designs[n.id];
-  return [d.name,d.category,['','goud','glitter','chrome','parels'][d.finish],shades.get(n.hex).terms].join(' ');
+  return [d.name,d.category,['','goud','glitter','chrome','parels'][d.finish],shades.get(n.hex)?.terms||n.hex].join(' ');
 })].join(' ')));
 export function filterSets({colors=[],search='',category='Alles',finish=-1,liked=false},favorites=new Set()){
   const q=plain(search.trim());
-  const number=q.match(/^(?:set\s*)?#?(\d+|1\.000)$/)?.[1];
+  const number=q.match(/^(?:set\s*)?#?(\d+|1\.\d{3})$/)?.[1];
   const words=q.split(/\s+/);
   return completeSets.filter((s,i)=>{
     if(liked&&!favorites.has(s.name))return false;
     if(!colors.every(color=>s.colors.includes(color)))return false;
     if(number ? s.number!==Number(number.replace('.','')) : q&&!words.every(w=>setTerms[i].includes(w)))return false;
-    return s.nails.some(n=>{
-      const d=designs[n.id];
-      return inCategory(d,category)&&(finish===-1||d.finish===finish);
+    return s.nails.some((n,index)=>{
+      const d=s.details?.[index]||designs[n.id];
+      return (s.collection===category||inCategory(d,category))&&(finish===-1||d.finish===finish);
     });
   });
 }
 export function fitSet(preset,hand){
+  // The curated manicures include their silhouette. Always copy the editable layers.
+  if(preset.collection)return preset.nails.map(n=>structuredClone(n));
   return preset.nails.map((n,i)=>({...n,shape:hand?.[i].shape||'oval',length:lengthFor(hand?.[i]).id}));
 }
 export function handsForSet(preset,current){
   return [fitSet(preset,current?.[0]),fitSet(preset,current?.[1])];
 }
 export function matchesHand(nails,preset){
-  return preset.nails.every(({id,hex},i)=>!nails[i].scan && !nails[i].art && nails[i].id===id && nails[i].edition===preset.nails[i].edition && nails[i].hex===hex);
+  return preset.nails.every((p,i)=>{
+    const n=nails[i];
+    return !n.scan&&n.id===p.id&&n.edition===p.edition&&n.hex===p.hex&&
+      JSON.stringify(n.art)===JSON.stringify(p.art);
+  });
 }

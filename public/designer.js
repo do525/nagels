@@ -1,12 +1,14 @@
 import {$,dialog,modal,toast,swatch,read,save} from './ui.js';
 import {studioColors,swatches,fingers,hands,asNail,colorName,designs} from './catalog.js';
+import {marineColors,marineTitle} from './marine.js';
 import {shapes,lengths,shapeFor,lengthFor,lengthScale} from './shapes.js';
 import {paint,paintSample,placeCharm,fitCharms} from './polish.js';
 import {patterns,charms,cleanArt,patternLimit,charmLimit} from './art-data.js';
 import {drawCharm} from './artwork.js';
 import {icon} from './icons.js';
 
-const palette=[...studioColors.slice(0,5),swatches[4],swatches[5],studioColors[7],swatches[7],swatches[8],swatches[9],studioColors[9],swatches[35],swatches[59]];
+const palette=[...studioColors.slice(0,5),swatches[4],swatches[5],studioColors[7],swatches[7],swatches[8],swatches[9],studioColors[9],swatches[35],swatches[59],...marineColors];
+const marineInk=id=>[36,37,39].includes(id)?'#0C2259':[42,44].includes(id)?'#586E8D':[45,47].includes(id)?'#FFFDF4':'#D4A250';
 const tabs=['Basis','Patronen','Charms','Bewaard'];
 const positions=[[50,102],[50,68],[50,136],[26,119],[74,119],[50,164],[25,88],[75,88],[50,34],[25,145],
   [75,145],[29,55],[71,55],[12,105],[88,105],[38,16],[63,16],[35,170],[66,170],[50,84]];
@@ -24,10 +26,15 @@ export function initDesigner(state,active,edit){
   $('#open-designer').onclick=()=>{
     let finger=state.finger<0?2:state.finger,side=state.side;
     const set=structuredClone(state.set);
-    let patternGroup=0,charmGroup=0,repeat=false,stampInk='#812F39';
+    let patternGroup=0,charmGroup=0,repeat=false,inkChosen=false,stampInk='#812F39';
     let nail=draft(active()),tab=0,layer=nail.art.patterns.length-1,selected=nail.art.charms.length-1;
     let base=nail.id,initial=JSON.stringify(nail);
     let ink=nail.art.patterns[layer]?.[1]||(nail.hex==='#FFF6E7'?'#812F39':'#FFF6E7');
+    const setGroups=()=>{
+      patternGroup=nail.art.patterns.some(([id])=>id>=36)?3:0;
+      charmGroup=nail.art.charms.some(([id])=>id>=48)?6:0;
+    };
+    setGroups();
     const saved=read('creations',[]);
     modal('Nagelstudio',`
       <div id="designer">
@@ -75,10 +82,10 @@ export function initDesigner(state,active,edit){
       remember();
       side=s;finger=i;
       nail=draft(set[s][i]);base=nail.id;initial=JSON.stringify(nail);
-      layer=nail.art.patterns.length-1;selected=nail.art.charms.length-1;
+      inkChosen=false;layer=nail.art.patterns.length-1;selected=nail.art.charms.length-1;
       ink=nail.art.patterns[layer]?.[1]||ink;repeat=false;
       $('#art-scope').value='one';
-      showHand();refresh();
+      setGroups();showHand();refresh();
     }
     function showHand(){
       strip.replaceChildren();
@@ -172,10 +179,10 @@ export function initDesigner(state,active,edit){
         <div id="art-layers"></div><div class="art-groups" id="pattern-group"></div><div id="art-patterns" class="art-grid"></div>
         <p>Tik nogmaals op een patroon om het weg te halen.</p>`;
       layers.forEach(([id,color],i)=>{
-        const b=button($('#art-layers'),patterns[id],()=>{layer=i;ink=color;refresh()},layer===i);
+        const b=button($('#art-layers'),patterns[id],()=>{layer=i;ink=color;patternGroup=Math.floor(id/12);refresh()},layer===i);
         b.style.setProperty('--dot',color);
       });
-      ['Klassiek','Lijnwerk','Vormen & prints'].forEach((label,i)=>
+      ['Klassiek','Lijnwerk','Vormen & prints',marineTitle].forEach((label,i)=>
         button($('#pattern-group'),label,()=>{patternGroup=i;refresh()},patternGroup===i));
       const grid=$('#art-patterns');
       function thumbnails(){
@@ -183,21 +190,22 @@ export function initDesigner(state,active,edit){
         patterns.forEach((name,id)=>{
           if(Math.floor(id/12)!==patternGroup)return;
           const index=layers.findIndex(p=>p[0]===id);
+          const color=id>=36&&!inkChosen?marineInk(id):ink;
           const b=button(grid,name,()=>{
             if(index>=0){
               layers.splice(index,1);layer=layers.length-1;
               if(layer>=0)ink=layers[layer][1];
             }else{
               if(layers.length>=patternLimit)return message('Haal eerst een patroon weg om een ander toe te voegen.');
-              layer=layers.push([id,ink])-1;
+              ink=color;inkChosen=false;layer=layers.push([id,ink])-1;
             }
             refresh();
           },index>=0);
-          sample(b,{...nail,art:{patterns:[layers[index]||[id,ink]],charms:[]}});
+          sample(b,{...nail,art:{patterns:[layers[index]||[id,color]],charms:[]}});
         });
       }
       colorPicker(ink,color=>{
-        ink=color.hex;
+        ink=color.hex;inkChosen=!layers[layer];
         if(layers[layer]){
           layers[layer][1]=ink;
           $('#art-layers').children[layer].style.setProperty('--dot',ink);
@@ -222,7 +230,7 @@ export function initDesigner(state,active,edit){
         <label class="art-size">Grootte <input id="art-size" type="range" min="2" max="22" value="${current[3]}"></label>
         <label class="art-size">Draaien <input id="art-angle" type="range" min="-180" max="180" value="${current[4]||0}"></label>
         <label class="art-repeat"><input id="art-stamp" type="checkbox" ${repeat?'checked':''}> Bij elke tik dezelfde versiering plaatsen</label>`:''}`;
-      ['Mix','Parels','Stenen','Sieraden','Vormen','Lijntjes'].forEach((label,i)=>
+      ['Mix','Parels','Stenen','Sieraden','Vormen','Lijntjes',marineTitle].forEach((label,i)=>
         button($('#charm-group'),label,()=>{charmGroup=i;refresh()},charmGroup===i));
       function add(item){
         if(list.length>=charmLimit)return full();
@@ -233,9 +241,11 @@ export function initDesigner(state,active,edit){
       }
       charms.forEach((name,id)=>{
         if(Math.floor(id/8)!==charmGroup)return;
-        const b=button($('#art-charms'),name,()=>add(id>=32?[id,0,0,id>=40?20:11,0,stampInk]:[id,0,0,10]),current?.[0]===id);
+        const shade=id>=48?(id>=51&&id<=53?'#586E8D':'#D4A250'):stampInk;
+        const radius=id>=48?[5,8,7,12,14,18,8,20][id-48]:id>=40?20:11;
+        const b=button($('#art-charms'),name,()=>add(id>=32?[id,0,0,radius,0,shade]:[id,0,0,10]),current?.[0]===id);
         const cv=document.createElement('canvas');cv.width=cv.height=80;
-        const c=cv.getContext('2d');c.scale(2,2);drawCharm(c,[id,20,20,14,0,stampInk]);b.prepend(cv);
+        const c=cv.getContext('2d');c.scale(2,2);drawCharm(c,[id,20,20,14,0,shade]);b.prepend(cv);
       });
       if(!current)return;
       $('#art-detail').onclick=()=>{
@@ -293,7 +303,7 @@ export function initDesigner(state,active,edit){
         const box=document.createElement('div');
         const b=button(box,'Nagel '+(i+1),()=>{
           nail=draft(item);base=nail.id;layer=nail.art.patterns.length-1;selected=nail.art.charms.length-1;
-          ink=nail.art.patterns[layer]?.[1]||'#FFF6E7';switchTab(0);
+          ink=nail.art.patterns[layer]?.[1]||'#FFF6E7';setGroups();switchTab(0);
         });
         sample(b,item);
         const del=button(box,'Verwijder',()=>{

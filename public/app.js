@@ -4,6 +4,7 @@ import {shapes,shapeFor,lengths,lengthFor} from './shapes.js';
 import {icon,hydrate} from './icons.js';
 import {initPreview} from './preview.js';
 import {initPhotoSets} from './photo-set.js';
+import {initMenu} from './menu.js';
 import {initDesigner} from './designer.js';
 import {initCollection,library,numberOf} from './collection.js';
 import {initBlog,design} from './blog.js';
@@ -215,7 +216,7 @@ function tile(d,inFavorites=false){
   const card=document.createElement('div');card.className='card';
   const full=!!d.nails;
   const selected=full?applied(d,inFavorites||bothHands):d.recipe?
-    [active()].every(n=>['id','hex','shape','length','art'].every(k=>JSON.stringify(n[k])===JSON.stringify(d.recipe[k]))):
+    [active()].every(n=>!n.scan&&['id','hex','shape','length','art'].every(k=>JSON.stringify(n[k])===JSON.stringify(d.recipe[k]))):
     d.id===active().id&&d.edition===active().edition&&!active().art&&!active().scan&&!different('scan')&&!different('id')&&!different('art');
   const label=esc(d.name);
   card.innerHTML='<button class="sample'+(selected?' selected':'')+'" aria-pressed="'+selected+'" title="'+label+'"><span class="tile"></span><span>'+label+'</span></button><button class="favorite">'+icon('heart',18)+'</button>';
@@ -312,7 +313,7 @@ function renderGrid(){
   const code=q.match(/^([nx]?)0*(\d+)$/);
   const list=browsingSets?filterSets(filter,likedSets).filter(s=>!library.blocked.has(s.number)):
     library.items.filter(d=>match(d)&&(!filter.liked||favorites.has(d.key||d.id))&&
-      (code?numberOf(d)===(code[1]==='x'?'X'+Number(code[2]):'N'+code[2].padStart(4,'0')):plain(d.name+' '+d.category).includes(q)));
+      (code?numberOf(d)===(code[1]==='x'?'X'+Number(code[2]):'N'+code[2].padStart(4,'0')):plain([d.name,d.category,d.collection,d.keywords].join(' ')).includes(q)));
   const grid=$('#designs'),pages=$('#pages');
   grid.classList.toggle('collection-grid',browsingSets);
   const count=Math.ceil(list.length/perPage);
@@ -464,3 +465,9 @@ const blog=initBlog(state,sets,manicure=>{
 initMember(salon.session);
 initCollection(active,chooseSet,useRecipe,renderGrid);
 salon.visits(()=>design(state));
+initMenu(thumb,chooseSet,title=>{
+  collection(false);
+  filter.category=title;
+  renderGrid();
+  $('.library').scrollIntoView({block:'start'});
+});

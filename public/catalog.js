@@ -1,3 +1,4 @@
+import {marineColors,marineTitle} from './marine.js';
 export const swatches = [
  ['Vanille','#F3E2CB'],['Ballet Slipper','#F5CBC8'],['Rosé','#ECA7B5'],['Dusty Rose','#BA7884'],['Hot Pink','#E3447C'],['Poppy Red','#D52636'],['Cherry Wine','#8A0D2C'],['Aubergine','#471735'],['Lilac','#B89AD9'],['Sky Blue','#8BB4DF'],['Pistache','#99B19A'],['Espresso','#51312B'],
  ['Pearl','#FFFCF5'],['Almond Milk','#EBC6B0'],['Caramel','#C08C65'],['Tan','#9E6347'],['Chocolate','#6B382D'],['Toffee','#955B3C'],
@@ -80,9 +81,9 @@ designs.forEach((d,i)=>{
   d.id=i;
   if(i>=featured.length&&i<designs.length-studioDesigns.length&&d.motif!=='solid')d.edition=2;
 });
-export const categories=['Alles','French','Glitter','Chrome','Nail art','Bloemen','Abstract','Ombré','Animal','Grafisch','Effen'];
+export const categories=['Alles',marineTitle,'French','Glitter','Chrome','Nail art','Bloemen','Abstract','Ombré','Animal','Grafisch','Effen'];
 export function inCategory(d,c){
-  return c==='Alles'||d.category===c||(c==='Glitter'&&d.finish===2)||(c==='Chrome'&&d.finish===3);
+  return c==='Alles'||d.collection===c||d.category===c||(c==='Glitter'&&d.finish===2)||(c==='Chrome'&&d.finish===3);
 }
 export const fingers=['Pink','Ringvinger','Middelvinger','Wijsvinger','Duim'];
 export const hands=['Linkerhand','Rechterhand'];
@@ -102,5 +103,5 @@ export function studioVariation(currentHex){
 export function initialSet(){
   return [0,1].map(()=>studioSet.nails.map(n=>({...n})));
 }
-export const allColors=[...studioColors,...swatches];
+export const allColors=[...studioColors,...swatches,...marineColors];
 export const colorName=hex=>allColors.find(s=>s.hex===hex)?.name||hex;

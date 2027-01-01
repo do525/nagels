@@ -1,3 +1,4 @@
+import {marineSingles} from './marine.js';
 import {designs,displayOrder,asNail} from './catalog.js';
 import {completeSets} from './sets.js';
 import {pages,hosted} from './blog-account.js';
@@ -7,9 +8,11 @@ import {paintSample} from './polish.js';
 
 const endpoint=(pages?hosted:'')+'/api/collection';
 export const codeOf=new Map(displayOrder.map((d,i)=>[d.id,'N'+String(i+1).padStart(4,'0')]));
+// Recipe thumbnails share the underlying solid polish but have their own stable catalogue number.
+const allSingles=[...displayOrder,...marineSingles.map((look,i)=>({...look,key:'N'+(displayOrder.length+i+1)}))];
 export const numberOf=d=>d.key||codeOf.get(d.id);
-export const baseList=displayOrder.map((d,i)=>({name:d.name,number:i+1,nail:asNail(d.id),kind:'nail'}));
-export const library={items:displayOrder,sets:completeSets,blocked:new Set(),extras:[],active:[]};
+export const baseList=allSingles.map((d,i)=>({name:d.name,number:i+1,nail:d.recipe||asNail(d.id),kind:'nail'}));
+export const library={items:allSingles,sets:completeSets,blocked:new Set(),extras:[],active:[]};
 export function sampleRow(nails){
   const row=document.createElement('span');row.className='season-nails';
   for(const nail of nails){
@@ -45,7 +48,7 @@ export function initCollection(active,chooseSet,chooseNail,refresh){
     library.blocked=new Set(data.hiddenSets);
     library.sets=completeSets.filter(s=>!library.blocked.has(s.number));
     library.extras=data.extras.map(({nail,number,name})=>({...designs[nail.id],...nail,key:'X'+number,name,recipe:nail}));
-    library.items=[...library.extras,...displayOrder.filter((_,i)=>!hidden.has(i+1))];
+    library.items=[...library.extras,...allSingles.filter((_,i)=>!hidden.has(i+1))];
     library.active=occasions.filter(t=>data.active.includes(t.id)&&(t.sets.some(id=>!library.blocked.has(id))||data.extras.some(n=>n.occasion===t.id)));
     bar.hidden=!library.active.length;
     bar.textContent=library.active.length===1?library.active[0].name:'Thema’s ('+library.active.length+')';

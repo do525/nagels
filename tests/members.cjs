@@ -16,7 +16,7 @@ await page.goto(url);await page.waitForSelector('.target.selected');
 
 await snap('members-desktop');
 await page.setViewportSize({width:375,height:812});
-await click('#account-link');
+await click('#open-menu');await click('#account-link');
 await click('#member-register');
 await snap('members-create');
 const fill=(s,v)=>page.fill('[name='+s+']',v);
@@ -90,7 +90,7 @@ assert.equal(await who(page.context()),null);
 assert.equal(await who(device),null);
 await login(device,pw+'-changed');
 await device.close();
-await click('#account-link');
+await click('#open-menu');await click('#account-link');
 await click('#forgot-password');
 await fill('username',name);await fill('code',code);
 await fill('password',pw+'-new');await fill('repeat',pw+'-new');

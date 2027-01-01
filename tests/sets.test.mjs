@@ -50,14 +50,16 @@ test('Acht nagelvormen blijven bij de nagelriem en behouden elke vinger bij een 
   const pair=handsForSet(completeSets[999],original);
   assert.deepEqual(pair.flat().map(n=>n.shape),original.flat().map(n=>n.shape));
   assert.ok(pair.every(hand=>matchesHand(hand,completeSets[999])));
-  assert.ok(completeSets.every(s=>s.nails.every(n=>n.shape==='oval')));
+  assert.ok(completeSets.slice(0,1000).every(s=>s.nails.every(n=>n.shape==='oval')));
+  assert.deepEqual(completeSets.slice(1000).map(s=>s.nails[2].shape),['almond','almond','oval']);
 });
 
-test('1.000 unieke combinaties met tien apart bewerkbare nagels',()=>{
-  assert.equal(completeSets.length,1000);
-  assert.equal(new Set(completeSets.map(s=>s.nails.map(n=>n.id).sort((a,b)=>a-b).join('/'))).size,1000);
-  assert.equal(new Set(completeSets.map(s=>s.name)).size,1000);
-  assert.equal(new Set(completeSets.map(s=>s.nails.map(n=>n.id).join('/'))).size,1000);
+test('1.003 unieke combinaties met tien apart bewerkbare nagels',()=>{
+  assert.equal(completeSets.length,1003);
+  const recipe=n=>JSON.stringify([n.id,n.art]);
+  assert.equal(new Set(completeSets.map(s=>s.nails.map(recipe).sort().join('/'))).size,1003);
+  assert.equal(new Set(completeSets.map(s=>s.name)).size,1003);
+  assert.equal(new Set(completeSets.map(s=>s.nails.map(recipe).join('/'))).size,1003);
   assert.equal(completeSets[0].name,'Cherry Amour');
   assert.equal(completeSets[35].name,'Candy Hearts');
   assert.ok(completeSets.every((s,i)=>s.number===i+1));
@@ -75,9 +77,27 @@ test('1.000 unieke combinaties met tien apart bewerkbare nagels',()=>{
   }
 });
 
+test('Blauw & goud bewaart de vingervolgorde en de bewerkbare lagen op beide handen',()=>{
+  const results=filterSets({category:'Blauw & goud'});
+  assert.deepEqual(results.map(s=>s.number),[1001,1002,1003]);
+  assert.equal(filterSets({search:'1.003'})[0].name,'Blauwe wilg');
+  assert.equal(filterSets({search:'ruitjes',colors:['Blauw','Goud']})[0].number,1002);
+  assert.equal(results[0].nails[1].art.patterns[0][0],36);
+  assert.equal(results[1].nails[1].art.patterns[0][0],39);
+  assert.equal(results[1].nails[2].art.patterns[1][0],38);
+  const pair=handsForSet(results[2]);
+  assert.equal(pair[0][0].art.charms[0][0],48);
+  pair[0][0].art.charms[0][1]=25;
+  assert.equal(pair[0][3].art.charms[0][1],50);
+  pair[0][2].art.patterns.pop();
+  assert.equal(matchesHand(pair[0],results[2]),false);
+  assert.equal(pair[1][2].art.patterns.length,3);
+  assert.equal(results[2].nails[2].art.patterns.length,3);
+});
+
 test('Kleurfilter gebruikt de lak van de set en combineert meerdere kleuren',()=>{
   assert.equal(setColors.length,15);
-  assert.equal(filterSets({}).length,1000);
+  assert.equal(filterSets({}).length,1003);
   for(const {name} of setColors){
     const results=filterSets({colors:[name]});
     assert.ok(results.length>0);

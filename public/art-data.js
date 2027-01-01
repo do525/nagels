@@ -1,13 +1,15 @@
 // IDs are persisted in saved sets and shared designs. Append new items.
 export const patterns=['French','Golven','Stippen','Bloemen','Hartjes','Ombré','Ruitjes','Sterren','Lijntjes','Luipaard','Glitter','Strikjes',
   'Fijn randje','Dubbel','Kruislijn','Contour','Boogjes','Zijde','Slinger','Golfjes','Waaier','Visgraat','Kant','Raster',
-  'Bolletjes','Ringen','Driehoek','Ruiten','Schubben','Sterretjes','Maantjes','Twijgjes','Schelpjes','Tulpjes','Confetti','Mozaïek'];
+  'Bolletjes','Ringen','Driehoek','Ruiten','Schubben','Sterretjes','Maantjes','Twijgjes','Schelpjes','Tulpjes','Confetti','Mozaïek',
+  'Bretons','Diepe French','Tiprand','Schotse ruit','Ruitlijntjes','Zoom','Schuine tip','Dubbele rand','Wilgenblad','Ivoortak','Bladgoud','Krijtstreep'];
 export const charms=['Parel','Kristal','Hart','Bloem','Ster','Strik','Vlinder','Robijn',
   'Roséparel','Zilverparel','Goudparel','Zwarte parel','Trio','Parelboog','Krans','Druppel',
   'Smaragd','Saffier','Amethist','Citrien','Rozenkwarts','Opaal','Granaat','IJsblauw',
   'Maan','Zon','Schelp','Twijg','Kroon','Zeester','Ketting','Lotus',
   'Hartje','Cirkel','Vierkant','Ruit','Sterretje','Madelief','Driehoekje','Kus',
-  'Streep','Duo','Golf','Boog','Stippellijn','Kruis','V-lijn','Lus'];
+  'Streep','Duo','Golf','Boog','Stippellijn','Kruis','V-lijn','Lus',
+  'Goudknopje','Goudtrio','Solitair','Blaadje','Bladpaar','Wilgentak','Folie','Gouddraad'];
 export const patternLimit=3,charmLimit=20;
 export function cleanArt(value){
   const valid=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;

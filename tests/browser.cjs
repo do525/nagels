@@ -63,6 +63,7 @@ async function checkHandLoading(url){
   const errors=[];
   page.on('pageerror',err=>{errors.push(err.message);console.error(err)});
   const click=async s=>{
+    if(['#sets','#favorites','#studio','#salons'].includes(s))await page.click('#open-menu');
     const type=s.startsWith('[data-shape')||s==='#shape-all'?'shape':
       s.startsWith('[data-length')||s==='#length-all'?'length':
       s.startsWith('#quick ')||s==='#all-colors'?'color':null;
@@ -121,7 +122,7 @@ async function checkHandLoading(url){
   await page.setViewportSize({width:1366,height:900});await snap('desktop');
   const first=(await draft()).set;
   assert.equal(await text('#current-color'),'Rozenhout');
-  assert.equal(await text('#total'),'1.180');
+  assert.equal(await text('#total'),'1.190');
   assert.equal(await page.locator('#quick .swatch:not(.rainbow)').count(),12);
   assert.equal(await text('#designs .selected'),'Zachte gloed');
   assert.deepEqual(first[0],first[1]);
@@ -132,7 +133,7 @@ async function checkHandLoading(url){
   await click('#undo');assert.equal(await text('#current-color'),'Salie');
   await click('#redo');assert.deepEqual((await draft()).set,first);
   await click('#all-colors');
-  assert.equal(await page.locator('#color-list .swatch').count(),72);
+  assert.equal(await page.locator('#color-list .swatch').count(),79);
   await click('#dismiss');
   await click('#shuffle');
   const surprise=(await draft()).set;
@@ -284,12 +285,12 @@ async function checkHandLoading(url){
   await page.evaluate(()=>localStorage.clear());await page.reload();await page.waitForSelector('.target.selected');
   console.log('eight shapes, finger, hand, both hands, presets, saved shapes and undo OK');
   await click('#full-sets');
-  assert.equal(await text('#set-total'),'1.000');
+  assert.equal(await text('#set-total'),'1.003');
   await checkGallery();
   assert.equal(await page.locator('#pages option').count(),17);
   await page.selectOption('#pages select','17');
-  assert.equal(await page.locator('#designs .card').count(),40);
-  assert.equal(await text('#designs .card:last-child small'),'#1000');
+  assert.equal(await page.locator('#designs .card').count(),43);
+  assert.equal(await text('#designs .card:last-child small'),'#1003');
   await click('#set-color');
   assert.equal(await page.locator('.filter-shade').count(),15);
   await click('[data-color="Roze"]');await click('[data-color="Goud"]');
@@ -311,7 +312,7 @@ async function checkHandLoading(url){
   await click('dialog .primary');
   assert.equal(await text('#set-total'),'174');
   await click('#filter');await click('dialog .outline');
-  assert.equal(await text('#set-total'),'1.000');
+  assert.equal(await text('#set-total'),'1.003');
   await page.setViewportSize({width:1366,height:900});
   console.log('combined color filters, finish, cancel, paging and mobile reset OK');
   await click('#find');await page.fill('#query','set 850');

@@ -107,7 +107,11 @@
   .art-work{height:min(790px,96dvh - 181px);gap:4px;grid-template-columns:100%;grid-template-rows:clamp(110px,29dvh,265px) 1fr}
   .art-stage{border-radius:14px}
   .art-groups button{font-size:12px;padding:4px}
-  #charm-group{display:grid;grid-template-columns:repeat(3,1fr)}
+  #charm-group,#pattern-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #charm-group{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #charm-group button:last-child{grid-column:span 2}
+  #charm-group button,#pattern-group button{min-width:0;font-size:clamp(11px,3vw,13px)}
+  #art-charms button{white-space:normal;overflow-wrap:anywhere}
   #art-charms canvas{width:31px}
   #art-scope{min-width:0}
   .art-adjust{gap:6px}

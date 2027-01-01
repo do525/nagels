@@ -32,7 +32,7 @@ export async function collectionApi(req,env,url,member,{fail,json,body,manicure,
       const n=JSON.parse(manicure({side:0,skin:0,set:[hand,hand]})).set[0][0];
       await sql('INSERT INTO collection_nails(name,nail,occasion,hidden) VALUES(?,?,?,?)',name,JSON.stringify(n),occasion,data.publish===true?0:1).run();
     }else if(['nail','set','extra'].includes(kind)){
-      if(!Number.isSafeInteger(id)||id<1||typeof data.hidden!=='boolean'||(kind==='nail'&&id>1180)||(kind==='set'&&id>1000))fail(400,'Onbekend nummer.');
+      if(!Number.isSafeInteger(id)||id<1||typeof data.hidden!=='boolean'||(kind==='nail'&&id>1190)||(kind==='set'&&id>1003))fail(400,'Onbekend nummer.');
       if(kind==='extra'){
         const result=await sql('UPDATE collection_nails SET hidden=? WHERE number=?',Number(data.hidden),id).run();
         if(!result.meta.changes)fail(404,'Nagel niet gevonden.');

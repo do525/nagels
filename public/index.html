@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="./blog.css">
   <link rel="stylesheet" href="./designer.css">
   <link rel="stylesheet" href="./collection.css">
+  <link rel="stylesheet" href="./menu.css">
   <script type="module" src="./app.js"></script>
 </head>
 <body>
@@ -30,14 +31,11 @@
         <span>Mani<em>Miro</em></span>
         <small>by Studio Thuddo</small>
       </a>
-      <nav aria-label="Hoofdnavigatie">
-        <button id="studio" class="active"><i data-i="polish"></i>Studio</button>
-        <button id="blog-link" aria-label="Nagelblog"><i data-i="journal"></i>Blog</button>
-        <button id="sets"><i data-i="bookmark"></i>Mijn sets</button>
-        <button id="favorites"><i data-i="heart"></i>Favorieten</button>
-        <button id="account-link" title="Account" aria-label="Account"><i data-i="person"></i><span>Account</span></button>
+      <nav id="shortcuts" aria-label="Snel naar">
+        <button data-go="sets"><i data-i="bookmark" data-size="18"></i>Mijn sets</button>
+        <button data-go="favorites"><i data-i="heart" data-size="18"></i>Favorieten</button>
+        <button id="open-menu" class="pill outline" aria-haspopup="dialog" aria-controls="site-menu" aria-expanded="false"><i data-i="menu"></i>Menu</button>
       </nav>
-      <button id="salons" class="pill outline" aria-label="Voor salons"><i data-i="shop"></i><span>Voor salons</span></button>
     </div>
   </header>
   <main class="wrap" id="workspace">
@@ -83,10 +81,6 @@
       </div>
       <button id="photo-suggestion" hidden></button>
       <div id="adjust" hidden></div>
-      <div class="visit-tools">
-        <button id="visit-salon" class="pill outline"><i data-i="calendar" data-size="18"></i>Afspraak maken</button>
-        <button id="send-salon" class="link"><i data-i="share" data-size="16"></i>Stuur naar stylist</button>
-      </div>
     </section>
     <section class="editor" aria-label="Nagelstudio">
       <div class="row heading">
@@ -180,6 +174,29 @@
   <dialog id="gallery" aria-labelledby="gallery-title">
     <div class="row"><h2 class="grow" id="gallery-title"></h2>
       <button class="pill outline" id="close-gallery">Terug naar de hand</button>
+    </div>
+  </dialog>
+  <dialog id="site-menu" aria-labelledby="menu-title">
+    <div class="modal-top">
+      <h2 id="menu-title">Menu</h2>
+      <button class="circle" id="close-menu" aria-label="Menu sluiten" autofocus><i data-i="close"></i></button>
+    </div>
+    <button id="menu-marine"><span><small>Studioselectie</small>Blauw &amp; goud</span><i data-i="next" data-size="17"></i></button>
+    <div class="menu-links">
+      <h3>Ontwerpen</h3>
+      <button id="studio" class="active"><i data-i="polish"></i>Nagelstudio</button>
+      <button data-go="open-designer"><i data-i="edit"></i>Zelf ontwerpen</button>
+      <button data-go="full-sets"><i data-i="collection"></i>Complete sets</button>
+      <button data-go="inspire"><i data-i="image"></i>Foto scannen</button>
+      <h3>Mijn ManiMiro</h3>
+      <button id="sets"><i data-i="bookmark"></i>Mijn sets</button>
+      <button id="favorites"><i data-i="heart"></i>Favorieten</button>
+      <button id="blog-link" aria-label="Nagelblog"><i data-i="journal"></i>Nagelblog</button>
+      <button id="account-link" title="Account" aria-label="Account"><i data-i="person"></i><span>Account</span></button>
+      <h3>Salon</h3>
+      <button id="visit-salon"><i data-i="calendar"></i>Afspraak maken</button>
+      <button id="send-salon"><i data-i="share"></i>Stuur naar stylist</button>
+      <button id="salons" aria-label="Voor salons"><i data-i="shop"></i><span>Voor salons</span></button>
     </div>
   </dialog>
   <div id="toast" role="status" hidden></div>
