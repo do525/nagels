@@ -1,3 +1,4 @@
+import {treatment} from './atelier.js';
 import {marineColors,marineTitle} from './marine.js';
 export const swatches = [
  ['Vanille','#F3E2CB'],['Ballet Slipper','#F5CBC8'],['Rosé','#ECA7B5'],['Dusty Rose','#BA7884'],['Hot Pink','#E3447C'],['Poppy Red','#D52636'],['Cherry Wine','#8A0D2C'],['Aubergine','#471735'],['Lilac','#B89AD9'],['Sky Blue','#8BB4DF'],['Pistache','#99B19A'],['Espresso','#51312B'],
@@ -79,15 +80,18 @@ export const displayOrder=[...studioDesigns,...designs];
 designs.push(...studioDesigns);
 designs.forEach((d,i)=>{
   d.id=i;
-  if(i>=featured.length&&i<designs.length-studioDesigns.length&&d.motif!=='solid')d.edition=2;
+  if(i>=featured.length&&i<designs.length-studioDesigns.length&&d.motif!=='solid'){
+    d.edition=3;
+    d.effect=treatment(d);
+  }
 });
-export const categories=['Alles',marineTitle,'French','Glitter','Chrome','Nail art','Bloemen','Abstract','Ombré','Animal','Grafisch','Effen'];
+export const categories=['Alles',marineTitle,'French','Cat-eye','Jelly','Kant','Schildpad','Glitter','Chrome','Nail art','Bloemen','Abstract','Ombré','Animal','Grafisch','Effen'];
 export function inCategory(d,c){
-  return c==='Alles'||d.collection===c||d.category===c||(c==='Glitter'&&d.finish===2)||(c==='Chrome'&&d.finish===3);
+  return c==='Alles'||d.collection===c||d.effect===c||d.category===c||(c==='Glitter'&&d.finish===2)||(c==='Chrome'&&d.finish===3);
 }
 export const fingers=['Pink','Ringvinger','Middelvinger','Wijsvinger','Duim'];
 export const hands=['Linkerhand','Rechterhand'];
-export const asNail=(id,hex=designs[id].hex,shape='oval',length='medium')=>({id,hex,custom:false,shape,length,...(designs[id].edition?{edition:2}:{})});
+export const asNail=(id,hex=designs[id].hex,shape='oval',length='medium')=>({id,hex,custom:false,shape,length,...(designs[id].edition?{edition:designs[id].edition}:{})});
 export const studioSet={name:'Rozenhout',nails:[0,2,0,0,0].map(i=>asNail(studioDesigns[i].id))};
 // Pair warm base colours with one small accent. Keep a custom tint from the
 // studio when the user switches the motif on an individual nail.
@@ -99,6 +103,40 @@ export function studioVariation(currentHex){
   const nails=studioSet.nails.map((_,i)=>i===finger?asNail(accent.id):
     {...asNail(studioDesigns[0].id,color.hex),custom:true});
   return {name:color.name+' met '+accent.name,nails};
+}
+// Preserve catalogue numbers and the first studio suggestions. On each page,
+// space out repeated motifs, close shades and related prints horizontally
+// and vertically for both the five- and ten-column grids.
+export function spreadDesigns(page){
+  const family=m=>['marble','milk'].includes(m)?'stone':['wave','swirl'].includes(m)?'wave':
+    ['daisy','iris','petal'].includes(m)?'petals':['v','side','french'].includes(m)?'tip':m;
+  const result=[],remaining=[...page];
+  while(remaining.length){
+    const first=remaining[0];
+    if(first.recipe||!first.edition){result.push(remaining.shift());continue}
+    const score=d=>{
+      let value=0;
+      for(const gap of [1,2,3,4,5,6,9,10,11]){
+        const last=result.at(-gap);
+        if(!last||last.recipe)continue;
+        const weight=gap===1?10:gap===5||gap===10?5:2;
+        if(family(last.motif)===family(d.motif))value+=weight*4;
+        if(last.hex===d.hex)value+=weight*3;
+        if(last.category===d.category)value+=weight;
+        if(last.finish&&last.finish===d.finish)value+=weight;
+      }
+      return value;
+    };
+    let best=0,cost=score(first);
+    for(let i=1;i<Math.min(remaining.length,14)&&cost;i++){
+      const d=remaining[i];
+      if(!d.edition||d.recipe)break;
+      const penalty=score(d);
+      if(penalty<cost){best=i;cost=penalty}
+    }
+    result.push(remaining.splice(best,1)[0]);
+  }
+  return result;
 }
 export function initialSet(){
   return [0,1].map(()=>studioSet.nails.map(n=>({...n})));

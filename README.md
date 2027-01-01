@@ -65,6 +65,14 @@ Tik op een voorbeeld om alle tien nagels in één keer aan te passen. Met **Link
 
 Wil je juist één stijl op alle tien de nagels? Kies de nagel, open het menu boven de hand en kies **Deze nagel op alle tien**.
 
+### Patronen en complete sets
+
+Met **Cat-eye**, **Jelly**, **Kant** en **Schildpad** filter je zowel losse nagels als sets. In het losse overzicht wisselen de motieven per pagina af. Het nummer van de nagel blijft hetzelfde, ook als de plek op de pagina verandert. De nieuwe uitvoering varieert in schaal, plaats en afwerking van het motief. Eerder opgeslagen ontwerpen houden hun oorspronkelijke uitvoering.
+
+Bij de sets #41 tot en met #1000 komt de basiskleur op verschillende vingers terug. Een accentnagel krijgt meer detail en de andere nagels nemen een kleur of onderdeel van het patroon over. Het kleurfilter telt ook de kleuren van patronen en charms mee. Met **Zelf ontwerpen** kun je deze lagen aanpassen.
+
+De inspiratie voor de effecten komt onder meer uit het [beautyrapport van Pinterest](https://newsroom.pinterest.com/en-gb/news/beauty-trend-report-2026/). Voor de verdeling van accenten en herhaling van kleuren is gekeken naar de [tips van Polished by Kim](https://www.polishedbykim.co/blog/mix-and-match-nail-art).
+
 ### Menu en Blauw & goud
 
 Via **Menu** open je de studio, je sets en favorieten, de nagelblog, je account of de salonfuncties. Onder **Blauw & goud** staan drie bewerkbare sets. Kies **Marine & ivoor** (#1001), **Ruit & goud** (#1002) of **Blauwe wilg** (#1003). Deze drie sets nemen ook de afgebeelde vorm en lengte over. Vink **Beide handen** uit om alleen de huidige hand te veranderen.

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {completeSets,handsForSet,matchesHand,filterSets,setColors} from '../public/sets.js';
-import {designs} from '../public/catalog.js';
+import {designs,spreadDesigns,displayOrder,inCategory} from '../public/catalog.js';
 import {shapes,shapeFor,nailBounds,lengths,lengthFor} from '../public/shapes.js';
 
 test('Alle lengtes veranderen de top, houden het nagelbed op zijn plaats en blijven bij een setwissel',()=>{
@@ -56,7 +56,7 @@ test('Acht nagelvormen blijven bij de nagelriem en behouden elke vinger bij een 
 
 test('1.003 unieke combinaties met tien apart bewerkbare nagels',()=>{
   assert.equal(completeSets.length,1003);
-  const recipe=n=>JSON.stringify([n.id,n.art]);
+  const recipe=n=>JSON.stringify([n.id,n.art?.patterns.map(([id])=>id),n.art?.charms.map(c=>c.slice(0,5))]);
   assert.equal(new Set(completeSets.map(s=>s.nails.map(recipe).sort().join('/'))).size,1003);
   assert.equal(new Set(completeSets.map(s=>s.name)).size,1003);
   assert.equal(new Set(completeSets.map(s=>s.nails.map(recipe).join('/'))).size,1003);
@@ -95,6 +95,27 @@ test('Blauw & goud bewaart de vingervolgorde en de bewerkbare lagen op beide han
   assert.equal(results[2].nails[2].art.patterns.length,3);
 });
 
+test('Effectfilters vinden losse nagels én sets met een bijpassende nagel',()=>{
+  for(const category of ['Cat-eye','Jelly','Kant','Schildpad']){
+    const matching=displayOrder.filter(d=>inCategory(d,category));
+    assert.ok(matching.length>0);
+    assert.ok(matching.every(d=>d.effect===category));
+    const sets=filterSets({category});
+    assert.ok(sets.length>0);
+    assert.deepEqual(sets,completeSets.filter(s=>s.nails.some(n=>designs[n.id].effect===category)));
+  }
+});
+
+test('De afwisseling binnen een pagina bewaart alle nagels en hun nummers',()=>{
+  for(let i=0;i<displayOrder.length;i+=60){
+    const page=displayOrder.slice(i,i+60);
+    const original=[...page],arranged=spreadDesigns(page);
+    assert.deepEqual(page,original);
+    assert.deepEqual(arranged,spreadDesigns(page));
+    assert.deepEqual(arranged.map(d=>d.id).sort(),original.map(d=>d.id).sort());
+  }
+});
+
 test('Kleurfilter gebruikt de lak van de set en combineert meerdere kleuren',()=>{
   assert.equal(setColors.length,15);
   assert.equal(filterSets({}).length,1003);
@@ -106,10 +127,10 @@ test('Kleurfilter gebruikt de lak van de set en combineert meerdere kleuren',()=
   assert.deepEqual(completeSets[0].colors,['Rood']);
   assert.deepEqual(completeSets[1].colors,['Wit','Roze','Goud']);
   const colors=['Roze','Goud'];
-  assert.equal(filterSets({colors:['Roze']}).length,174);
-  assert.equal(filterSets({colors}).length,23);
-  assert.equal(filterSets({colors,search:'glitter'}).length,10);
-  assert.equal(filterSets({colors,category:'Glitter',finish:2}).length,10);
+  assert.equal(filterSets({colors:['Roze']}).length,219);
+  assert.equal(filterSets({colors}).length,28);
+  assert.equal(filterSets({colors,search:'glitter'}).length,5);
+  assert.equal(filterSets({colors,category:'Glitter',finish:2}).length,5);
   assert.equal(filterSets({colors,search:'set #2'})[0].name,'Pearl Bride');
   assert.equal(filterSets({colors,search:'#1'}).length,0);
   assert.equal(filterSets({colors,liked:true},new Set(['Cherry Amour','Pearl Bride'])).length,1);

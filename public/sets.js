@@ -85,27 +85,42 @@ const themes=[
   ['Bloom','petal','leaf'],['Constellation','star','gem'],['Kiss','heart','cherry']
 ];
 
+// Give every theme a recurring, small detail and leave quiet nails around
+// the two illustrated fingers. All placements are editable studio pieces.
+const ornaments=[32,37,54,24,5,55,48,50,42,47,51,36,24,52,49,37,35,48,4,0,32,36,43,46,41,43,5,52,36,39];
+const borders=[12,42,47,0,41,13,38,43,36,37];
 function arrange(theme,variation){
-  // Stagger palettes across rows so each page has a broad range of shades.
   const [shade,main,accent,soft]=palettes[(variation+theme*11)%palettes.length];
   const [title,hero,detail]=themes[theme];
   const layout=(variation+theme*2)%9;
-  const finish=(Math.floor(variation/9)+theme)%5;
+  const finish=[0,1,0,3,2,4,0,1][(Math.floor(variation/4)+theme)%8];
   const feature=art(hero,main,layout,finish);
-  const companion=art(detail,accent,(variation*5+theme)%9,(finish+2)%5);
-  const tip=french(main,(layout+4)%9);
-  const light=gloss(soft),base=gloss(main);
-  const jewel=[gold,chrome,pearl,glitter][(theme+Math.floor(variation/8))%4](accent);
-  const style=(variation+theme)%8;
+  const base=gloss(main),light=gloss(soft);
+  const style=(variation+theme*3)%10;
+  const ornament=ornaments[theme];
+  const a=swatches[accent].hex,m=swatches[main].hex;
+  const bead=(id,x,y,r,turn,ink)=>id>=32?[id,x,y,r,turn,ink]:[id,x,y,r,turn];
+  const location=[[50,141],[71,82],[40,109],[31,112],[55,130],[65,148],[50,66],[37,127],[51,147],[49,85]][style];
+  const motif=bead(ornament,...location,ornament===48?5:ornament>=40?15:12,(style%3-1)*21,a);
+  const echo={...light,art:{patterns:style===9?[[12,m]]:[],charms:[motif]}};
+  const line=borders[(theme+Math.floor(variation/3))%borders.length];
+  const tip={...light,art:{patterns:[[line,m]],charms:[]}};
+  const detailInk=accent===35||accent===55?accent:main;
+  const companion=art(detail,detailInk,(variation*5+theme)%9,0);
+  const rim={...base,art:{patterns:[[41,a]],charms:[]}};
+  const jewel={...base,art:{patterns:[],charms:[bead(48,50,168,4,0,a)]}};
+  const silk=finish===2?glitter(accent):finish===3?chrome(soft):gloss(accent);
   const arrangements=[
-    [base,feature,companion,light,base],
-    [tip,jewel,feature,tip,companion],
+    [base,feature,echo,light,base],
+    [rim,light,feature,tip,base],
     [light,companion,base,feature,light],
-    [base,feature,jewel,companion,tip],
-    [companion,light,feature,base,jewel],
-    [jewel,feature,tip,light,companion],
-    [base,companion,feature,jewel,base],
-    [light,tip,companion,feature,tip]
+    [base,tip,feature,jewel,base],
+    [light,feature,echo,base,rim],
+    [base,silk,feature,tip,base],
+    [base,feature,companion,light,jewel],
+    [light,tip,echo,feature,base],
+    [jewel,base,feature,light,tip],
+    [base,echo,feature,tip,light]
   ];
   return [shade+' '+title,...arrangements[style]];
 }
@@ -133,15 +148,16 @@ for(const [name,ids,aliases=''] of families){
 for(let variation=0;variation<palettes.length;variation++){
   for(let theme=0;theme<themes.length;theme++)combinations.push(arrange(theme,variation));
 }
+const inks=n=>[n.hex,...(n.art?.patterns||[]).map(p=>p[1]),...(n.art?.charms||[]).map(c=>c[5])].filter(hex=>shades.has(hex));
 export const completeSets=combinations.map(([name,...nails],index)=>({
   name,number:index+1,nails:nails.map(n=>({...n})),
-  colors:[...new Set(nails.map(n=>shades.get(n.hex).name))]
+  colors:[...new Set(nails.flatMap(inks).map(hex=>shades.get(hex).name))]
 }));
 completeSets.push(...marineSets);
 const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const setTerms=completeSets.map(s=>plain([s.name,s.collection,s.keywords,...s.colors,...s.nails.map(n=>{
   const d=designs[n.id];
-  return [d.name,d.category,['','goud','glitter','chrome','parels'][d.finish],shades.get(n.hex)?.terms||n.hex].join(' ');
+  return [d.name,d.category,d.effect,d.effect==='Cat-eye'?'cat eye cateye velvet':'',['','goud','glitter','chrome','parels'][d.finish],...inks(n).map(hex=>shades.get(hex).terms)].join(' ');
 })].join(' ')));
 export function filterSets({colors=[],search='',category='Alles',finish=-1,liked=false},favorites=new Set()){
   const q=plain(search.trim());
@@ -160,7 +176,7 @@ export function filterSets({colors=[],search='',category='Alles',finish=-1,liked
 export function fitSet(preset,hand){
   // The curated manicures include their silhouette. Always copy the editable layers.
   if(preset.collection)return preset.nails.map(n=>structuredClone(n));
-  return preset.nails.map((n,i)=>({...n,shape:hand?.[i].shape||'oval',length:lengthFor(hand?.[i]).id}));
+  return preset.nails.map((n,i)=>({...n,...(n.art?{art:structuredClone(n.art)}:{}),shape:hand?.[i].shape||'oval',length:lengthFor(hand?.[i]).id}));
 }
 export function handsForSet(preset,current){
   return [fitSet(preset,current?.[0]),fitSet(preset,current?.[1])];

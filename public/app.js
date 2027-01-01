@@ -1,4 +1,4 @@
-import {studioColors,studioSet,studioVariation,fingers,categories,hands,inCategory,initialSet,asNail,colorName} from './catalog.js';
+import {spreadDesigns,studioColors,studioSet,studioVariation,fingers,categories,hands,inCategory,initialSet,asNail,colorName} from './catalog.js';
 import {paintSample,fitCharms} from './polish.js';
 import {shapes,shapeFor,lengths,lengthFor} from './shapes.js';
 import {icon,hydrate} from './icons.js';
@@ -132,7 +132,7 @@ $('#length-all').onclick=()=>{
 };
 function choose(d){
   if(d.recipe)return useRecipe(d.recipe);
-  changeNails(({art,scan,edition,...n})=>n.custom?{...n,id:d.id,...(d.edition?{edition:2}:{})}:asNail(d.id,d.hex,n.shape,n.length));
+  changeNails(({art,scan,edition,...n})=>n.custom?{...n,id:d.id,...(d.edition?{edition:d.edition}:{})}:asNail(d.id,d.hex,n.shape,n.length));
 }
 function useRecipe(nail){
   changeNails(()=>structuredClone(nail));
@@ -313,12 +313,13 @@ function renderGrid(){
   const code=q.match(/^([nx]?)0*(\d+)$/);
   const list=browsingSets?filterSets(filter,likedSets).filter(s=>!library.blocked.has(s.number)):
     library.items.filter(d=>match(d)&&(!filter.liked||favorites.has(d.key||d.id))&&
-      (code?numberOf(d)===(code[1]==='x'?'X'+Number(code[2]):'N'+code[2].padStart(4,'0')):plain([d.name,d.category,d.collection,d.keywords].join(' ')).includes(q)));
+      (code?numberOf(d)===(code[1]==='x'?'X'+Number(code[2]):'N'+code[2].padStart(4,'0')):plain([d.name,d.category,d.collection,d.keywords,d.effect,d.effect==='Cat-eye'?'cat eye cateye velvet':''].join(' ')).includes(q)));
   const grid=$('#designs'),pages=$('#pages');
   grid.classList.toggle('collection-grid',browsingSets);
   const count=Math.ceil(list.length/perPage);
   filter.page=Math.max(0,Math.min(count-1,filter.page));
-  grid.replaceChildren(...list.slice(filter.page*perPage,(filter.page+1)*perPage).map(d=>tile(d)));
+  const page=list.slice(filter.page*perPage,(filter.page+1)*perPage);
+  grid.replaceChildren(...(browsingSets?page:spreadDesigns(page)).map(d=>tile(d)));
   if(!list.length){
     grid.innerHTML='<div class="empty">Geen '+(browsingSets?'sets':'ontwerpen')+' gevonden.<br><button class="link">Wis filters</button></div>';
     grid.querySelector('button').onclick=resetFilter;

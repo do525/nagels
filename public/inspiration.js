@@ -47,7 +47,7 @@ export function paletteFrom(pixels){
 
 function polish(rgb,motif='solid',finish=0,layout=0){
   const d=designs.find(d=>d.motif===motif&&d.finish===finish&&d.layout===layout);
-  return {id:d.id,...(d.edition?{edition:2}:{}),hex:typeof rgb==='string'?rgb:toHex(rgb),custom:true};
+  return {id:d.id,...(d.edition?{edition:d.edition}:{}),hex:typeof rgb==='string'?rgb:toHex(rgb),custom:true};
 }
 
 // A sample is aligned to the finger, free edge at the top. Keep the centre

@@ -16,7 +16,7 @@ const blank=()=>({patterns:[],charms:[]});
 function draft(n){
   const copy={...asNail(n.id,n.hex,shapeFor(n).id,lengthFor(n).id),custom:true,art:cleanArt(n.art)||blank()};
   if(n.scan)copy.scan=n.scan;
-  if(!n.edition)delete copy.edition;
+  if(n.edition)copy.edition=n.edition;else delete copy.edition;
   if(n.name)copy.name=n.name;
   if(n.ref)copy.ref=n.ref;
   return copy;
