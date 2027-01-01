@@ -21,7 +21,7 @@ const likedSets=new Set(read('likedSets',[]));
 let browsingSets=false,bothHands=true;
 const sets=read('sets',[]);
 const history=[],future=[];
-const defaultFilter=()=>({category:'Alles',finish:-1,search:'',page:0,liked:false,colors:[]});
+const defaultFilter=()=>({showVariants:true,category:'Alles',finish:-1,search:'',page:0,liked:false,colors:[]});
 const filter=defaultFilter();
 const perPage=60;
 const optionButtons=[...document.querySelectorAll('.customize button')];
@@ -257,7 +257,6 @@ function tile(d,inFavorites=false){
 }
 function resetFilter(){
   Object.assign(filter,defaultFilter());
-  $('#show-variants').checked=false;
   $('#query').value='';$('#query-row').hidden=true;$('#categories').scrollLeft=0;renderGrid();
 }
 function collection(full){
@@ -308,7 +307,7 @@ function showColorFilter(){
   const label=chosen.length>1?chosen.length+' kleuren':names||'Kleur';
   btn.innerHTML='<span aria-hidden="true">'+(dots||'<i class="color-wheel"></i>')+'</span>'+label+icon('down',15);
 }
-$('#show-variants').onchange=()=>{filter.page=0;renderGrid()};
+$('#show-variants').onchange=e=>{filter.showVariants=e.target.checked;filter.page=0;renderGrid()};
 function renderGrid(){
   const q=plain(filter.search.trim());
   const match=d=>inCategory(d,filter.category)&&(filter.finish===-1||d.finish===filter.finish);
@@ -317,22 +316,29 @@ function renderGrid(){
     library.items.filter(d=>match(d)&&(!filter.liked||favorites.has(d.key||d.id))&&
       (code?numberOf(d)===(code[1]==='x'?'X'+Number(code[2]):'N'+code[2].padStart(4,'0')):plain([d.name,d.category,d.collection,d.keywords,d.effect,d.effect==='Cat-eye'?'cat eye cateye velvet':''].join(' ')).includes(q)));
   const motifs=browsingSets||filter.liked||code?matches:motifSelection(matches);
-  const variants=$('#show-variants');
+  $('#show-variants').checked=filter.showVariants;
   $('#variant-row').hidden=motifs.length===matches.length;
-  $('#motif-count').textContent=motifs.length+(motifs.length===1?' motief':' motieven');
-  const list=browsingSets?studioSetOrder(matches):variants.checked?matches:motifs;
+  // Keep the varied first pages and add each remaining variant exactly once.
+  let list=browsingSets?studioSetOrder(matches):motifs;
+  if(filter.showVariants&&motifs.length<matches.length){
+    const shown=new Set(motifs);
+    list=motifs.concat(matches.filter(d=>!shown.has(d)));
+  }
   const grid=$('#designs'),pages=$('#pages');
   grid.classList.toggle('collection-grid',browsingSets);
   const count=Math.ceil(list.length/perPage);
   filter.page=Math.max(0,Math.min(count-1,filter.page));
-  const page=list.slice(filter.page*perPage,(filter.page+1)*perPage);
+  const start=filter.page*perPage;
+  const page=list.slice(start,start+perPage);
+  const number=n=>n.toLocaleString('nl-NL');
+  $('#motif-count').textContent=page.length?number(start+1)+'–'+number(start+page.length)+' van '+number(list.length):'';
   grid.replaceChildren(...(browsingSets?page:spreadDesigns(page)).map(d=>tile(d)));
   if(!list.length){
     grid.innerHTML='<div class="empty">Geen '+(browsingSets?'sets':'ontwerpen')+' gevonden.<br><button class="link">Wis filters</button></div>';
     grid.querySelector('button').onclick=resetFilter;
   }
-  $('#total').textContent=(browsingSets?library.items:matches).length.toLocaleString('nl-NL');
-  $('#set-total').textContent=(browsingSets?list:library.sets).length.toLocaleString('nl-NL');
+  $('#total').textContent=number(browsingSets?library.items.length:list.length);
+  $('#set-total').textContent=number(browsingSets?list.length:library.sets.length);
   [...cats.children].forEach(b=>{b.classList.toggle('active',filter.category===b.textContent);b.setAttribute('aria-pressed',filter.category===b.textContent)});
   $('#filter').classList.toggle('active',filter.finish!==-1||filter.liked||filter.colors.length>0);
   if(browsingSets)showColorFilter();

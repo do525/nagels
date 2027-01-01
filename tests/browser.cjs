@@ -86,11 +86,29 @@ async function checkHandLoading(url){
   assert.equal(await page.locator('#fingers').count(),0);
   assert.equal(await page.locator('.choices:visible').count(),0);
   assert.equal(await page.locator('#designs .card').count(),60);
+  assert.equal(await page.locator('#pages option').count(),22);
+  assert.equal(await text('#total'),'1.295');
+  assert.equal(await text('#motif-count'),'1–60 van 1.295');
+  assert.ok(await page.locator('#show-variants').isChecked());
+  const codes=[];
+  for(let n=1;n<=22;n++){
+    if(n>1)await page.selectOption('#pages select',String(n));
+    const visible=await page.locator('#designs [data-code]').evaluateAll(nodes=>nodes.map(b=>b.dataset.code));
+    assert.equal(visible.length,n===22?35:60);
+    codes.push(...visible);
+  }
+  assert.deepEqual(codes.sort(),Array.from({length:1295},(_,i)=>'N'+String(i+1).padStart(4,'0')));
+  assert.equal(await text('#motif-count'),'1.261–1.295 van 1.295');
+  await click('#show-variants');
   assert.equal(await page.locator('#pages option').count(),3);
-  assert.equal(await text('#motif-count'),'151 motieven');
+  assert.equal(await text('#total'),'151');
+  assert.equal(await text('#motif-count'),'1–60 van 151');
+  await page.selectOption('#pages select','3');
+  assert.equal(await page.locator('#designs .card').count(),31);
   await click('#show-variants');
   assert.equal(await page.locator('#pages option').count(),22);
-  await click('#show-variants');
+  assert.equal(await text('#total'),'1.295');
+  console.log('All 1,295 nail numbers exactly once across 22 pages, 151 grouped on 3 pages OK');
   await click('#find');await page.fill('#query','N1295');
   await click('#designs .sample');
   assert.equal((await draft()).set[0][2].id,1284);

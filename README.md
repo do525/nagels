@@ -75,7 +75,7 @@ De inspiratie voor de effecten komt onder meer uit het [beautyrapport van Pinter
 
 ### Losse nagels en complete sets
 
-Via **Menu → Losse nagels** zie je eerst 151 motieven, met maximaal 60 voorbeelden per pagina. Bij de oorspronkelijke collectie krijgt elke motieffamilie één plek. Vink **Ook varianten tonen** aan voor andere kleuren, plaatsingen en afwerkingen. Je kunt altijd een N-nummer opzoeken. De filters werken op de volledige collectie voordat de app motieven groepeert. Eigen ontwerpen van salons en je favorieten blijven afzonderlijk beschikbaar.
+Via **Menu → Losse nagels** zie je standaard alle 1.295 nagels op 22 pagina’s. De eerste 21 pagina’s bevatten elk 60 nagels en de laatste pagina bevat er 35. De verschillende motieven staan vooraan. Zet **Ook varianten tonen** uit voor een korter overzicht van 151 motieven op 3 pagina’s. De teller boven de nagels volgt de gekozen weergave en filters. Je kunt altijd een N-nummer opzoeken. De filters werken op de volledige collectie voordat de app motieven groepeert. Eigen ontwerpen van salons en je favorieten blijven afzonderlijk beschikbaar.
 
 Onder **Nieuw** staan 105 tekeningen met nummer N1191 tot en met N1295. De eerste 100 zijn per vijf gecombineerd tot de 20 nieuwe sets #1004 tot en met #1023. Zoek bijvoorbeeld naar *Koivijver*, *Zomer in Capri* of *Kersencrème*. De laatste vijf nagels zijn losse illustraties.
 
