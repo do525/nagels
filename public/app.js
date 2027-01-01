@@ -1,4 +1,4 @@
-import {spreadDesigns,studioColors,studioSet,studioVariation,fingers,categories,hands,inCategory,initialSet,asNail,colorName} from './catalog.js';
+import {motifSelection,spreadDesigns,studioColors,studioSet,studioVariation,fingers,categories,hands,inCategory,initialSet,asNail,colorName} from './catalog.js';
 import {paintSample,fitCharms} from './polish.js';
 import {shapes,shapeFor,lengths,lengthFor} from './shapes.js';
 import {icon,hydrate} from './icons.js';
@@ -12,7 +12,7 @@ import {initMember} from './member.js';
 import {initSalon} from './salon.js';
 import {$,esc,dialog,modal,toast,swatch,read,save} from './ui.js';
 import {exportSet} from './export.js';
-import {completeSets,fitSet,handsForSet,matchesHand,setColors,filterSets} from './sets.js';
+import {studioSetOrder,completeSets,fitSet,handsForSet,matchesHand,setColors,filterSets} from './sets.js';
 
 hydrate();
 const state=read('draft',{side:0,skin:1,finger:2,set:initialSet()});
@@ -257,6 +257,7 @@ function tile(d,inFavorites=false){
 }
 function resetFilter(){
   Object.assign(filter,defaultFilter());
+  $('#show-variants').checked=false;
   $('#query').value='';$('#query-row').hidden=true;$('#categories').scrollLeft=0;renderGrid();
 }
 function collection(full){
@@ -307,13 +308,19 @@ function showColorFilter(){
   const label=chosen.length>1?chosen.length+' kleuren':names||'Kleur';
   btn.innerHTML='<span aria-hidden="true">'+(dots||'<i class="color-wheel"></i>')+'</span>'+label+icon('down',15);
 }
+$('#show-variants').onchange=()=>{filter.page=0;renderGrid()};
 function renderGrid(){
   const q=plain(filter.search.trim());
   const match=d=>inCategory(d,filter.category)&&(filter.finish===-1||d.finish===filter.finish);
   const code=q.match(/^([nx]?)0*(\d+)$/);
-  const list=browsingSets?filterSets(filter,likedSets).filter(s=>!library.blocked.has(s.number)):
+  const matches=browsingSets?filterSets(filter,likedSets).filter(s=>!library.blocked.has(s.number)):
     library.items.filter(d=>match(d)&&(!filter.liked||favorites.has(d.key||d.id))&&
       (code?numberOf(d)===(code[1]==='x'?'X'+Number(code[2]):'N'+code[2].padStart(4,'0')):plain([d.name,d.category,d.collection,d.keywords,d.effect,d.effect==='Cat-eye'?'cat eye cateye velvet':''].join(' ')).includes(q)));
+  const motifs=browsingSets||filter.liked||code?matches:motifSelection(matches);
+  const variants=$('#show-variants');
+  $('#variant-row').hidden=motifs.length===matches.length;
+  $('#motif-count').textContent=motifs.length+(motifs.length===1?' motief':' motieven');
+  const list=browsingSets?studioSetOrder(matches):variants.checked?matches:motifs;
   const grid=$('#designs'),pages=$('#pages');
   grid.classList.toggle('collection-grid',browsingSets);
   const count=Math.ceil(list.length/perPage);
@@ -324,7 +331,7 @@ function renderGrid(){
     grid.innerHTML='<div class="empty">Geen '+(browsingSets?'sets':'ontwerpen')+' gevonden.<br><button class="link">Wis filters</button></div>';
     grid.querySelector('button').onclick=resetFilter;
   }
-  $('#total').textContent=(browsingSets?library.items:list).length.toLocaleString('nl-NL');
+  $('#total').textContent=(browsingSets?library.items:matches).length.toLocaleString('nl-NL');
   $('#set-total').textContent=(browsingSets?list:library.sets).length.toLocaleString('nl-NL');
   [...cats.children].forEach(b=>{b.classList.toggle('active',filter.category===b.textContent);b.setAttribute('aria-pressed',filter.category===b.textContent)});
   $('#filter').classList.toggle('active',filter.finish!==-1||filter.liked||filter.colors.length>0);
@@ -466,9 +473,4 @@ const blog=initBlog(state,sets,manicure=>{
 initMember(salon.session);
 initCollection(active,chooseSet,useRecipe,renderGrid);
 salon.visits(()=>design(state));
-initMenu(thumb,chooseSet,title=>{
-  collection(false);
-  filter.category=title;
-  renderGrid();
-  $('.library').scrollIntoView({block:'start'});
-});
+initMenu();

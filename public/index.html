@@ -138,6 +138,10 @@
           <button class="next" id="next" aria-label="Meer categorieën"><i data-i="next" data-size="18"></i></button>
         </div>
       </div>
+      <div class="variant-row" id="variant-row" hidden>
+        <span id="motif-count"></span>
+        <label><input id="show-variants" type="checkbox" aria-controls="designs"> Ook varianten tonen</label>
+      </div>
       <div id="catalog">
         <div class="grid" id="designs"></div>
         <div class="row pager" id="pages"></div>
@@ -181,11 +185,11 @@
       <h2 id="menu-title">Menu</h2>
       <button class="circle" id="close-menu" aria-label="Menu sluiten" autofocus><i data-i="close"></i></button>
     </div>
-    <button id="menu-marine"><span><small>Studioselectie</small>Blauw &amp; goud</span><i data-i="next" data-size="17"></i></button>
     <div class="menu-links">
       <h3>Ontwerpen</h3>
       <button id="studio" class="active"><i data-i="polish"></i>Nagelstudio</button>
       <button data-go="open-designer"><i data-i="edit"></i>Zelf ontwerpen</button>
+      <button data-go="singles"><i data-i="polish"></i>Losse nagels</button>
       <button data-go="full-sets"><i data-i="collection"></i>Complete sets</button>
       <button data-go="inspire"><i data-i="image"></i>Foto scannen</button>
       <h3>Mijn ManiMiro</h3>

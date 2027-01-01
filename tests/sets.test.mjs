@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {completeSets,handsForSet,matchesHand,filterSets,setColors} from '../public/sets.js';
-import {designs,spreadDesigns,displayOrder,inCategory} from '../public/catalog.js';
+import {designs,motifSelection,spreadDesigns,displayOrder,inCategory} from '../public/catalog.js';
 import {shapes,shapeFor,nailBounds,lengths,lengthFor} from '../public/shapes.js';
 
 test('Alle lengtes veranderen de top, houden het nagelbed op zijn plaats en blijven bij een setwissel',()=>{
@@ -51,15 +51,15 @@ test('Acht nagelvormen blijven bij de nagelriem en behouden elke vinger bij een 
   assert.deepEqual(pair.flat().map(n=>n.shape),original.flat().map(n=>n.shape));
   assert.ok(pair.every(hand=>matchesHand(hand,completeSets[999])));
   assert.ok(completeSets.slice(0,1000).every(s=>s.nails.every(n=>n.shape==='oval')));
-  assert.deepEqual(completeSets.slice(1000).map(s=>s.nails[2].shape),['almond','almond','oval']);
+  assert.deepEqual(completeSets.slice(1000,1003).map(s=>s.nails[2].shape),['almond','almond','oval']);
 });
 
-test('1.003 unieke combinaties met tien apart bewerkbare nagels',()=>{
-  assert.equal(completeSets.length,1003);
+test('1.023 unieke combinaties met tien apart bewerkbare nagels',()=>{
+  assert.equal(completeSets.length,1023);
   const recipe=n=>JSON.stringify([n.id,n.art?.patterns.map(([id])=>id),n.art?.charms.map(c=>c.slice(0,5))]);
-  assert.equal(new Set(completeSets.map(s=>s.nails.map(recipe).sort().join('/'))).size,1003);
-  assert.equal(new Set(completeSets.map(s=>s.name)).size,1003);
-  assert.equal(new Set(completeSets.map(s=>s.nails.map(recipe).join('/'))).size,1003);
+  assert.equal(new Set(completeSets.map(s=>s.nails.map(recipe).sort().join('/'))).size,1023);
+  assert.equal(new Set(completeSets.map(s=>s.name)).size,1023);
+  assert.equal(new Set(completeSets.map(s=>s.nails.map(recipe).join('/'))).size,1023);
   assert.equal(completeSets[0].name,'Cherry Amour');
   assert.equal(completeSets[35].name,'Candy Hearts');
   assert.ok(completeSets.every((s,i)=>s.number===i+1));
@@ -116,9 +116,26 @@ test('De afwisseling binnen een pagina bewaart alle nagels en hun nummers',()=>{
   }
 });
 
+test('Een motief per groep, ook nadat de eerste variant is weggefilterd',()=>{
+  const selected=motifSelection([...displayOrder,...designs.slice(1180)]);
+  assert.equal(selected.length,141);
+  const old=selected.filter(n=>!n.draw&&n.motif!=='solid');
+  assert.equal(new Set(old.map(n=>n.motif)).size,old.length);
+  const bow=designs.filter(d=>d.motif==='bow');
+  assert.equal(motifSelection(bow).length,1);
+  assert.equal(motifSelection(bow.slice(8)).length,1);
+  assert.equal(motifSelection(bow.slice(8))[0].id,bow[8].id);
+  assert.equal(selected.filter(n=>n.draw).length,105);
+  assert.equal(new Set(selected.slice(0,20).filter(n=>n.draw).map(d=>d.group)).size,selected.slice(0,20).filter(n=>n.draw).length);
+  assert.equal(filterSets({category:'Nieuw'}).length,20);
+  assert.equal(filterSets({search:'koi'})[0].number,1006);
+  assert.ok(completeSets.slice(1003).every(s=>s.nails.every(n=>designs[n.id].draw)));
+  assert.equal(new Set(completeSets.slice(1003).flatMap(s=>s.nails.map(n=>n.id))).size,100);
+});
+
 test('Kleurfilter gebruikt de lak van de set en combineert meerdere kleuren',()=>{
   assert.equal(setColors.length,15);
-  assert.equal(filterSets({}).length,1003);
+  assert.equal(filterSets({}).length,1023);
   for(const {name} of setColors){
     const results=filterSets({colors:[name]});
     assert.ok(results.length>0);
@@ -127,8 +144,8 @@ test('Kleurfilter gebruikt de lak van de set en combineert meerdere kleuren',()=
   assert.deepEqual(completeSets[0].colors,['Rood']);
   assert.deepEqual(completeSets[1].colors,['Wit','Roze','Goud']);
   const colors=['Roze','Goud'];
-  assert.equal(filterSets({colors:['Roze']}).length,219);
-  assert.equal(filterSets({colors}).length,28);
+  assert.equal(filterSets({colors:['Roze']}).length,224);
+  assert.equal(filterSets({colors}).length,29);
   assert.equal(filterSets({colors,search:'glitter'}).length,5);
   assert.equal(filterSets({colors,category:'Glitter',finish:2}).length,5);
   assert.equal(filterSets({colors,search:'set #2'})[0].name,'Pearl Bride');

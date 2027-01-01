@@ -1,5 +1,6 @@
 // All artwork is drawn in the same 100 × 190 space. The photo and the
 // sample nails have separate silhouettes, with the same paint inside.
+import {paintIllustration} from './illustrations.js';
 import {designs} from './catalog.js';
 import {shapeFor,lengthScale} from './shapes.js';
 import {drawPattern,drawCharm} from './artwork.js';
@@ -62,7 +63,8 @@ function render(c,d,tint,path,profile,finger,stretch,art,scan,edition){
   box(base);
   const motifInk=studio?ground(c,d,tint,{mix,light,dark,fade,box,shape,line,disk,rand,gold}):tint;
   const contrast=studio&&pale?dark(tint,.54):tint;
-  if(m==='solid')box(color);
+  if(d.draw)paintIllustration(c,d,tint,path,stretch,{box,shape,line,oval,disk,spark,gold,gem,vertical,light,dark});
+  else if(m==='solid')box(color);
   else if(m==='veil'){
     box(vertical(light(tint,.21),light(tint,.08),tint,mix(tint,'#f2c8bc',.19)));
     shape('M-3 171 Q50 151 105 170 L105 195 H-3Z','#fff2dc16');
@@ -294,7 +296,7 @@ function render(c,d,tint,path,profile,finger,stretch,art,scan,edition){
   // Pair each placement with its own framing, instead of hiding the
   // drawing beneath a full layer of chrome. Older saved work retains its finish.
   if(effect==='Kant')lace(c,d,pale?contrast:white);
-  if(modern&&f){
+  if(!d.draw&&modern&&f){
     const frame=studio?(k+d.id%7)%9:k;
     const accents=[
       'M-2 142Q50 206 102 142','M-5 78Q50 -17 105 78','M-8 131Q52 114 105 34',
@@ -346,7 +348,7 @@ function render(c,d,tint,path,profile,finger,stretch,art,scan,edition){
         c.save();c.translate(x,y);c.scale(1,1/stretch);gem(0,0,1.18*r);c.restore();
       }
     }
-  }else{
+  }else if(!d.draw){
     if(f===1){c.strokeStyle=gold;c.lineWidth=5;c.stroke(path);spark(69,130,7,gold);spark(60,139,3,white)}
     if(f===2)flecks(m==='solid'?3900:1400,m==='solid'?3:1.75,m==='solid'?0:142);
     if(f===3){

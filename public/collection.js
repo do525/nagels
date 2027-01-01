@@ -1,3 +1,4 @@
+import {paintedLooks} from './illustrations.js';
 import {marineSingles} from './marine.js';
 import {designs,displayOrder,asNail} from './catalog.js';
 import {completeSets} from './sets.js';
@@ -9,7 +10,8 @@ import {paintSample} from './polish.js';
 const endpoint=(pages?hosted:'')+'/api/collection';
 export const codeOf=new Map(displayOrder.map((d,i)=>[d.id,'N'+String(i+1).padStart(4,'0')]));
 // Recipe thumbnails share the underlying solid polish but have their own stable catalogue number.
-const allSingles=[...displayOrder,...marineSingles.map((look,i)=>({...look,key:'N'+(displayOrder.length+i+1)}))];
+const allSingles=[...displayOrder,...marineSingles.map((look,i)=>({...look,key:'N'+(displayOrder.length+i+1)})),...paintedLooks];
+paintedLooks.forEach((d,i)=>codeOf.set(d.id,'N'+(displayOrder.length+marineSingles.length+i+1)));
 export const numberOf=d=>d.key||codeOf.get(d.id);
 export const baseList=allSingles.map((d,i)=>({name:d.name,number:i+1,nail:d.recipe||asNail(d.id),kind:'nail'}));
 export const library={items:allSingles,sets:completeSets,blocked:new Set(),extras:[],active:[]};

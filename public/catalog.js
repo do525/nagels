@@ -1,3 +1,4 @@
+import {paintedLooks} from './illustrations.js';
 import {treatment} from './atelier.js';
 import {marineColors,marineTitle} from './marine.js';
 export const swatches = [
@@ -85,7 +86,9 @@ designs.forEach((d,i)=>{
     d.effect=treatment(d);
   }
 });
-export const categories=['Alles',marineTitle,'French','Cat-eye','Jelly','Kant','Schildpad','Glitter','Chrome','Nail art','Bloemen','Abstract','Ombré','Animal','Grafisch','Effen'];
+// Append only. Existing nail IDs live in saved designs, blog posts and salon cards.
+for(const d of paintedLooks){d.id=designs.length;designs.push(d)}
+export const categories=['Alles','Nieuw','French','Aan zee','Bloemen','Fruit','Landschap',marineTitle,'Cat-eye','Jelly','Kant','Schildpad','Glitter','Chrome','Nail art','Abstract','Ombré','Animal','Grafisch','Effen'];
 export function inCategory(d,c){
   return c==='Alles'||d.collection===c||d.effect===c||d.category===c||(c==='Glitter'&&d.finish===2)||(c==='Chrome'&&d.finish===3);
 }
@@ -103,6 +106,35 @@ export function studioVariation(currentHex){
   const nails=studioSet.nails.map((_,i)=>i===finger?asNail(accent.id):
     {...asNail(studioDesigns[0].id,color.hex),custom:true});
   return {name:color.name+' met '+accent.name,nails};
+}
+// Choose after filtering. A hidden design or a filter can change the best
+// representative, while recipes from salons always keep their own identity.
+export function motifSelection(list){
+  const families=new Map(),paintings=[],recipes=[];
+  for(const d of list){
+    if(d.recipe){recipes.push(d);continue}
+    if(d.draw){paintings.push(d);continue}
+    const key=d.motif==='solid'?'solid-'+d.finish:d.motif;
+    const previous=families.get(key);
+    if(!previous||previous.edition&&!d.edition)families.set(key,d);
+  }
+  // Start with the distinctive nail of each manicure, then mix their details.
+  // Never put all five siblings together just because they share an ID range.
+  const feature=[2,1,1,1,2,1,2,1,1,2,0,1,1,1,1,2,2,1,3,3,1];
+  const rank=d=>((d.finger-feature[d.group]+5)%5)*feature.length+d.group;
+  paintings.sort((a,b)=>rank(a)-rank(b));
+  const classic=[...families.values()];
+  const rows=recipes.filter(d=>d.key?.startsWith('X'));
+  const marine=recipes.filter(d=>!d.key?.startsWith('X'));
+  if(!paintings.length)return [...rows,...classic,...marine];
+  let nextRecipe=12;
+  if(classic.length)rows.push(...classic.splice(0,3));
+  while(classic.length||paintings.length||marine.length){
+    rows.push(...paintings.splice(0,2),...classic.splice(0,1),...paintings.splice(0,1),...classic.splice(0,1));
+    if(rows.length>=nextRecipe&&marine.length){rows.push(marine.shift());nextRecipe+=13}
+    if(!classic.length&&!paintings.length)rows.push(...marine.splice(0));
+  }
+  return rows;
 }
 // Preserve catalogue numbers and the first studio suggestions. On each page,
 // space out repeated motifs, close shades and related prints horizontally

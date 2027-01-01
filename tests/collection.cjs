@@ -29,7 +29,7 @@ async function start(id=''){
   assert.equal((await post('account/login',credentials)).status(),200);
   assert.equal((await get('account')).manager,true);
   assert.equal((await post(admin,{kind:'nail',id:1,hidden:true},'https://other.invalid')).status(),403);
-  for(const payload of [{kind:'nail',id:1191,hidden:true},{kind:'set',id:1004,hidden:true},{kind:'set',id:0,hidden:true},{kind:'add',name:'Wrong',nail:{id:45}},
+  for(const payload of [{kind:'nail',id:1296,hidden:true},{kind:'set',id:1024,hidden:true},{kind:'set',id:0,hidden:true},{kind:'add',name:'Wrong',nail:{id:45}},
     {kind:'theme',id:'kerst',mode:'plan',from:'2028-04-31',to:'2028-04-28'}]){
     assert.equal((await post(admin,payload)).status(),400);
   }

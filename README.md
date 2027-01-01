@@ -57,7 +57,7 @@ De beheerder kiest **Account → Collectie beheren**. Alleen de account-ID die o
 
 Bij **Ontwerpen** en **Complete sets** zie je maximaal 60 voorbeelden per pagina. Tik op het vergrootpictogram met de vier hoeken naast het filter voor **Groot overzicht**. Hier passen alle 60 voorbeelden tegelijk op het scherm. Tik op een voorbeeld om het toe te passen en terug te gaan naar de hand.
 
-Kies **Complete sets** voor 1.003 kant-en-klare combinaties. De eerste 40 sets en drie sets uit Blauw & goud zijn individueel samengesteld. De overige 960 combineren 30 thema's met 32 kleurenpaletten en variëren ook in patroon, afwerking en vingerindeling. Zoek op naam, kleur, stijl of nummer, bijvoorbeeld `roze glitter` of `#850`. Via de paginakeuze onderaan kun je direct naar een andere pagina springen.
+Kies **Complete sets** voor 1.023 kant-en-klare combinaties. De eerste 40 sets en de sets #1001 tot en met #1023 zijn individueel samengesteld. De overige 960 combineren 30 thema's met 32 kleurenpaletten en variëren ook in patroon, afwerking en vingerindeling. Zoek op naam, kleur, stijl of nummer, bijvoorbeeld `roze glitter` of `#850`. Via de paginakeuze onderaan kun je direct naar een andere pagina springen.
 
 Open **Complete sets → Kleur** en kies uit 15 kleurgroepen. Met **Roze** én **Goud** vind je sets die beide lakkleuren bevatten. Je kunt ook een afwerking kiezen of binnen je favorieten zoeken. Tik op **Toon … sets** om de resultaten te bekijken. **Alle kleuren** wist alleen de kleurkeuze. **Wis filters** zet de hele collectie terug.
 
@@ -73,11 +73,15 @@ Bij de sets #41 tot en met #1000 komt de basiskleur op verschillende vingers ter
 
 De inspiratie voor de effecten komt onder meer uit het [beautyrapport van Pinterest](https://newsroom.pinterest.com/en-gb/news/beauty-trend-report-2026/). Voor de verdeling van accenten en herhaling van kleuren is gekeken naar de [tips van Polished by Kim](https://www.polishedbykim.co/blog/mix-and-match-nail-art).
 
-### Menu en Blauw & goud
+### Losse nagels en complete sets
 
-Via **Menu** open je de studio, je sets en favorieten, de nagelblog, je account of de salonfuncties. Onder **Blauw & goud** staan drie bewerkbare sets. Kies **Marine & ivoor** (#1001), **Ruit & goud** (#1002) of **Blauwe wilg** (#1003). Deze drie sets nemen ook de afgebeelde vorm en lengte over. Vink **Beide handen** uit om alleen de huidige hand te veranderen.
+Via **Menu → Losse nagels** zie je eerst 151 motieven, met maximaal 60 voorbeelden per pagina. Bij de oorspronkelijke collectie krijgt elke motieffamilie één plek. Vink **Ook varianten tonen** aan voor andere kleuren, plaatsingen en afwerkingen. Je kunt altijd een N-nummer opzoeken. De filters werken op de volledige collectie voordat de app motieven groepeert. Eigen ontwerpen van salons en je favorieten blijven afzonderlijk beschikbaar.
 
-Met **Losse nagels** vind je N1181 tot en met N1190. In **Zelf ontwerpen** vind je de nieuwe versieringen onder **Patronen** en **Charms** in de groep **Blauw & goud**. Elke laag heeft een eigen kleur. Goudknopjes, blaadjes en folie kun je zelf verplaatsen.
+Onder **Nieuw** staan 105 tekeningen met nummer N1191 tot en met N1295. De eerste 100 zijn per vijf gecombineerd tot de 20 nieuwe sets #1004 tot en met #1023. Zoek bijvoorbeeld naar *Koivijver*, *Zomer in Capri* of *Kersencrème*. De laatste vijf nagels zijn losse illustraties.
+
+In **Menu → Complete sets** vind je ook **Marine & ivoor** (#1001), **Ruit & goud** (#1002) en **Blauwe wilg** (#1003) op de eerste pagina. Het filter **Blauw & goud** blijft beschikbaar bij beide collecties. De losse onderdelen staan bij N1181 tot en met N1190. Je kunt de patronen en versieringen aanpassen via **Zelf ontwerpen**. Kies de naam van de huidige hand naast **Beide handen** om alleen die kant te wijzigen.
+
+De illustraties zijn in de app getekend. Voorbeelden van de inspiratie zijn [bordeaux en goud](https://www.pinterest.com/ideas/gold-and-maroon-nails/930234324976/), [blauwe nagels](https://www.pinterest.com/ideas/blue-nails-simple-design/900178830524/), [korte French tips](https://www.pinterest.com/ideas/short-square-french-tip-nails-with-gold-design/941258533151/), [Pinterest Predicts](https://newsroom.pinterest.com/en-gb/news/pinterest-predicts-2027/) en de [mediterrane collectie van Scratch](https://www.scratchmagazine.co.uk/nailart-technique/mediterranean-nail-trend-gallery/).
 
 ### Zelf ontwerpen in de Nagelstudio
 
@@ -91,7 +95,7 @@ Met **Losse nagels** vind je N1181 tot en met N1190. In **Zelf ontwerpen** vind 
 
 Tik op een nagel op de hand en kies onder **Nagelvorm** een voorbeeld. Je kunt kiezen uit rond, ovaal, amandel, vierkant, squoval, ballerina (coffin), stiletto en lipstick. Kies in het handmenu **Alle vijf selecteren** om de hele hand aan te passen. Met **Op alle tien** kopieer je alleen de gekozen vorm naar beide handen. De kleuren en ontwerpen van elke nagel blijven behouden.
 
-De vorm blijft staan bij een andere kleur, een regulier ontwerp of een set uit de eerste 1.000 combinaties. De ontwerpen en sets van Blauw & goud brengen hun eigen vorm en lengte mee. Je ziet de vormen op het model, in de camera en op een eigen foto. Een langere vorm steekt verder uit vanaf de vingertop. Bij een eigen foto kun je de plaatsing bijstellen. **Set opslaan** bewaart de vormen per vinger en de download vermeldt elke vorm bij de juiste nagel. Eerder bewaarde sets gebruiken de oorspronkelijke ovale vorm.
+De vorm blijft staan bij een andere kleur, een regulier ontwerp of een set uit de eerste 1.000 combinaties. De losse nagels uit Blauw & goud en de sets vanaf #1001 brengen hun eigen vorm en lengte mee. Je ziet de vormen op het model, in de camera en op een eigen foto. Een langere vorm steekt verder uit vanaf de vingertop. Bij een eigen foto kun je de plaatsing bijstellen. **Set opslaan** bewaart de vormen per vinger en de download vermeldt elke vorm bij de juiste nagel. Eerder bewaarde sets gebruiken de oorspronkelijke ovale vorm.
 
 ### Nagellengte kiezen
 
@@ -106,7 +110,7 @@ De studio opent met **Rozenhout**, een zachte lak met een takje duinbloemen op d
 Bij **Ontwerpen** geeft **Verras me** de huidige hand een nieuwe tint met één accentnagel. De twaalf nieuwe tinten en de oorspronkelijke zestig vind je onder **Alle kleuren**. Bij **Complete sets** kiest **Verras me** uit de sets die bij je filters passen.
 
 1. Kies linksboven de linker- of rechterhand. Tik direct op de nagel die je wilt aanpassen. Voor de hele hand open je hetzelfde menu en kies je **Alle vijf selecteren**. Tik weer op één nagel om die apart te bewerken.
-2. Kies een ontwerp. Er zijn 1.190 varianten op basis van patronen, plaatsingen en afwerkingen. Gebruik de categorieën, de zoekknop, het filter en de paginaknoppen onderaan. Met het hartje bewaar je een ontwerp.
+2. Kies een ontwerp. Er zijn 1.295 losse nagels inclusief varianten. Gebruik de categorieën, de zoekknop, het filter en de paginaknoppen onderaan. Met het hartje bewaar je een ontwerp.
 3. Kies een kleur. Een zelfgekozen kleur blijft op die nagel actief als je een ander patroon kiest. Gebruik **Alle kleuren → Originele ontwerpkleur gebruiken** om de standaardkleur van elk ontwerp terug te zetten. Bij sommige patronen verandert alleen de tip of het detail.
 4. Via het menu boven de hand kun je de vijf ontwerpen naar de andere hand kopiëren. Met de twee pijlen maak je wijzigingen ongedaan of voer je ze opnieuw uit.
 5. Kies **Set opslaan** voor beide handen. Met **Download** krijg je een PNG met het voorbeeldmodel en per nagel het ontwerp, de kleurcode en eventueel het salonnummer. Laat die afbeelding aan je stylist zien.

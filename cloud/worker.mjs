@@ -41,7 +41,7 @@ function manicure(input){
   const nails=set.map(hand=>{
     if(!Array.isArray(hand)||hand.length!==5)fail(400,'De set is niet compleet.');
     return hand.map(n=>{
-      if(!Number.isInteger(n?.id)||n.id<0||n.id>=1180||typeof n.hex!=='string'||!/^#[a-f0-9]{6}$/i.test(n.hex)
+      if(!Number.isInteger(n?.id)||n.id<0||n.id>=1285||typeof n.hex!=='string'||!/^#[a-f0-9]{6}$/i.test(n.hex)
         ||!['oval','round','almond','square','squoval','coffin','stiletto','lipstick'].includes(n.shape)
         ||!['short','medium','long','xl'].includes(n.length))fail(400,'Ongeldig nagelontwerp.');
       // No saved titles, salon references, original images or other private fields.

@@ -1,3 +1,4 @@
+import {paintedSets} from './illustrations.js';
 import {marineSets} from './marine.js';
 import {asNail,designs,swatches,inCategory} from './catalog.js';
 import {lengthFor} from './shapes.js';
@@ -154,10 +155,22 @@ export const completeSets=combinations.map(([name,...nails],index)=>({
   colors:[...new Set(nails.flatMap(inks).map(hex=>shades.get(hex).name))]
 }));
 completeSets.push(...marineSets);
+for(const {name,looks,colors,keywords,shape,length} of paintedSets){
+  completeSets.push({name,keywords,colors,collection:'Nieuw',number:completeSets.length+1,
+    nails:looks.map(d=>asNail(d.id,d.hex,shape,length))});
+}
+// Surface the recent sets among the classics without renumbering catalogue entries.
+export function studioSetOrder(list){
+  const front=[1,2,1004,1001,1006,1005,3,1007,1008,4,1002,1010,1009,1011,5,1012,1013,1003,1014,6,1015,1016,1017,1018,7,1019,1020,1021,1022,1023];
+  const wanted=new Map(list.map(d=>[d.number,d]));
+  const first=front.map(n=>wanted.get(n)).filter(Boolean);
+  for(const n of front)wanted.delete(n);
+  return [...first,...wanted.values()];
+}
 const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const setTerms=completeSets.map(s=>plain([s.name,s.collection,s.keywords,...s.colors,...s.nails.map(n=>{
   const d=designs[n.id];
-  return [d.name,d.category,d.effect,d.effect==='Cat-eye'?'cat eye cateye velvet':'',['','goud','glitter','chrome','parels'][d.finish],...inks(n).map(hex=>shades.get(hex).terms)].join(' ');
+  return [d.name,d.category,d.keywords,d.effect,d.effect==='Cat-eye'?'cat eye cateye velvet':'',['','goud','glitter','chrome','parels'][d.finish],...inks(n).map(hex=>shades.get(hex).terms)].join(' ');
 })].join(' ')));
 export function filterSets({colors=[],search='',category='Alles',finish=-1,liked=false},favorites=new Set()){
   const q=plain(search.trim());
