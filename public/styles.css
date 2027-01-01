@@ -515,7 +515,8 @@ legend{font-size:14px;font-weight:650;padding:0 5px}
 #designs:not(.collection-grid) .sample>span:last-child,#gallery #designs .sample>span:last-child{display:none}
 #designs.collection-grid{--columns:5;row-gap:14px}
 #designs.collection-grid .tile{height:auto;aspect-ratio:1.55}
-#designs.collection-grid .sample>span:last-child{white-space:nowrap;font-size:12px;margin-top:5px}
+#designs.collection-grid .sample>span:last-child{white-space:normal;overflow-wrap:anywhere;line-height:1.25;font-size:12px;margin-top:5px}
+#designs.collection-grid .sample small{display:block;font-size:11px;margin:2px 0 0}
 #designs.collection-grid .tile b{width:17px;height:17px;top:4px;left:4px}
 #designs.collection-grid .set-preview{padding:0 4%}
 #pages{margin:14px 0 0}

@@ -174,4 +174,16 @@ export function initialSet(){
   return [0,1].map(()=>studioSet.nails.map(n=>({...n})));
 }
 export const allColors=[...studioColors,...swatches,...marineColors];
-export const colorName=hex=>allColors.find(s=>s.hex===hex)?.name||hex;
+const paintNames={
+  '#701129':'Kersenwijn','#A3CEE8':'Poederblauw','#FFF1D6':'Room','#19387B':'Kobaltblauw',
+  '#174841':'Dennengroen','#80B5AB':'Watermunt','#568C81':'Lagune','#A8C5AE':'Jadegroen',
+  '#F4CCC5':'Poederroze','#5DA9B3':'Zeebries','#60A4B1':'Zeeglas','#C6AFE8':'Lavendel',
+  '#A1B792':'Weidegroen','#E1C6EC':'Sering','#201C2A':'Zwarte inkt','#101C43':'Sterrennacht',
+  '#172243':'Maanblauw','#0F244C':'Poolnacht','#E1B786':'Duinzand','#985936':'Kastanjebruin',
+  '#A4B4A6':'Eucalyptus','#FFFCF5':'Melkwit','#E4B08F':'Zandsteen','#D17449':'Koperoranje',
+  '#B85F43':'Terracotta','#EFA3A1':'Bloesemroze','#EAA830':'Honinggeel','#CD2F38':'Klaproos',
+  '#99B943':'Kiwi','#BF6927':'Amber','#8B9F76':'Olijfblad','#62382C':'Cacao',
+  '#735142':'Notenhout','#49637B':'Leisteen','#C7DDDE':'IJsblauw','#6B8C99':'Winterlucht',
+  '#2A5145':'Mosgroen','#CD8643':'Kaneelstok','#8B4F38':'Koffieboon','#542F26':'Fondant','#D35D76':'Framboos'
+};
+export const colorName=hex=>allColors.find(s=>s.hex===hex)?.name||paintNames[hex?.toUpperCase()]||hex;
